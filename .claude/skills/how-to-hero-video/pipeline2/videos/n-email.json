@@ -6,7 +6,7 @@
   "hook": { "lines": ["HOW EMAIL WAITS", "OUT AN OUTAGE."], "accent": "OUTAGE" },
   "audio": { "file": "how-email-waits-out-an-outage.m4a", "dur": 58.11, "starts": [0.37, 7.6, 13.13, 20, 27.13, 32.1, 40.6, 48.43, 54.97] },
   "beats": [
-    { "say": "On November twelfth, a Microsoft outage cut people off from Microsoft three sixty five for about thirty hours." },
+    { "say": "For about thirty hours, a Microsoft outage cut people off from Microsoft three sixty five. It began on November twelfth." },
     { "say": "Microsoft hasn't said exactly what broke. But here's why one failure hits so many people." },
     { "say": "Cloud email isn't one computer. It's giant shared server farms, holding huge numbers of mailboxes." },
     { "say": "They lean on shared parts, like login and routing servers. If one of those stumbles, everything behind it stalls." },

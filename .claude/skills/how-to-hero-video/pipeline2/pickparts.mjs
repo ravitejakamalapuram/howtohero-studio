@@ -4,6 +4,7 @@
 // end card, because it has the most shapes to compare); every other part is its default. One trial part a video
 // keeps the comparison clean: a video's result is never the mix of two experiments.
 // A value the card already names (data.hookPattern, data.opening, data.endCard) wins.
+// Rotating parts ("rotate": true, the end card) take one of their values evenly instead of a trial.
 // CLI: node pickparts.mjs <item id> ['<card data as JSON>']   prints {"hookPattern","opening","endCard"}
 import { pathToFileURL } from 'node:url';
 import { loadFlow } from './flow.mjs';
@@ -17,10 +18,13 @@ function rng(str) { // small seeded generator (FNV-1a hash -> mulberry32), as in
 
 // parts: flow.json "parts" ({ trialShare, hook: { default, trial: [] }, opening: {...}, endCard: {...} })
 const WEIGHT = { hook: 2, opening: 1, endCard: 1 };
+// A part with "rotate": true is not a trial: every video takes one of its values, evenly (the end card rotates follow,
+// share and save, one ask per video). Its "also" names are used only when a card asks for them.
 export function pickParts(id, parts, data = {}) {
-  const names = Object.keys(PARTS), asked = n => [parts[n].default, ...parts[n].trial].includes(data[PARTS[n]]);
-  const out = Object.fromEntries(names.map(n => [PARTS[n], asked(n) ? data[PARTS[n]] : parts[n].default]));
-  const rand = rng(id), open = names.filter(n => !asked(n) && parts[n].trial.length);
+  const names = Object.keys(PARTS), all = n => [parts[n].default, ...parts[n].trial], asked = n => [...all(n), ...(parts[n].also || [])].includes(data[PARTS[n]]);
+  const turn = n => { const r = rng(`${id}#${n}`)(); return all(n)[Math.floor(r * all(n).length)]; };
+  const out = Object.fromEntries(names.map(n => [PARTS[n], asked(n) ? data[PARTS[n]] : parts[n].rotate ? turn(n) : parts[n].default]));
+  const rand = rng(id), open = names.filter(n => !asked(n) && !parts[n].rotate && parts[n].trial.length);
   if (!open.length || rand() >= parts.trialShare) return out;
   let r = rand() * open.reduce((a, n) => a + WEIGHT[n], 0);
   const n = open.find(k => (r -= WEIGHT[k]) < 0) || open[open.length - 1];

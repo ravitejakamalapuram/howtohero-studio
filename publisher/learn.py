@@ -99,10 +99,17 @@ def shared(d):
     return None if w.get('shares') is None or not w.get('views') else 1000 * w['shares'] / w['views']
 
 
+def saved(d):
+    """Instagram: saves per 1,000 views."""
+    w = watch(d, 'instagram')
+    return None if w.get('saves') is None or not w.get('views') else 1000 * w['saves'] / w['views']
+
+
 # (report label, what is measured, the parts it is reported for, True when higher is better, number format)
 WATCHED = [('Left in the first 3 s on Instagram (skip rate)', skipped, ('hookPattern', 'opening'), False, '{:.3g}'),
            ('Stayed to watch on YouTube', stayed, ('hookPattern', 'opening'), True, '{:.0f}%'),
-           ('Instagram shares per 1,000 views', shared, ('endCard',), True, '{:.1f}')]
+           ('Instagram shares per 1,000 views', shared, ('endCard',), True, '{:.1f}'),
+           ('Instagram saves per 1,000 views', saved, ('endCard',), True, '{:.1f}')]
 
 
 def watch_lines(datas):

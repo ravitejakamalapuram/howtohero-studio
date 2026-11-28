@@ -45,6 +45,39 @@ function shotErrors(sh, at) {
   for (const f of ['subject', 'action']) if (sh[f] !== undefined && !isStr(sh[f])) e.push(`${at}: shot.${f} must be text in quotes`);
   return e;
 }
+// The first 3 seconds start with the paradox, the danger or "you", never a date, a place or a definition
+// (Instagram audit 2026-11-28: the Gobekli Tepe and Flight 1549 reels opened like a lesson and a news report and flopped).
+const MONTH = '(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\\b\\.?';
+const NOT_YOU = '(?!(you|your|there|this|that|here|one)\\b)'; // "Your brain is a prediction system" is a claim, not a definition
+export const BAD_OPENINGS = [
+  // a year only counts after a preposition or when followed by "s", a comma or a colon: "1500 volts" and "2000-year-old honey" are claims
+  ['a date', new RegExp(`^((back |way )?(in|on|by|since|during|around) (the )?(early |late |mid-?)?(1\\d{3}|20\\d{2}|\\d{1,4} (ad|bc|bce|ce))\\b|(1\\d{3}|20\\d{2})(s\\b|[,:]))`, 'i')],
+  ['a date', new RegExp(`^((in|on|by|since|during) ${MONTH}|${MONTH}( \\d|,)|\\d{1,2}(st|nd|rd|th)? (of )?${MONTH})`, 'i')],
+  ['a date', /^(yesterday|today|tonight|this (week|month|year)|last (week|month|year|night)|earlier this|recently|(a|one|two|three) (century|centuries|decades?) ago|((about|over|nearly|some|around) )?[\d,]+ years ago|[a-z]+ (hundred|thousand) years ago)\b/i],
+  ['a place', /^([Tt]his|[Hh]ere) is (the )?[A-Z0-9][^.]*\bin [A-Z]/],
+  ['a place', /^([Ii]n|[Aa]t|[Ff]rom|[Dd]eep in|[Hh]igh in) (the )?([a-z]+ )?[A-Z][\w-]*( [A-Z][\w-]*)*(,| there)/],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (is|are) (a|an) (type|kind|form|branch|study) of\\b`, 'i')],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (is|are) (a|an) (method|device|process|technique|region|term|word) (that|which|for|used|of|where)\\b`, 'i')],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (works?|operates?) by\\b`, 'i')],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (stands for|is defined as|refers to)\\b`, 'i')],
+  ['who found it', /^(according to\b|(a (team of )?)?(scientists|researchers|astronomers|archaeologists|physicists|experts|engineers|nasa|isro|esa|a (new )?study)( have| just)? (found|find|discovered|say|says|report|reported|shared|announced|reveal|revealed|measured|show|showed)\b)/i],
+];
+// One ask per video, and only on the silent end card: no spoken "follow", "share", "save", "comment" lines.
+export const SPOKEN_ASK = /\b(subscribe|(don't forget to |make sure to )?follow (us|me|for|how to hero|the channel)|don't forget to follow|like (and|this video|the video)|hit (the )?like|(share|send) (this|it) (video|reel|short|with|to)|save (this|it) (video|reel|short|for)|(drop|leave) a comment|comment (below|down)|let us know|tell us (below|in))\b/i;
+const ASKS = { follow: /\bFOLLOW\b/i, share: /\b(SHARE|SEND)\b/i, save: /\bSAVE\b/i, comment: /\b(COMMENT|TELL US)\b/i };
+export function hookErrors(v) {
+  const e = [], first = (Array.isArray(v.beats) && v.beats[0] && v.beats[0].say) || '';
+  const lead = s => String(s).trim().replace(/^["'“‘]+/, '');
+  for (const [what, re] of BAD_OPENINGS) {
+    if (first && re.test(lead(first))) e.push(`beats[1]: the first spoken line opens with ${what}; open with the paradox, the danger or "you" and put the background after it (HOOKS.md)`);
+    if (v.hook && Array.isArray(v.hook.lines) && re.test(lead(v.hook.lines.join(' ')))) e.push(`hook.lines: the headline opens with ${what}; lead with the paradox, the danger or "you" (HOOKS.md)`);
+  }
+  (v.beats || []).forEach((b, i) => { if (isStr(b.say) && SPOKEN_ASK.test(b.say)) e.push(`beats[${i + 1}]: spoken call to action ("${b.say.match(SPOKEN_ASK)[0]}"); the one ask goes on the end card only`); });
+  const asks = v.card && Array.isArray(v.card.lines) ? Object.keys(ASKS).filter(k => ASKS[k].test(v.card.lines.join(' '))) : [];
+  if (asks.length > 1) e.push(`card.lines: asks for ${asks.join(' and ')}; one ask per video (HOOKS.md "End card")`);
+  return [...new Set(e)];
+}
+
 export function validateVideo(v) {
   const e = [], B = v.beats;
   if (!isStr(v.id)) e.push('id: missing');
@@ -61,6 +94,7 @@ export function validateVideo(v) {
     if (i < B.length - 1 && !isStr(b.say)) e.push(`beats[${i + 1}]: needs "say" (only the last beat, the end card, may be silent)`);
     if (b.words && (!isStr(b.say) || b.words.length !== b.say.split(/\s+/).length || !b.words.every(w => isNum(w[1])))) e.push(`beats[${i + 1}].words: one [word, seconds] pair per word of "say"`);
   });
+  e.push(...hookErrors(v));
   if (v.audio) {
     const s = v.audio.starts;
     if (!isStr(v.audio.file)) e.push('audio.file: missing');

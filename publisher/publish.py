@@ -135,6 +135,19 @@ def is_news(i):
     return i.get('source') == 'news' or str(i['id']).startswith('news-')
 
 
+SPACE_WORDS = re.compile(r'\b(space(craft|ship|x| station| telescope)?|nasa|isro|esa|iss|exoplanets?|planet\w*|moons?|lunar|mars|mercury|jupiter|saturn|uranus|neptune|'
+                         r'pluto|europa|titan|asteroid\w*|comet\w*|meteor\w*|galax\w*|nebula\w*|orbit\w*|rocket\w*|telescope|hubble|webb|voyager|'
+                         r'astronaut\w*|satellite\w*|black holes?|eclipse\w*|supernova\w*|cosmic|universe|dark matter|light-years?)\b', re.I)
+
+
+def is_space(i):
+    """A space story: data.topics names "space" (cards built from 28 Nov 2026 on), else a space word in the title or topic."""
+    data = i.get('data') if isinstance(i.get('data'), dict) else {}
+    if isinstance(data.get('topics'), list):
+        return 'space' in data['topics']
+    return bool(SPACE_WORDS.search(f"{i.get('title') or ''} {data.get('topic') or ''}"))
+
+
 def due_items():
     now = dt.datetime.now(dt.timezone.utc)
     if ITEM_ID:  # a manual run that names one video posts it now; a posted one gets its missing platforms
@@ -180,7 +193,8 @@ LAST_POST = {}  # {app: when that channel last put out a video}, for late_alert
 
 
 def daily_limit(due, items, now):
-    """At most as many new videos a day as the channel has daily times, at most NEWS_PER_DAY of them news (fresh first;
+    """At most as many new videos a day as the channel has daily times, at most SPACE_PER_DAY of them about space (a space
+    video over that waits for tomorrow), at most NEWS_PER_DAY of them news (fresh first;
     news older than NEWS_MAX_HOURS is moved out of the queue). Other videos go out one per daily time passed
     today, since publish runs now happen at every series slot too. A video that already went out somewhere is always finished."""
     posted = [i for i in inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000, 'order': 'newest'})['items']
@@ -196,19 +210,27 @@ def daily_limit(due, items, now):
         print(f'{len(out_today)} posted today, the daily most; only unfinished posts go on')
         return started
     news_left = NEWS_PER_DAY - sum(is_news(i) for i in out_today)
+    # How To Hero only: Anaadi's creation story would read as space words (universe, stars)
+    space_left = SPACE_PER_DAY - sum(is_space(i) for i in out_today) if APP == DEFAULT_APP else len(due) + 1
     # Other videos keep to the channel's times: one per time passed today, so a late or missed run catches up at the next
     other_left = times_passed(now) - sum(not is_news(i) for i in out_today)
     keep = []
     for i in due:
         if posted_at(i):
             keep.append(i)
+        elif is_space(i) and space_left <= 0:
+            continue  # one space story a day: five space headlines in a week read as "another space page"
         elif is_news(i):
             if created(i) and now - created(i) > dt.timedelta(hours=NEWS_MAX_HOURS) and not (i.get('data') or {}).get('newsExpired'):
                 expire_news(i)
             elif news_left > 0:
                 keep.append(i)
+                news_left -= 1
+                space_left -= is_space(i)
         elif other_left > 0:
             keep.append(i)
+            other_left -= 1
+            space_left -= is_space(i)
     return keep
 
 
@@ -722,7 +744,7 @@ IG_SERIES = {k: v for k, v in RULES.get('instagram', {}).get('channels', {}).ite
 
 def ig_series_caption(item, data, cfg):
     """An episode's Instagram caption: data.meta.instagram.text, else its YouTube title and description, then the
-    channel's follow line. Hashtags beyond Instagram's limit are cut (with a warning), never the story."""
+    channel's follow line (unless the caption already asks for the follow, e.g. "Follow for Part 7"). Hashtags beyond Instagram's limit are cut (with a warning), never the story."""
     meta = (data.get('meta') or {}) if isinstance(data.get('meta'), dict) else {}
     ig, yt = meta.get('instagram') or {}, meta.get('youtube') or {}
     if ig.get('text'):
@@ -731,7 +753,7 @@ def ig_series_caption(item, data, cfg):
         title = re.sub(r'\s*#shorts\b', '', yt.get('title') or item.get('title') or '', flags=re.I).strip()
         body = '\n'.join(l for l in (yt.get('text') or '').splitlines() if 'http' not in l)  # links don't open on Instagram
         text = '\n\n'.join(t for t in (title, body.strip()) if t)
-    if cfg.get('follow') and cfg['follow'] not in text:
+    if cfg.get('follow') and 'follow' not in text.lower():  # one ask per post: a caption with its own follow line keeps it
         text += '\n\n' + cfg['follow']
     what = f"{item['id']} Instagram caption"
     return fit(cap_hashtags(text, limit('instagram', 'hashtagsMax'), what), limit('instagram', 'captionMax'), what)
@@ -937,6 +959,7 @@ def run_engine(now=None):
 LATE_HOURS = 24  # a channel with overdue videos that has put nothing out for this long is stuck
 NEWS_PER_DAY = 1  # owner choice 2026-11-27: How To Hero posts 3 a day, at most 1 of them news
 NEWS_MAX_HOURS = 72
+SPACE_PER_DAY = 1  # owner-approved 2026-11-28 (Instagram audit): at most one space story a day, news or not
 EXPIRED = 'not posted, the story is older than'  # expired cards also get data.newsExpired, so approving one again posts it
 
 

@@ -155,6 +155,8 @@ class InstagramSeries(unittest.TestCase):
     def test_card_caption_wins(self):
         data = {'meta': {'instagram': {'text': 'Own caption'}, 'youtube': {'title': 'x', 'text': 'y'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nFollow @anaadikatha')
+        data = {'meta': {'instagram': {'text': 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి'}}}
+        self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి')
 
     def test_episodes_go_out_in_order(self):
         now = self.at('2026-11-28T12:00:00+00:00')
@@ -275,6 +277,23 @@ class DailyLimit(unittest.TestCase):
         due = [self.card('video-a')]
         self.assertEqual(self.limit(due, '2026-11-28T10:05:00+05:30'), [])  # 08:00 used, 13:00 not yet
         self.assertEqual(self.limit(due, '2026-11-28T14:20:00+05:30'), ['video-a'])  # a late run still catches up
+
+    def test_one_space_story_a_day(self):
+        space = self.card('video-mars')
+        space['title'] = 'Why Mars has blue sunsets'
+        self.posted = [self.card('news-dart', posted='2026-11-28T02:40:00+00:00')]  # 08:10 IST, a space story by its topics
+        self.posted[0]['data']['topics'] = ['space']
+        self.assertEqual(self.limit([space, self.card('video-bridge')], '2026-11-28T14:20:00+05:30'), ['video-bridge'])
+        self.posted = []
+        self.assertEqual(self.limit([space], '2026-11-28T14:20:00+05:30'), ['video-mars'])
+
+    def test_topics_win_over_title_words(self):
+        c = self.card('video-tides')
+        c['title'] = 'How the Moon moves the sea'
+        c['data']['topics'] = ['earth']
+        self.assertFalse(publish.is_space(c))
+        del c['data']['topics']
+        self.assertTrue(publish.is_space(c))
 
     def test_expired_news_approved_again_is_not_expired_twice(self):
         old = self.card('news-old', '2026-11-24T00:00:00+00:00')

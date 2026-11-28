@@ -10,6 +10,11 @@ EPISODE_DIR holds script.json ([{id, te}]), wav/<id>.wav, the clips and build.js
   "episode": {"label": "భాగం 1", "title": "సృష్టికి ముందు"},
   "brandLine": 5
 }
+"part" is required for a story Part (Instagram audit, 28 Nov 2026: the Parts with a villain and an open question
+got 10x the views): {"stakes": "<the villain, danger or unanswered question>", "cliffhanger": "<what the last line
+leaves open>"}. The end card then asks for one thing only, "Follow for Part N+1" in Telugu, built from the label.
+A lesson with no stakes is a Numbers reel instead: "kind": "numbers" (25 to 40 s, no "part", end card "Follow").
+No script line may ask for a follow, like, share or subscribe: the one ask is on the end card.
 "episode" shows a title card for the first 3 seconds and adds the label to the end card;
 "top" (pixels, default 300) moves the card when it would cover a face.
 A segment may carry "sfx": "ocean" | "shimmer" | "deep" | "wind", a soft code-made sound under the voice.
@@ -62,6 +67,38 @@ def timeline(ep, lines):
         t += d + GAP
     return caps, starts, round(t - GAP + TAIL, 2)
 
+SPOKEN_ASK = re.compile(r'ఫాలో|సబ్‌?స్క్రై|సబ్స్క్రై|లైక్ చే|షేర్ చే|\b(follow|subscribe|like and)\b', re.I)
+
+
+def next_label(label):
+    """"భాగం 6" -> "భాగం 7"; None when the label has no number."""
+    m = ([None] + list(re.finditer(r'\d+', label or '')))[-1]  # the last number: "సీజన్ 2 భాగం 6" -> "సీజన్ 2 భాగం 7"
+    return None if not m else label[:m.start()] + str(int(m.group()) + 1) + label[m.end():]
+
+
+def part_errors(cfg, lines):
+    """What breaks the Part rules (one ask, stakes, cliffhanger) in build.json and script.json. Empty = fine."""
+    e = []
+    for l in lines:
+        if SPOKEN_ASK.search(l.get('te', '')):
+            e.append(f"script line {l.get('id')}: asks for a follow, like, share or subscribe; the one ask is on the end card")
+    if cfg.get('kind') == 'numbers':
+        return e
+    part = cfg.get('part') if isinstance(cfg.get('part'), dict) else {}
+    for k, what in (('stakes', 'the villain, danger or unanswered question'), ('cliffhanger', 'what the last line leaves open')):
+        if not str(part.get(k, '')).strip():
+            e.append(f'build.json part.{k}: missing ({what}). A beat with no stakes is a Numbers reel ("kind": "numbers"), not a Part')
+    if not next_label((cfg.get('episode') or {}).get('label')):
+        e.append('build.json episode.label: needs the Part number (like "భాగం 6") so the end card can say "Follow for Part 7"')
+    return e
+
+
+def cta(cfg):
+    """The end card's one ask: follow for the next Part, or just follow for a Numbers reel."""
+    nxt = next_label((cfg.get('episode') or {}).get('label'))
+    return 'Follow అవ్వండి' if cfg.get('kind') == 'numbers' or not nxt else f'{nxt} కోసం Follow అవ్వండి'
+
+
 def render_overlays(tmp, caps, tags, brand, epi):
     json.dump({'caps': [c['text'] for c in caps], 'tags': tags, 'brand': brand, 'epi': epi, 'fonts': HERE + '/fonts'},
               open(tmp + '/ov.json', 'w'), ensure_ascii=False)
@@ -74,26 +111,31 @@ html,body{margin:0;width:1080px;height:1920px;background:transparent}
 .tag{position:absolute;left:60px;right:60px;top:150px;text-align:center;font-family:M;font-size:34px;color:#f3d98a;text-shadow:0 0 10px #000,0 2px 6px #000}
 .tag span{display:inline-block;line-height:1.5;background:rgba(10,8,30,.55);padding:10px 22px;border-radius:26px;border:1px solid rgba(243,217,138,.5)}
 .epi{position:absolute;left:0;right:0;top:300px;text-align:center;font-family:R;color:#f6d77a;text-shadow:0 0 24px #000,0 0 50px rgba(0,0,0,.8)}.epi b{display:block;font-size:150px;font-weight:400;line-height:1.1}.epi i{display:inline-block;font-style:normal;font-family:M;font-size:52px;color:#fff7dc;margin-top:18px;padding:8px 34px;border-top:2px solid rgba(246,215,122,.7);border-bottom:2px solid rgba(246,215,122,.7)}
-.brand small{display:block;font-family:M;font-size:44px;color:#fff7dc;margin-top:6px}
+.brand small{display:block;font-family:M;font-size:44px;color:#fff7dc;margin-top:6px}.brand .cta{font-size:56px;color:#f6d77a;margin-top:40px}
 .brand{position:absolute;left:0;right:0;top:230px;text-align:center;font-family:R;font-size:120px;color:#f6d77a;text-shadow:0 0 30px #000,0 0 60px rgba(246,215,122,.5)}`;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1920}});
 const shot=async(h,f)=>{await p.setContent(`<style>${css}</style>${h}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(120);await p.screenshot({path:process.argv[2]+'/'+f,omitBackground:true});};
 for(let i=0;i<o.caps.length;i++)await shot(`<div class=cap>${o.caps[i]}</div>`,`cap${i}.png`);
 for(let i=0;i<o.tags.length;i++)await shot(`<div class=tag><span>${o.tags[i]}</span></div>`,`tag${i}.png`);
-await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label}</small>`:''}</div>`,'brand.png');if(o.epi)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
+await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi&&!o.epi.noCard)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
 """
     open(tmp + '/ov.cjs', 'w').write(js)
     subprocess.run(['node', tmp + '/ov.cjs', tmp], check=True)
 
 def main(ep):
     ep = ep.rstrip('/'); cfg = json.load(open(ep + '/build.json')); lines = json.load(open(ep + '/script.json'))
+    errs = part_errors(cfg, lines)
+    if errs:
+        sys.exit('\n'.join(errs))
     caps, starts, total = timeline(ep, lines)
     segs = cfg['segments']
     # a segment starts half a gap before its first line; the first starts at 0
     cut = [0.0] + [round(starts[s['lines'][0]][0] - GAP / 2, 2) for s in segs[1:]] + [total]
     tmp = tempfile.mkdtemp()
     tags = cfg.get('tags', [])
-    epi = cfg.get('episode')
+    epi = dict(cfg.get('episode') or {'label': '', 'title': ''}, cta=cta(cfg))
+    if not cfg.get('episode'):
+        epi['noCard'] = True  # a Numbers reel without a title card still gets the end card ask
     render_overlays(tmp, caps, [t['text'] for t in tags], cfg.get('brand', 'అనాది'), epi)
     inp, fc, sc = [], [], "scale=1080:1920:flags=lanczos,fps=30,setsar=1,format=yuv420p"
     for i, s in enumerate(segs):
@@ -117,8 +159,8 @@ def main(ep):
     fc.append(f"[{cur}]fade=t=in:d=0.5,fade=t=out:st={total - 0.6:.2f}:d=0.6[v0]"); cur = 'v0'
     ov = [(f'cap{i}.png', c['s'], c['e']) for i, c in enumerate(caps)]
     for i, t in enumerate(tags):
-        g = t['segment']; ov.append((f'tag{i}.png', cut[g] + (3.6 if epi and g == 0 else 0.6), cut[g + 1] - 0.6))
-    if epi: ov.append(('epi.png', 0.3, 3.3))
+        g = t['segment']; ov.append((f'tag{i}.png', cut[g] + (3.6 if not epi.get('noCard') and g == 0 else 0.6), cut[g + 1] - 0.6))
+    if not epi.get('noCard'): ov.append(('epi.png', 0.3, 3.3))
     if 'brandLine' in cfg:
         b0 = starts[cfg['brandLine']][0]
         if 'brandSecs' in cfg: b0 = max(b0, total - cfg['brandSecs'])  # long last line: card only at the end
@@ -164,8 +206,9 @@ def main(ep):
                     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], check=True)
     json.dump({'caps': caps, 'cuts': cut, 'total': total}, open(ep + '/timeline.json', 'w'), ensure_ascii=False, indent=1)
     print(out, total)
-    if not 55 <= total <= 65:  # the person's rule: every episode runs 60 s, give or take 5
-        sys.exit(f'{out}: {total} s is outside 55 to 65 s; add or cut lines (SKILL.md, Story)')
+    lo, hi = (25, 40) if cfg.get('kind') == 'numbers' else (55, 65)  # the person's rule: a Part runs 60 s, give or take 5
+    if not lo <= total <= hi:
+        sys.exit(f'{out}: {total} s is outside {lo} to {hi} s; add or cut lines (SKILL.md, Story)')
 
 if __name__ == '__main__':
     main(sys.argv[1])

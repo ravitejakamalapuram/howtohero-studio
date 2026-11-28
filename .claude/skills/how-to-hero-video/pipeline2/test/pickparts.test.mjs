@@ -45,3 +45,14 @@ test('flow.json parts are valid, and a broken one is caught', () => {
   const none = structuredClone(flow); delete none.parts.endCard;
   assert.ok(flowErrors(none).some(m => m.includes('parts.endCard')));
 });
+
+test('a rotating part gives every value about evenly, is never a trial, and takes "also" values only when asked', () => {
+  const R = { ...P, endCard: { default: 'follow', trial: ['send', 'save'], rotate: true, also: ['question'] } };
+  const got = ids.map(id => pickParts(id, R)), n = v => got.filter(p => p.endCard === v).length / ids.length;
+  for (const v of ['follow', 'send', 'save']) assert.ok(Math.abs(n(v) - 1 / 3) < 0.04, v);
+  assert.equal(n('question'), 0);
+  const tried = got.filter(p => p.hookPattern !== 'claim' || p.opening !== 'big-subject').length / ids.length;
+  assert.ok(Math.abs(tried - 0.4) < 0.04);  // the trial share now goes to the hook and opening only
+  assert.equal(pickParts('a', R, { endCard: 'question' }).endCard, 'question');
+  assert.deepEqual(pickParts('story-x', R), pickParts('story-x', R));
+});
