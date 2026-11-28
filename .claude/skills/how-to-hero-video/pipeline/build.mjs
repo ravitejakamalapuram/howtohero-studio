@@ -4,9 +4,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { hookErrors } from "../pipeline2/schema.mjs";
 
 const id = process.argv[2], ROOT = path.dirname(new URL(import.meta.url).pathname);
 const V = JSON.parse(fs.readFileSync(path.join(ROOT, "videos", id + ".json"), "utf8"));
+// Shorts: the hook and call-to-action rules of HOOKS.md (documentaries, ids d1.., keep their long-form intro and outro).
+const hookErrs = /^d\d/.test(id) || V.format === "doc" ? [] : hookErrors(V);
+if (hookErrs.length) { console.error(hookErrs.join("\n")); process.exit(1); }
 const WID = JSON.parse(fs.readFileSync(path.join(ROOT, "lib", "widths.json"), "utf8"));
 const dir = path.join(ROOT, "work", id);
 if (!fs.existsSync(dir)) fs.cpSync(path.join(ROOT, "work", "_base"), dir, { recursive: true });

@@ -96,7 +96,9 @@ export function flowErrors(flow) {
       const p = flow.parts[k];
       if (!obj(p, `parts.${k}`)) continue;
       const names = [p.default, ...(Array.isArray(p.trial) ? p.trial : [])];
-      if (!Array.isArray(p.trial) || names.some(n => typeof n !== 'string' || !/^[a-z-]+$/.test(n)) || new Set(names).size !== names.length) e.push(`parts.${k} needs a "default" name and a "trial" list of other names, each used once`);
+      const also = p.also === undefined ? [] : p.also;
+      if (!Array.isArray(p.trial) || !Array.isArray(also) || [...names, ...also].some(n => typeof n !== 'string' || !/^[a-z-]+$/.test(n)) || new Set([...names, ...also]).size !== names.length + also.length) e.push(`parts.${k} needs a "default" name and a "trial" list of other names (and an optional "also" list), each used once`);
+      if (p.rotate !== undefined && typeof p.rotate !== 'boolean') e.push(`parts.${k}.rotate must be true or false`);
     }
   }
   if (flow.photos !== undefined && obj(flow.photos, 'photos')) { // photos.py: Openverse cc0/pdm photos for news Shorts

@@ -1,0 +1,37 @@
+# python3 -m unittest tools/test_build_episode.py  (from the anaadi skill folder)
+import os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_episode import cta, next_label, part_errors
+
+PART = {'episode': {'label': 'భాగం 6', 'title': 'కోపం నుంచి పుట్టినవాడు'},
+        'part': {'stakes': 'Brahma\'s anger becomes a fierce being', 'cliffhanger': 'why Rudra later turns on Brahma'}}
+LINES = [{'id': 0, 'te': 'బ్రహ్మకు కోపం వచ్చింది.'}, {'id': 1, 'te': 'ఎలా? ఎందుకు?'}]
+
+
+class PartRules(unittest.TestCase):
+    def test_a_part_with_stakes_and_cliffhanger_passes_and_asks_for_the_next_part(self):
+        self.assertEqual(part_errors(PART, LINES), [])
+        self.assertEqual(cta(PART), 'భాగం 7 కోసం Follow అవ్వండి')
+        self.assertEqual(next_label('Part 11'), 'Part 12')
+
+    def test_a_part_without_stakes_or_cliffhanger_is_refused(self):
+        errs = part_errors({'episode': PART['episode']}, LINES)
+        self.assertTrue(any('part.stakes' in e for e in errs) and any('part.cliffhanger' in e for e in errs))
+        self.assertTrue(any('Numbers reel' in e for e in errs))
+
+    def test_a_spoken_ask_is_refused(self):
+        errs = part_errors(PART, LINES + [{'id': 2, 'te': 'భాగం 7 కోసం ఫాలో అవ్వండి'}])
+        self.assertEqual(len(errs), 1)
+        self.assertIn('script line 2', errs[0])
+
+    def test_a_label_without_a_number_is_refused(self):
+        self.assertTrue(any('episode.label' in e for e in part_errors(dict(PART, episode={'label': 'భాగం'}), LINES)))
+
+    def test_a_numbers_reel_needs_no_stakes_and_asks_only_for_a_follow(self):
+        num = {'kind': 'numbers', 'episode': {'label': 'సంఖ్యలు', 'title': 'బ్రహ్మకు ఒక్క రోజు'}}
+        self.assertEqual(part_errors(num, LINES), [])
+        self.assertEqual(cta(num), 'Follow అవ్వండి')
+
+
+if __name__ == '__main__':
+    unittest.main()

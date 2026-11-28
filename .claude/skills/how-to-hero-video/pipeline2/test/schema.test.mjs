@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { validateVideo, validateScenes, findWord, ROLES, INTENTS, ACCENT_INTENTS, ICONS, KINDS, SHOT, STYLES } from '../schema.mjs';
+import { validateVideo, hookErrors, validateScenes, findWord, ROLES, INTENTS, ACCENT_INTENTS, ICONS, KINDS, SHOT, STYLES } from '../schema.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = f => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -46,7 +46,7 @@ test('video: a minimal video passes, with or without the optional parts', () => 
   assert.deepEqual(validateVideo(video()), []);
   assert.deepEqual(validateVideo(video({ format: 'doc', style: { primary: 'blueprint', accent: 'whiteboard' }, hook: { lines: ['HUBBLE IS', 'FALLING.'], accent: 'FALLING' }, topic: 'SPACE', kind: 'news', topics: ['space'], series: 'NEWS' })), []);
   assert.deepEqual(validateVideo(video({ audio: { file: 'a.m4a', starts: [0.4, 7.9, 12] } })), []);
-  assert.deepEqual(validateVideo(video({ beats: [{ say: 'One two.', words: [['One', 0.4], ['two.', 0.9]] }, { say: 'Follow for more.' }] })), []);
+  assert.deepEqual(validateVideo(video({ beats: [{ say: 'One two.', words: [['One', 0.4], ['two.', 0.9]] }, { say: 'Air does it.' }] })), []);
 });
 
 test('video: each broken field is reported', () => {
@@ -209,4 +209,34 @@ test('richness gate: words-only beats and a one-picture video fail, a drawn vide
   const rich = { beats: icons.map((name, i) => ({ beat: i + 1, items: [t('text'), { k: 'icon', name, x: 0.5, y: 0.5, s: 0.3 }] })) };
   assert.deepEqual(richnessErrors(rich), []);
   assert.equal(richnessErrors({ beats: rich.beats.map(b => ({ ...b, items: [b.items[0], { k: 'icon', name: 'gear', x: 0.5, y: 0.5, s: 0.3 }] })) }).length, 1); // same picture every beat
+});
+
+test('hook: opens with the paradox, danger or "you", never a date, place, definition or who found it', () => {
+  const first = say => hookErrors(video({ beats: [{ say }, { say: 'Then it lands.' }, { hold: 1.6 }] }));
+  for (const [say, what] of [
+    ['On Jan 15, 2009, US Airways Flight 1549 lost both engines.', /a date/],
+    ['In 2009, a plane lost both engines.', /a date/],
+    ['15 January 2009 was a cold day in New York.', /a date/],
+    ['Last week, NASA crashed a probe into an asteroid.', /a date/],
+    ['This is Gobekli Tepe in Turkey, built 11,500 years ago.', /a place/],
+    ['In Turkey, a hill hides the oldest temple.', /a place/],
+    ['QR codes work by binary encoding.', /a definition/],
+    ['A QR code is a type of barcode.', /a definition/],
+    ['Scientists found a planet made of diamond.', /who found it/],
+  ]) has(first(say), what);
+  for (const say of [
+    'Your phone can read this, even if 30% of it is destroyed.',
+    '208 seconds. No engines. One river. 155 people.',
+    'Trillions of ghost particles are passing through you right now.',
+    'This Indian well has 3,500 steps, and its own cool air.',
+    'Hubble is slowly falling, and the drag makes it fall faster.',
+  ]) assert.deepEqual(first(say), [], say);
+  has(hookErrors(video({ hook: { lines: ['IN 1969,', 'WE LANDED'] } })), /hook.lines: the headline opens with a date/);
+});
+
+test('one call to action, on the end card only', () => {
+  has(hookErrors(video({ beats: [{ say: 'Hubble is falling.' }, { say: 'Follow for more science.' }, { hold: 1.6 }] })), /beats\[2\]: spoken call to action/);
+  has(hookErrors(video({ beats: [{ say: 'Hubble is falling.' }, { say: 'Save this and share it with a friend.' }, { hold: 1.6 }] })), /spoken call to action/);
+  has(hookErrors(video({ card: { lines: ['SAVE THIS AND', 'FOLLOW FOR MORE'] } })), /asks for follow and save/);
+  for (const lines of [['FOLLOW FOR MORE', 'HOW TO HERO'], ['SEND THIS TO', 'A CURIOUS FRIEND'], ['SAVE THIS FOR LATER', 'HOW TO HERO']]) assert.deepEqual(hookErrors(video({ card: { lines } })), [], lines.join(' '));
 });

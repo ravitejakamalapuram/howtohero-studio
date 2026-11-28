@@ -52,7 +52,10 @@ TASKS = {
         "FACTS: OK, or one line per problem: <beat number> | <what is wrong> | <correct wording> | <source URL>\n"
         "HOOK: OK, or a better 2-line hook (max 22 chars per line) and why\n"
         "SCRIPT: OK, or at most 3 concrete fixes (beat number + new wording) for clarity or retention. "
-        "Always fix a first line that opens with who found it or when (\"Scientists found\", a date), "
+        "Always fix a first line that opens with who found it, a date, a place or a definition "
+        "(\"Scientists found\", \"In 2009\", \"This is X in Turkey\", \"QR codes work by\"): it must open with the paradox, "
+        "the danger or \"you\". Keep one twist; cut beats that add a second story. Flag any spoken call to action "
+        "(follow, share, save, subscribe): the one ask is on the end card only. Also always fix "
         "a news-label topic (\"SPACE NEWS:\"), and beats about how it was measured that add no surprise.\n"
         "VERDICT: RENDER, or FIX (apply the fixes above, then render), or STOP (the core claim is wrong)."
     ),

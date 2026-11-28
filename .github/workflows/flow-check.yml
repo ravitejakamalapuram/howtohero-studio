@@ -1,10 +1,10 @@
-# Checks the video settings (flow.json) and the pipeline2 tests whenever they change.
+# Checks the video settings (flow.json), the pipeline2 tests and the Anaadi Part rules whenever they change.
 name: flow-check
 on:
   push:
-    paths: ['.claude/skills/how-to-hero-video/flow.json', '.claude/skills/how-to-hero-video/pipeline2/**']
+    paths: ['.claude/skills/how-to-hero-video/flow.json', '.claude/skills/how-to-hero-video/pipeline2/**', '.claude/skills/anaadi/tools/**']
   pull_request:
-    paths: ['.claude/skills/how-to-hero-video/flow.json', '.claude/skills/how-to-hero-video/pipeline2/**']
+    paths: ['.claude/skills/how-to-hero-video/flow.json', '.claude/skills/how-to-hero-video/pipeline2/**', '.claude/skills/anaadi/tools/**']
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -18,3 +18,5 @@ jobs:
           node-version: 22
       - run: node flow.mjs check
       - run: node --test test/pickstyle.test.mjs test/pickparts.test.mjs test/schema.test.mjs
+      - run: python3 -B -m unittest test_build_episode.py
+        working-directory: .claude/skills/anaadi/tools

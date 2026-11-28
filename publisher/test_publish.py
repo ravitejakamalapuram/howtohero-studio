@@ -276,6 +276,23 @@ class DailyLimit(unittest.TestCase):
         self.assertEqual(self.limit(due, '2026-11-28T10:05:00+05:30'), [])  # 08:00 used, 13:00 not yet
         self.assertEqual(self.limit(due, '2026-11-28T14:20:00+05:30'), ['video-a'])  # a late run still catches up
 
+    def test_one_space_story_a_day(self):
+        space = self.card('video-mars')
+        space['title'] = 'Why Mars has blue sunsets'
+        self.posted = [self.card('news-dart', posted='2026-11-28T02:40:00+00:00')]  # 08:10 IST, a space story by its topics
+        self.posted[0]['data']['topics'] = ['space']
+        self.assertEqual(self.limit([space, self.card('video-bridge')], '2026-11-28T14:20:00+05:30'), ['video-bridge'])
+        self.posted = []
+        self.assertEqual(self.limit([space], '2026-11-28T14:20:00+05:30'), ['video-mars'])
+
+    def test_topics_win_over_title_words(self):
+        c = self.card('video-starfish')
+        c['title'] = 'The star that lives in the sea'
+        c['data']['topics'] = ['biology']
+        self.assertFalse(publish.is_space(c))
+        del c['data']['topics']
+        self.assertTrue(publish.is_space(c))
+
     def test_expired_news_approved_again_is_not_expired_twice(self):
         old = self.card('news-old', '2026-11-24T00:00:00+00:00')
         old['data']['newsExpired'] = True
