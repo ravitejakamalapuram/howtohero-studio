@@ -47,19 +47,23 @@ function shotErrors(sh, at) {
 }
 // The first 3 seconds start with the paradox, the danger or "you", never a date, a place or a definition
 // (Instagram audit 2026-11-28: the Gobekli Tepe and Flight 1549 reels opened like a lesson and a news report and flopped).
-const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
+const MONTH = '(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\\b\\.?';
+const NOT_YOU = '(?!(you|your|there|this|that|here|one)\\b)'; // "Your brain is a prediction system" is a claim, not a definition
 export const BAD_OPENINGS = [
-  ['a date', new RegExp(`^(back |way )?(in|on|by|since|during|around)?\\s*(the )?(early |late |mid-?)?((1\\d{3}|20\\d{2})s?\\b(?![ -]*(seconds|minutes|hours|days|years|km|kilometres|metres|meters|feet|miles|people|tonnes|tons|degrees|steps|times|kg|%))|${MONTH}\\s+\\d|\\d{1,2}(st|nd|rd|th)?\\s+(of\\s+)?${MONTH}\\b)`, 'i')],
-  ['a date', /^(yesterday|today|tonight|this (week|month|year)|last (week|month|year|night)|earlier this|recently|years? ago|centuries ago|\d[\d,]* years ago)\b/i],
-  ['a place', /^([Tt]his|[Hh]ere) is (the )?[A-Z0-9][^,.]*\bin [A-Z]/],
-  ['a place', /^([Ii]n|[Aa]t|[Ff]rom|[Dd]eep in|[Hh]igh in) (the )?[A-Z][\w-]*( [A-Z][\w-]*)*,/],
-  ['a definition', /^(a |an |the )?[\w'’ -]{1,40}? (is|are) (a|an|the) (\w+ )?(type|kind|form|way|method|device|process|system|technique|branch|study|name|term)\b/i],
-  ['a definition', /^(a |an |the )?[\w'’ -]{1,40}? (works?|operates?) by\b/i],
-  ['a definition', /^(a |an |the )?[\w'’ -]{1,40}? (stands for|means|is defined as|refers to)\b/i],
-  ['who found it', /^(scientists|researchers|astronomers|experts|engineers|nasa|a (new )?study)\b/i],
+  // a year only counts after a preposition or when followed by "s", a comma or a colon: "1500 volts" and "2000-year-old honey" are claims
+  ['a date', new RegExp(`^((back |way )?(in|on|by|since|during|around) (the )?(early |late |mid-?)?(1\\d{3}|20\\d{2}|\\d{1,4} (ad|bc|bce|ce))\\b|(1\\d{3}|20\\d{2})(s\\b|[,:]))`, 'i')],
+  ['a date', new RegExp(`^((in|on|by|since|during) ${MONTH}|${MONTH}( \\d|,)|\\d{1,2}(st|nd|rd|th)? (of )?${MONTH})`, 'i')],
+  ['a date', /^(yesterday|today|tonight|this (week|month|year)|last (week|month|year|night)|earlier this|recently|(a|one|two|three) (century|centuries|decades?) ago|((about|over|nearly|some|around) )?[\d,]+ years ago|[a-z]+ (hundred|thousand) years ago)\b/i],
+  ['a place', /^([Tt]his|[Hh]ere) is (the )?[A-Z0-9][^.]*\bin [A-Z]/],
+  ['a place', /^([Ii]n|[Aa]t|[Ff]rom|[Dd]eep in|[Hh]igh in) (the )?([a-z]+ )?[A-Z][\w-]*( [A-Z][\w-]*)*(,| there)/],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (is|are) (a|an) (type|kind|form|branch|study) of\\b`, 'i')],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (is|are) (a|an) (method|device|process|technique|region|term|word) (that|which|for|used|of|where)\\b`, 'i')],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (works?|operates?) by\\b`, 'i')],
+  ['a definition', new RegExp(`^${NOT_YOU}(a |an |the )?[\\w'’ -]{1,40}? (stands for|is defined as|refers to)\\b`, 'i')],
+  ['who found it', /^(according to\b|(a (team of )?)?(scientists|researchers|astronomers|archaeologists|physicists|experts|engineers|nasa|isro|esa|a (new )?study)( have| just)? (found|find|discovered|say|says|report|reported|shared|announced|reveal|revealed|measured|show|showed)\b)/i],
 ];
 // One ask per video, and only on the silent end card: no spoken "follow", "share", "save", "comment" lines.
-export const SPOKEN_ASK = /\b(subscribe|follow (us|me|for|how to hero|the channel)|like (and|this video|the video)|hit (the )?like|share this|send this|save this|comment (below|down)|let us know|tell us (below|in))\b/i;
+export const SPOKEN_ASK = /\b(subscribe|(don't forget to |make sure to )?follow (us|me|for|how to hero|the channel)|don't forget to follow|like (and|this video|the video)|hit (the )?like|(share|send) (this|it) (video|reel|short|with|to)|save (this|it) (video|reel|short|for)|(drop|leave) a comment|comment (below|down)|let us know|tell us (below|in))\b/i;
 const ASKS = { follow: /\bFOLLOW\b/i, share: /\b(SHARE|SEND)\b/i, save: /\bSAVE\b/i, comment: /\b(COMMENT|TELL US)\b/i };
 export function hookErrors(v) {
   const e = [], first = (Array.isArray(v.beats) && v.beats[0] && v.beats[0].say) || '';

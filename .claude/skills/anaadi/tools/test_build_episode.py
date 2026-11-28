@@ -13,6 +13,8 @@ class PartRules(unittest.TestCase):
         self.assertEqual(part_errors(PART, LINES), [])
         self.assertEqual(cta(PART), 'భాగం 7 కోసం Follow అవ్వండి')
         self.assertEqual(next_label('Part 11'), 'Part 12')
+        self.assertEqual(next_label('సీజన్ 2 భాగం 6'), 'సీజన్ 2 భాగం 7')
+        self.assertTrue(part_errors(dict(PART, part='x'), LINES))
 
     def test_a_part_without_stakes_or_cliffhanger_is_refused(self):
         errs = part_errors({'episode': PART['episode']}, LINES)

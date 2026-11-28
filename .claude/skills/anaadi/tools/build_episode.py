@@ -67,12 +67,12 @@ def timeline(ep, lines):
         t += d + GAP
     return caps, starts, round(t - GAP + TAIL, 2)
 
-SPOKEN_ASK = re.compile(r'ఫాలో|సబ్‌?స్క్రై|సబ్స్క్రై|లైక్|షేర్|follow|subscribe|like and|share', re.I)
+SPOKEN_ASK = re.compile(r'ఫాలో|సబ్‌?స్క్రై|సబ్స్క్రై|లైక్ చే|షేర్ చే|\b(follow|subscribe|like and)\b', re.I)
 
 
 def next_label(label):
     """"భాగం 6" -> "భాగం 7"; None when the label has no number."""
-    m = re.search(r'\d+', label or '')
+    m = ([None] + list(re.finditer(r'\d+', label or '')))[-1]  # the last number: "సీజన్ 2 భాగం 6" -> "సీజన్ 2 భాగం 7"
     return None if not m else label[:m.start()] + str(int(m.group()) + 1) + label[m.end():]
 
 
@@ -84,7 +84,7 @@ def part_errors(cfg, lines):
             e.append(f"script line {l.get('id')}: asks for a follow, like, share or subscribe; the one ask is on the end card")
     if cfg.get('kind') == 'numbers':
         return e
-    part = cfg.get('part') or {}
+    part = cfg.get('part') if isinstance(cfg.get('part'), dict) else {}
     for k, what in (('stakes', 'the villain, danger or unanswered question'), ('cliffhanger', 'what the last line leaves open')):
         if not str(part.get(k, '')).strip():
             e.append(f'build.json part.{k}: missing ({what}). A beat with no stakes is a Numbers reel ("kind": "numbers"), not a Part')
@@ -117,7 +117,7 @@ html,body{margin:0;width:1080px;height:1920px;background:transparent}
 const shot=async(h,f)=>{await p.setContent(`<style>${css}</style>${h}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(120);await p.screenshot({path:process.argv[2]+'/'+f,omitBackground:true});};
 for(let i=0;i<o.caps.length;i++)await shot(`<div class=cap>${o.caps[i]}</div>`,`cap${i}.png`);
 for(let i=0;i<o.tags.length;i++)await shot(`<div class=tag><span>${o.tags[i]}</span></div>`,`tag${i}.png`);
-await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
+await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi&&!o.epi.noCard)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
 """
     open(tmp + '/ov.cjs', 'w').write(js)
     subprocess.run(['node', tmp + '/ov.cjs', tmp], check=True)
@@ -133,7 +133,9 @@ def main(ep):
     cut = [0.0] + [round(starts[s['lines'][0]][0] - GAP / 2, 2) for s in segs[1:]] + [total]
     tmp = tempfile.mkdtemp()
     tags = cfg.get('tags', [])
-    epi = dict(cfg['episode'], cta=cta(cfg)) if cfg.get('episode') else None
+    epi = dict(cfg.get('episode') or {'label': '', 'title': ''}, cta=cta(cfg))
+    if not cfg.get('episode'):
+        epi['noCard'] = True  # a Numbers reel without a title card still gets the end card ask
     render_overlays(tmp, caps, [t['text'] for t in tags], cfg.get('brand', 'అనాది'), epi)
     inp, fc, sc = [], [], "scale=1080:1920:flags=lanczos,fps=30,setsar=1,format=yuv420p"
     for i, s in enumerate(segs):
@@ -157,8 +159,8 @@ def main(ep):
     fc.append(f"[{cur}]fade=t=in:d=0.5,fade=t=out:st={total - 0.6:.2f}:d=0.6[v0]"); cur = 'v0'
     ov = [(f'cap{i}.png', c['s'], c['e']) for i, c in enumerate(caps)]
     for i, t in enumerate(tags):
-        g = t['segment']; ov.append((f'tag{i}.png', cut[g] + (3.6 if epi and g == 0 else 0.6), cut[g + 1] - 0.6))
-    if epi: ov.append(('epi.png', 0.3, 3.3))
+        g = t['segment']; ov.append((f'tag{i}.png', cut[g] + (3.6 if not epi.get('noCard') and g == 0 else 0.6), cut[g + 1] - 0.6))
+    if not epi.get('noCard'): ov.append(('epi.png', 0.3, 3.3))
     if 'brandLine' in cfg:
         b0 = starts[cfg['brandLine']][0]
         if 'brandSecs' in cfg: b0 = max(b0, total - cfg['brandSecs'])  # long last line: card only at the end

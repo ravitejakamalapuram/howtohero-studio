@@ -9,7 +9,10 @@ import { hookErrors } from "../pipeline2/schema.mjs";
 const id = process.argv[2], ROOT = path.dirname(new URL(import.meta.url).pathname);
 const V = JSON.parse(fs.readFileSync(path.join(ROOT, "videos", id + ".json"), "utf8"));
 // Shorts: the hook and call-to-action rules of HOOKS.md (documentaries, ids d1.., keep their long-form intro and outro).
-const hookErrs = /^d\d/.test(id) || V.format === "doc" ? [] : hookErrors(V);
+// The spoken "Follow for how things work, in a minute." closed every v1 video before 28 Nov 2026; a fix rebuilds those as they are.
+const LEGACY_END = "Follow for how things work, in a minute.";
+const spoken = V.beats.filter((b) => b.say), legacy = spoken.length && spoken[spoken.length - 1].say === LEGACY_END;
+const hookErrs = /^d\d/.test(id) || V.format === "doc" ? [] : hookErrors(legacy ? { ...V, beats: V.beats.filter((b) => b.say !== LEGACY_END) } : V);
 if (hookErrs.length) { console.error(hookErrs.join("\n")); process.exit(1); }
 const WID = JSON.parse(fs.readFileSync(path.join(ROOT, "lib", "widths.json"), "utf8"));
 const dir = path.join(ROOT, "work", id);

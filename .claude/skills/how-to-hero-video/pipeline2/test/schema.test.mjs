@@ -223,6 +223,17 @@ test('hook: opens with the paradox, danger or "you", never a date, place, defini
     ['QR codes work by binary encoding.', /a definition/],
     ['A QR code is a type of barcode.', /a definition/],
     ['Scientists found a planet made of diamond.', /who found it/],
+    ['In January, a plane lost both engines.', /a date/],
+    ['About 11,000 years ago, people built a temple.', /a date/],
+    ['A century ago, nobody could fly.', /a date/],
+    ['In 79 AD, a volcano buried a city.', /a date/],
+    ['In Turkey there is a temple older than farming.', /a place/],
+    ['In southern Turkey, a hill hides a temple.', /a place/],
+    ['This is Gobekli Tepe, in Turkey.', /a place/],
+    ['A black hole is a region of space where light cannot escape.', /a definition/],
+    ['Archaeologists found a temple older than farming.', /who found it/],
+    ['A team of scientists found ice on the Moon.', /who found it/],
+    ['According to a new study, cats know their names.', /who found it/],
   ]) has(first(say), what);
   for (const say of [
     'Your phone can read this, even if 30% of it is destroyed.',
@@ -230,6 +241,12 @@ test('hook: opens with the paradox, danger or "you", never a date, place, defini
     'Trillions of ghost particles are passing through you right now.',
     'This Indian well has 3,500 steps, and its own cool air.',
     'Hubble is slowly falling, and the drag makes it fall faster.',
+    '10 decibels is all it takes to wake you.', '8 octopus arms think for themselves.', 'Maybe 5 people on Earth understand this.',
+    '1500 volts run through this fish.', '2000-year-old honey is still safe to eat.', '1,500 people walked out alive.',
+    'There is a way to see an atom with your own eyes.', 'Your brain is a prediction system, and it lies to you.',
+    'Honey is the only type of food that never spoils.', 'One wrong step means death on this mountain.',
+    'Your phone works by lying to you about where you are.', 'NASA lost a 125 million dollar spacecraft over one unit.',
+    'Engineers built a tower that should fall over.', 'Experts said this bridge could never stand.',
   ]) assert.deepEqual(first(say), [], say);
   has(hookErrors(video({ hook: { lines: ['IN 1969,', 'WE LANDED'] } })), /hook.lines: the headline opens with a date/);
 });
@@ -238,5 +255,9 @@ test('one call to action, on the end card only', () => {
   has(hookErrors(video({ beats: [{ say: 'Hubble is falling.' }, { say: 'Follow for more science.' }, { hold: 1.6 }] })), /beats\[2\]: spoken call to action/);
   has(hookErrors(video({ beats: [{ say: 'Hubble is falling.' }, { say: 'Save this and share it with a friend.' }, { hold: 1.6 }] })), /spoken call to action/);
   has(hookErrors(video({ card: { lines: ['SAVE THIS AND', 'FOLLOW FOR MORE'] } })), /asks for follow and save/);
+  for (const say of ["Don't forget to follow.", 'Send it to a friend who flies.', 'Save it for later.', 'Drop a comment if you knew.'])
+    has(hookErrors(video({ beats: [{ say: 'Hubble is falling.' }, { say }, { hold: 1.6 }] })), /spoken call to action/);
+  for (const say of ['Humans and bananas share this gene.', 'A seat belt could not save this driver.', 'Enough fuel to send this probe past Pluto.'])
+    assert.deepEqual(hookErrors(video({ beats: [{ say: 'Hubble is falling.' }, { say }, { hold: 1.6 }] })), [], say);
   for (const lines of [['FOLLOW FOR MORE', 'HOW TO HERO'], ['SEND THIS TO', 'A CURIOUS FRIEND'], ['SAVE THIS FOR LATER', 'HOW TO HERO']]) assert.deepEqual(hookErrors(video({ card: { lines } })), [], lines.join(' '));
 });

@@ -288,9 +288,9 @@ class DailyLimit(unittest.TestCase):
         self.assertEqual(self.limit([space], '2026-11-28T14:20:00+05:30'), ['video-mars'])
 
     def test_topics_win_over_title_words(self):
-        c = self.card('video-starfish')
-        c['title'] = 'The star that lives in the sea'
-        c['data']['topics'] = ['biology']
+        c = self.card('video-tides')
+        c['title'] = 'How the Moon moves the sea'
+        c['data']['topics'] = ['earth']
         self.assertFalse(publish.is_space(c))
         del c['data']['topics']
         self.assertTrue(publish.is_space(c))

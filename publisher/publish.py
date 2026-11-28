@@ -135,8 +135,9 @@ def is_news(i):
     return i.get('source') == 'news' or str(i['id']).startswith('news-')
 
 
-SPACE_WORDS = re.compile(r'\b(space|nasa|isro|esa|planet\w*|stars?|moon|mars|jupiter|saturn|venus|europa|asteroid\w*|comet\w*|galax\w*|'
-                         r'orbit\w*|rocket\w*|telescope|hubble|webb|astronaut\w*|satellite\w*|black holes?|solar|cosmic|universe)\b', re.I)
+SPACE_WORDS = re.compile(r'\b(space(craft|ship|x| station| telescope)?|nasa|isro|esa|iss|exoplanets?|planet\w*|moons?|lunar|mars|mercury|jupiter|saturn|uranus|neptune|'
+                         r'pluto|europa|titan|asteroid\w*|comet\w*|meteor\w*|galax\w*|nebula\w*|orbit\w*|rocket\w*|telescope|hubble|webb|voyager|'
+                         r'astronaut\w*|satellite\w*|black holes?|eclipse\w*|supernova\w*|cosmic|universe|dark matter|light-years?)\b', re.I)
 
 
 def is_space(i):
