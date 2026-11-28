@@ -743,7 +743,7 @@ IG_SERIES = {k: v for k, v in RULES.get('instagram', {}).get('channels', {}).ite
 
 def ig_series_caption(item, data, cfg):
     """An episode's Instagram caption: data.meta.instagram.text, else its YouTube title and description, then the
-    channel's follow line. Hashtags beyond Instagram's limit are cut (with a warning), never the story."""
+    channel's follow line (unless the caption already asks for the follow, e.g. "Follow for Part 7"). Hashtags beyond Instagram's limit are cut (with a warning), never the story."""
     meta = (data.get('meta') or {}) if isinstance(data.get('meta'), dict) else {}
     ig, yt = meta.get('instagram') or {}, meta.get('youtube') or {}
     if ig.get('text'):
@@ -752,7 +752,7 @@ def ig_series_caption(item, data, cfg):
         title = re.sub(r'\s*#shorts\b', '', yt.get('title') or item.get('title') or '', flags=re.I).strip()
         body = '\n'.join(l for l in (yt.get('text') or '').splitlines() if 'http' not in l)  # links don't open on Instagram
         text = '\n\n'.join(t for t in (title, body.strip()) if t)
-    if cfg.get('follow') and cfg['follow'] not in text:
+    if cfg.get('follow') and 'follow' not in text.lower():  # one ask per post: a caption with its own follow line keeps it
         text += '\n\n' + cfg['follow']
     what = f"{item['id']} Instagram caption"
     return fit(cap_hashtags(text, limit('instagram', 'hashtagsMax'), what), limit('instagram', 'captionMax'), what)

@@ -155,6 +155,8 @@ class InstagramSeries(unittest.TestCase):
     def test_card_caption_wins(self):
         data = {'meta': {'instagram': {'text': 'Own caption'}, 'youtube': {'title': 'x', 'text': 'y'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nFollow @anaadikatha')
+        data = {'meta': {'instagram': {'text': 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి'}}}
+        self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి')
 
     def test_episodes_go_out_in_order(self):
         now = self.at('2026-11-28T12:00:00+00:00')
