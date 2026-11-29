@@ -363,3 +363,31 @@ class InboxTimesTest(unittest.TestCase):
         publish.inbox = lambda body: {'channels': {'How To Hero': {'postTimesError': 'bad'}}}
         with self.assertRaises(RuntimeError):
             publish.daily_times('How To Hero')
+
+
+class Carousel(unittest.TestCase):
+    """The Instagram carousel pilot: which video's carousel goes, and when."""
+    import datetime as dt
+    WED = dt.datetime(2026, 12, 2, 8, 0, tzinfo=dt.timezone.utc)  # Wed 13:30 IST
+
+    def vid(self, id_, posted_at, **data):
+        return {'id': id_, 'data': dict({'carousel': ['a', 'b', 'c'], 'posted': {'instagram': 'u'}, 'postedAt': posted_at}, **data)}
+
+    def test_window_is_the_days_after_the_time_and_before_until(self):
+        dt = self.dt
+        cfg = {'days': ['Wed', 'Sat'], 'time': '13:00', 'until': '2026-12-27'}
+        self.assertTrue(publish.carousel_window(cfg, self.WED))
+        self.assertFalse(publish.carousel_window(cfg, self.WED - dt.timedelta(hours=1)))  # 12:30 IST
+        self.assertFalse(publish.carousel_window(cfg, self.WED + dt.timedelta(days=1)))  # Thursday
+        self.assertFalse(publish.carousel_window(cfg, self.WED + dt.timedelta(days=28)))  # after until
+
+    def test_pick_newest_posted_one_a_day_and_a_started_one_first(self):
+        old, new = self.vid('old', '2026-11-30T14:00:00Z'), self.vid('new', '2026-12-01T14:00:00Z')
+        no_slides = self.vid('bare', '2026-12-01T15:00:00Z', carousel=[])
+        not_on_ig = self.vid('yt', '2026-12-01T16:00:00Z', posted={'youtube': 'u'})
+        self.assertEqual(publish.carousel_pick([old, new, no_slides, not_on_ig], self.WED)['id'], 'new')
+        done = self.vid('new', '2026-12-01T14:00:00Z', carouselStartedAt='2026-12-02T07:40:00Z', carouselPostedAt='2026-12-02T07:45:00Z')
+        self.assertIsNone(publish.carousel_pick([old, done], self.WED))  # one a day
+        going = self.vid('old', '2026-11-30T14:00:00Z', carouselStartedAt='2026-11-28T07:40:00Z')
+        self.assertEqual(publish.carousel_pick([going, new], self.WED + self.dt.timedelta(days=1))['id'], 'old')  # finishes on any day
+        self.assertIsNone(publish.carousel_pick([dict(old, data=dict(old['data'], app='Chinni Slokalu'))], self.WED))

@@ -1024,6 +1024,85 @@ def late_alert(items):
               f"\"{i.get('title')}\" was due at {i.get('slot')} and is still not posted. Check the latest publish runs in GitHub Actions.")
 
 
+def carousel_window(cfg, now):
+    """True when a new carousel may start now: one of cfg's days (Mon..Sun), at or after its time (IST), before its
+    until date, and no carousel started yet today."""
+    local = now.astimezone(IST)
+    if local.strftime('%a') not in cfg.get('days', []) or local.strftime('%H:%M') < cfg.get('time', '13:00'):
+        return False
+    return not cfg.get('until') or local.date().isoformat() < cfg['until']
+
+
+def carousel_pick(items, now):
+    """The video whose carousel goes next: one already started (it finishes first, on any day), else the newest
+    posted How To Hero video with slides (data.carousel) whose Reel is on Instagram. None when none is due."""
+    cfg = CHANNELS[DEFAULT_APP].get('carousel') or {}
+    mine_ = [i for i in items if item_app(i) == DEFAULT_APP and not series_name(i)
+             and isinstance(i.get('data'), dict) and len(i['data'].get('carousel') or []) >= 2]
+    started = [i for i in mine_ if i['data'].get('carouselStartedAt') and not i['data'].get('carouselPostedAt')
+               and not i['data'].get('carouselFailed')]
+    if started:
+        return started[0]
+    today = now.astimezone(IST).date()
+    if not cfg or not carousel_window(cfg, now) or any(
+            (stamp(i['data'].get('carouselStartedAt')) or now - dt.timedelta(days=9)).astimezone(IST).date() == today for i in mine_):
+        return None
+    fresh = [i for i in mine_ if not i['data'].get('carouselStartedAt') and (i['data'].get('posted') or {}).get('instagram')]
+    return max(fresh, key=lambda i: stamp(i['data'].get('postedAt')) or now - dt.timedelta(days=999), default=None)
+
+
+def run_carousel(now=None):
+    """Posts one How To Hero carousel on Instagram on the days in channels.json "carousel" (the 4-week pilot of
+    29 Nov 2026), made from a posted video's own frames (pipeline2/carousel.mjs, data.carousel = Drive ids in
+    slide order). 1 if it failed."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    items = inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
+    item = carousel_pick(items, now)
+    if not item:
+        return 0
+    data, key = dict(item['data']), f"{item['id']}-carousel"
+    print(f"--- carousel: {item['id']} ({len(data['carousel'])} slides)")
+    if DRY:
+        return 0
+    post = {'action': 'publish', 'platform': 'instagram', 'key': key}
+    if ACCOUNTS.get('instagram'):
+        post['account'] = ACCOUNTS['instagram']
+    if not job_exists(key):  # a job from an earlier run carries on with the links it has
+        urls = []
+        with tempfile.TemporaryDirectory() as d:
+            for n, drive_id in enumerate(data['carousel'][:10], 1):
+                path = os.path.join(d, f'{n}.jpg')
+                inbox_file(item['id'], path, drive_id)
+                urls.append(public_link(path, f"{item['id']}-carousel-{n}.jpg", 'image/jpeg'))
+        meta = ((data.get('meta') or {}).get('instagram') or {}) if isinstance(data.get('meta'), dict) else {}
+        caption = (meta.get('text') or data.get('ig') or fallback_text(item, data)).strip()
+        post.update(images=urls, caption=fit(cap_hashtags(caption, limit('instagram', 'hashtagsMax'), f"{key} caption"),
+                                              limit('instagram', 'captionMax'), f"{key} caption"))
+    if not data.get('carouselStartedAt'):  # saved before posting, so a run that fails later never starts a second one today
+        data['carouselStartedAt'] = now.isoformat(timespec='seconds')
+        fresh = inbox({'action': 'get', 'id': item['id']})['item']
+        inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'],
+               'set': {'data': dict(fresh.get('data') or {}, carouselStartedAt=data['carouselStartedAt'])}})
+    job = social(post)['job']
+    deadline = time.time() + 5 * 60
+    while job['status'] in ('queued', 'running') and time.time() < deadline:
+        time.sleep(20)
+        job = social({'action': 'get', 'id': job['id']})['job']
+    if job['status'] == 'done':
+        data.update(carouselPostedAt=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
+                    carouselUrl=(job.get('result') or {}).get('url'))
+        print(f"carousel: {data['carouselUrl']}")
+    elif job['status'] == 'failed':
+        data['carouselFailed'] = job.get('error') or 'failed'
+        print(f"carousel FAILED: {data['carouselFailed']}")
+    else:
+        print('carousel still processing; the next run carries on')
+    fresh = inbox({'action': 'get', 'id': item['id']})['item']
+    inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'],
+           'set': {'data': dict(fresh.get('data') or {}, **{k: v for k, v in data.items() if k.startswith('carousel')})}})
+    return 1 if job['status'] == 'failed' else 0
+
+
 def run():
     started = dt.datetime.now(dt.timezone.utc)  # the engine plans for the slot this run was started for
     try:
@@ -1053,6 +1132,12 @@ def run():
             failed |= run_channel(app)
         except (RuntimeError, OSError, KeyError, ValueError, TypeError) as e:  # one channel's problem never stops another's post
             print(f'{app}: {e}')
+            failed = 1
+    if not ITEM_ID:
+        try:  # after the channels, so a carousel never delays a video
+            failed |= run_carousel()
+        except (RuntimeError, OSError, KeyError, ValueError, TypeError) as e:
+            print(f'carousel: {e}')
             failed = 1
     if not ITEM_ID:
         try:  # last, so a slow post here never costs How To Hero its run; planned at the run's start time

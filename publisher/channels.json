@@ -4,6 +4,7 @@
     "default": true,
     "follow": "Follow @howtohero.official #shorts",
     "times": ["19:30"],
+    "carousel": {"_about": "Instagram carousel pilot (owner, 29 Nov 2026): 2 a week for 4 weeks, made from posted videos' own frames by pipeline2/carousel.mjs; the first publish run at or after time (IST) on each day posts one. None start on or after until. Judged on saves and shares per 1,000 views against Reels (learn.py).", "days": ["Wed", "Sat"], "time": "13:00", "until": "2026-12-27"},
     "youtube": {"categoryId": 28, "madeForKids": false, "playlists": {"news": "Science and Tech News, Explained", "default": "How Things Work"}}
   },
   "Chinni Slokalu": {
