@@ -81,8 +81,10 @@ def inbox(body):
         return call(url, token, body)
     out = call(url, token, dict(body, limit=LIST_PAGE, offset=0))
     items, seen = list(out.get('items', [])), {i['id'] for i in out.get('items', [])}
-    while out.get('next') is not None:  # an Inbox without paging never sends next: one page, as before
-        out = call(url, token, dict(body, limit=LIST_PAGE, offset=out['next']))
+    last = 0
+    while out.get('next') is not None and out['next'] > last:  # an Inbox without paging never sends next: one page, as before
+        last = out['next']
+        out = call(url, token, dict(body, limit=LIST_PAGE, offset=last))
         fresh = [i for i in out.get('items', []) if i['id'] not in seen]  # an item that moved between pages shows once
         seen.update(i['id'] for i in fresh)
         items += fresh
@@ -122,7 +124,7 @@ def apply_settings():
             else:
                 got = inbox({'action': 'declareSettings', 'app': app, 'settings': items}).get('values') or {}
             values = dict(defaults, **{k: v for k, v in got.items() if k in defaults})
-        except (RuntimeError, OSError, ValueError) as e:  # an older Inbox answers unknown_action
+        except Exception as e:  # an older Inbox answers unknown_action; nothing here may stop a post
             print(f'settings for {app}: Inbox not reached ({e}); using defaults')
         SETTINGS[app] = values
         for key, v in values.items():
@@ -1086,7 +1088,10 @@ def late_alert(items):
 
 def run():
     started = dt.datetime.now(dt.timezone.utc)  # the engine plans for the slot this run was started for
-    apply_settings()
+    try:
+        apply_settings()
+    except Exception as e:  # a settings problem never stops a post: the defaults stay
+        print(f'settings not applied: {e}')
     try:
         sync_links()
     except (RuntimeError, OSError, KeyError) as e:  # never let this stop a post

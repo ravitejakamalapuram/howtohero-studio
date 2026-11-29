@@ -11,11 +11,11 @@
      "help": "From the Instagram audit (28 Nov): more than one space video a day reads as repetitive. 0 holds them all."}
   ],
   "Studio publisher": [
-    {"key": "waitMinutes", "section": "Run waits", "label": "Wait for an upload to finish", "type": "int", "default": 15, "min": 3, "max": 20, "unit": "min",
-     "help": "How long a run waits for one platform's upload before it moves on; the next run picks it up. The whole run must fit in GitHub's 60 minutes."},
-    {"key": "engineWaitMinutes", "section": "Run waits", "label": "Wait per series post (Anaadi)", "type": "int", "default": 4, "min": 1, "max": 10, "unit": "min",
+    {"key": "waitMinutes", "section": "Run waits", "label": "Wait for an upload to finish", "type": "int", "default": 15, "min": 3, "max": 15, "unit": "min",
+     "help": "How long a run waits for one platform's upload before it moves on; the next run picks it up. Capped at today's 15 so the whole run fits in GitHub's 60 minutes."},
+    {"key": "engineWaitMinutes", "section": "Run waits", "label": "Wait per series post (Anaadi)", "type": "int", "default": 4, "min": 1, "max": 6, "unit": "min",
      "help": "Per post in the series engine; a post still running is picked up by the next run."},
-    {"key": "igSeriesWaitMinutes", "section": "Run waits", "label": "Wait per Instagram series post", "type": "int", "default": 5, "min": 1, "max": 10, "unit": "min"},
+    {"key": "igSeriesWaitMinutes", "section": "Run waits", "label": "Wait per Instagram series post", "type": "int", "default": 5, "min": 1, "max": 6, "unit": "min"},
     {"key": "maxRetries", "section": "Failures", "label": "Retries per platform in one run", "type": "int", "default": 2, "min": 0, "max": 5, "unit": "tries"},
     {"key": "maxRuns", "section": "Failures", "label": "Failed runs before giving up on a platform", "type": "int", "default": 3, "min": 1, "max": 10, "unit": "runs",
      "help": "After this many failed runs the video stops trying that platform and the card says why."},

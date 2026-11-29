@@ -113,7 +113,11 @@ def plan():
 
 def main():
     failed, posts = 0, {}
-    job_list = jobs(apply_settings())
+    try:
+        job_list = jobs(apply_settings())
+    except Exception as e:  # never stop the stats run over settings
+        print(f'settings not applied: {e}')
+        job_list = JOBS
     for app, accounts in plan().items():
         for p, account in accounts.items():
             name = f"{app} {p}" + (f':{account}' if account else '')
