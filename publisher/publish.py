@@ -90,10 +90,30 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 DAILY_SLOT = '19:30'  # a channel's daily posting time when channels.json gives it no "time" or "times"
 
 
+_INBOX_TIMES = {}  # {app: the post_times the Inbox owner set for it, [] for none}, read once per run
+
+
+def inbox_times(app):
+    """The daily video times set in the Inbox (Settings, "Daily video times"), or [] when none. An Inbox that
+    can't answer channelConfig yet counts as none; a cell it can't read stops the run instead of guessing."""
+    if app not in _INBOX_TIMES:
+        try:
+            cfg = inbox({'action': 'channelConfig'}).get('channels', {}).get(app) or {}
+        except RuntimeError as e:
+            if 'unknown_action' not in str(e):
+                raise
+            cfg = {}
+        if cfg.get('postTimesError'):
+            raise RuntimeError(f"post_times for {app} in the Inbox Channel config can't be read: {cfg['postTimesError']}")
+        _INBOX_TIMES[app] = sorted(cfg.get('postTimes') or [])
+    return _INBOX_TIMES[app]
+
+
 def daily_times(app):
-    """A channel's daily posting times (IST, HH:MM): its "times" list, else its one "time", else DAILY_SLOT."""
+    """A channel's daily posting times (IST, HH:MM): the Inbox's post_times, else channels.json "times", else its
+    one "time", else DAILY_SLOT. The Inbox is where the owner changes them."""
     c = CHANNELS.get(app) or {}
-    return sorted(c.get('times') or [c.get('time') or DAILY_SLOT])
+    return inbox_times(app) or sorted(c.get('times') or [c.get('time') or DAILY_SLOT])
 
 
 def slot_unslotted(items):

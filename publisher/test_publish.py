@@ -343,3 +343,23 @@ class DailyLimit(unittest.TestCase):
             self.assertEqual(len(sent), 1)
         finally:
             publish.alert = self._alert
+
+
+class InboxTimesTest(unittest.TestCase):
+    def setUp(self):
+        self._inbox, self._cache = publish.inbox, dict(publish._INBOX_TIMES)
+        publish._INBOX_TIMES.clear()
+        self.addCleanup(lambda: (setattr(publish, 'inbox', self._inbox), publish._INBOX_TIMES.update(self._cache)))
+
+    def test_inbox_post_times_win_over_channels_json(self):
+        publish.inbox = lambda body: {'channels': {'How To Hero': {'postTimes': ['19:30', '08:00']}}}
+        self.assertEqual(publish.daily_times('How To Hero'), ['08:00', '19:30'])
+
+    def test_no_post_times_falls_back_to_channels_json(self):
+        publish.inbox = lambda body: {'channels': {'How To Hero': {}}}
+        self.assertEqual(publish.daily_times('How To Hero'), sorted(publish.CHANNELS['How To Hero'].get('times') or [publish.DAILY_SLOT]))
+
+    def test_unreadable_cell_stops_the_run(self):
+        publish.inbox = lambda body: {'channels': {'How To Hero': {'postTimesError': 'bad'}}}
+        with self.assertRaises(RuntimeError):
+            publish.daily_times('How To Hero')
