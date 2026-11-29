@@ -15,7 +15,7 @@ import json
 import os
 import sys
 
-from publish import CHANNELS, RULES, SERIES, inbox, social
+from publish import CHANNELS, RULES, SERIES, apply_settings, inbox, social
 
 APP = 'How To Hero'  # the channel name on the Inbox Channels page
 # The Inbox tokens that add How To Hero items. Those items carry no data.app, so the channel claims them by source.
@@ -31,6 +31,14 @@ TIMES = sorted({t for r in RULES.values() for t in r.get('postTimesIST', [])}
 
 # Workflows here that the Inbox timer starts on time (IST), because GitHub's own schedule runs hours late.
 JOBS = [{'workflow': 'stats.yml', 'time': '06:53'}, {'workflow': 'learn.yml', 'time': '09:11', 'day': 'mon'}]
+
+
+def jobs(settings):
+    """JOBS with the times the owner set in the Inbox (Studio publisher: statsTime, learnDay, learnTime)."""
+    st = (settings or {}).get('Studio publisher') or {}
+    first = lambda v, d: v[0] if isinstance(v, list) and v else d
+    return [{'workflow': 'stats.yml', 'time': first(st.get('statsTime'), JOBS[0]['time'])},
+            {'workflow': 'learn.yml', 'time': first(st.get('learnTime'), JOBS[1]['time']), 'day': st.get('learnDay') or JOBS[1]['day']}]
 
 
 # How a video was watched, as Social Media Publisher returns it: Instagram's skip rate, watch time, shares and saves,
@@ -105,6 +113,7 @@ def plan():
 
 def main():
     failed, posts = 0, {}
+    job_list = jobs(apply_settings())
     for app, accounts in plan().items():
         for p, account in accounts.items():
             name = f"{app} {p}" + (f':{account}' if account else '')
@@ -118,7 +127,7 @@ def main():
                         # and the Inbox's timer start it at the daily slots in TIMES (IST), since GitHub's schedule never fired
                         body['publish'] = {'repo': os.environ['GITHUB_REPOSITORY'], 'workflow': 'publish.yml',
                                            'times': TIMES, 'first': ['news']}
-                        body['jobs'] = JOBS
+                        body['jobs'] = job_list
                 r = inbox(body)
                 print(f"{name}: {r.get('followers')} followers, {r.get('posts')} posts, {r.get('views')} views")
             except Exception as e:  # one account failing should not stop the others

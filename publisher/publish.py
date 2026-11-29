@@ -71,8 +71,68 @@ def call(url, token, body):
     return out
 
 
+LIST_ALL = 1000  # a list call with this limit means "every match": inbox() pages through them, so a big Inbox is never cut off
+LIST_PAGE = 500
+
+
 def inbox(body):
-    return call(os.environ['INBOX_URL'], os.environ['INBOX_TOKEN'], body)
+    url, token = os.environ['INBOX_URL'], os.environ['INBOX_TOKEN']
+    if body.get('action') != 'list' or body.get('limit') != LIST_ALL:
+        return call(url, token, body)
+    out = call(url, token, dict(body, limit=LIST_PAGE, offset=0))
+    items, seen = list(out.get('items', [])), {i['id'] for i in out.get('items', [])}
+    while out.get('next') is not None:  # an Inbox without paging never sends next: one page, as before
+        out = call(url, token, dict(body, limit=LIST_PAGE, offset=out['next']))
+        fresh = [i for i in out.get('items', []) if i['id'] not in seen]  # an item that moved between pages shows once
+        seen.update(i['id'] for i in fresh)
+        items += fresh
+        if not out.get('items'):
+            break
+    return dict(out, items=items, count=len(items), offset=0, next=None)
+
+
+SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'settings.json')
+# The owner tunes these in the Inbox (Settings, Publishing rules); the values below are the defaults in settings.json.
+# {(app, key): (module constant, multiplier)}: minutes become seconds where the constant counts seconds.
+SETTINGS_MAP = {
+    ('How To Hero', 'newsEveryDays'): ('NEWS_EVERY_DAYS', 1), ('How To Hero', 'newsPerDay'): ('NEWS_PER_DAY', 1),
+    ('How To Hero', 'newsMaxHours'): ('NEWS_MAX_HOURS', 1), ('How To Hero', 'spacePerDay'): ('SPACE_PER_DAY', 1),
+    ('Studio publisher', 'waitMinutes'): ('WAIT_SECONDS', 60), ('Studio publisher', 'engineWaitMinutes'): ('ENGINE_WAIT', 60),
+    ('Studio publisher', 'igSeriesWaitMinutes'): ('IG_SERIES_WAIT', 60), ('Studio publisher', 'maxRetries'): ('MAX_RETRIES', 1),
+    ('Studio publisher', 'maxRuns'): ('MAX_RUNS', 1), ('Studio publisher', 'lateHours'): ('LATE_HOURS', 1),
+}
+SETTINGS = {}  # {app: {key: value}} as the Inbox answered, after apply_settings()
+
+
+def apply_settings():
+    """Sends settings.json to the Inbox (declareSettings) and sets the module constants from the owner's values. Any
+    problem keeps the defaults: a settings outage must never stop a post. Returns {app: {key: value}}."""
+    try:
+        with open(SETTINGS_FILE) as f:
+            decl = {k: v for k, v in json.load(f).items() if not k.startswith('_')}
+    except (OSError, ValueError) as e:
+        print(f'settings.json not read, using defaults: {e}')
+        return SETTINGS
+    for app, items in decl.items():
+        defaults = {x['key']: x['default'] for x in items if x.get('type') != 'info'}
+        values = defaults
+        try:
+            if DRY:  # read only
+                got = ((inbox({'action': 'settings'}).get('apps') or {}).get(app) or {}).get('values') or {}
+            else:
+                got = inbox({'action': 'declareSettings', 'app': app, 'settings': items}).get('values') or {}
+            values = dict(defaults, **{k: v for k, v in got.items() if k in defaults})
+        except (RuntimeError, OSError, ValueError) as e:  # an older Inbox answers unknown_action
+            print(f'settings for {app}: Inbox not reached ({e}); using defaults')
+        SETTINGS[app] = values
+        for key, v in values.items():
+            const = SETTINGS_MAP.get((app, key))
+            if const and isinstance(v, (int, float)) and not isinstance(v, bool):
+                globals()[const[0]] = int(v * const[1])
+    changed = [f'{app}.{k}={v}' for app, vals in SETTINGS.items() for k, v in vals.items()
+               if (app, k) in SETTINGS_MAP and v != next(x['default'] for x in decl[app] if x['key'] == k)]
+    print('settings: ' + (', '.join(changed) if changed else 'all defaults'))
+    return SETTINGS
 
 
 def social(body):
@@ -1026,6 +1086,7 @@ def late_alert(items):
 
 def run():
     started = dt.datetime.now(dt.timezone.utc)  # the engine plans for the slot this run was started for
+    apply_settings()
     try:
         sync_links()
     except (RuntimeError, OSError, KeyError) as e:  # never let this stop a post
