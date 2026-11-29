@@ -9,6 +9,7 @@ ctx: {'channels': channels.json, 'series': youtube.json channels, 'ig': instagra
 (app) -> a channel's daily times, 'plan': series.json}.
 """
 import copy
+import datetime as dt
 
 HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -76,7 +77,7 @@ def declare(ctx):
     ]
     out[f'{HTH} · Carousels'] = [
         S('days', 'Schedule', 'Days', 'text', day_names(parse_days(','.join(car.get('days', [])), ['Wed', 'Sat'])),
-          help='Weekdays, comma separated (Wed, Sat). One carousel a day at most, from a posted video\'s own frames.'),
+          help='Weekdays, comma separated (Wed, Sat). Changing Anaadi or other lane times reaches the Inbox at the next daily stats run. One carousel a day at most, from a posted video\'s own frames.'),
         S('time', 'Schedule', 'Not before', 'times', [car.get('time', '13:00')], help='One time (IST). The first publish run after it posts the carousel.'),
         S('until', 'Schedule', 'Pilot ends', 'text', car.get('until', ''), help='A date like 2026-12-27; none start on or after it. Empty runs for ever.'),
     ]
@@ -137,11 +138,19 @@ def apply(ctx, values):
             ch[app].pop('time', None)
         if app == HTH and 'spacePerDay' in set_:
             pass  # a module constant, set by publish.py's SETTINGS_MAP
-        if app == f'{HTH} · Carousels':
-            c = ch[HTH].setdefault('carousel', {})
-            c['days'] = parse_days(v['days'], c.get('days', []))
-            c['time'] = one(v['time'], c.get('time', '13:00'))
-            c['until'] = v['until'] or ''
+        if app == f'{HTH} · Carousels' and set_ and ch[HTH].get('carousel'):  # never recreates a block that was removed
+            c = ch[HTH]['carousel']
+            if 'days' in set_:
+                c['days'] = parse_days(v['days'], c.get('days', []))
+            if 'time' in set_ and set_['time']:
+                c['time'] = one(v['time'], c.get('time', '13:00'))
+            if 'until' in set_:
+                try:
+                    if v['until']:
+                        dt.date.fromisoformat(v['until'])
+                    c['until'] = v['until']
+                except ValueError:
+                    pass  # not a date like 2026-12-27: the file's own date stays
         if app == 'Anaadi · Instagram' and 'times' in set_ and set_['times']:
             ctx['ig']['anaadi']['timesIST'] = list(set_['times'])
         if app == 'The Last Signal':
@@ -162,11 +171,15 @@ def patch_plan(plan, own=None):
     plan = copy.deepcopy(plan)
     for app, series, _ in ANAADI:
         set_ = (own if own is not None else OWN).get((app, 'plan')) or {}
-        s = plan['series'][series]
+        s = plan['series'].get(series)
+        if not s:
+            continue
         if 'order' in set_:
             s['order'] = set_['order']
         for p in ENGINE_LANES:
-            lane = s['platforms'][p]
+            lane = (s.get('platforms') or {}).get(p)
+            if not isinstance(lane, dict):
+                continue
             for key, field in ((f'{p}Times', 'slots'), (f'{p}CatchUp', 'catchUpSlots')):
                 if set_.get(key):
                     names = []

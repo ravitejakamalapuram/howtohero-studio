@@ -34,7 +34,10 @@ def times():
     return sorted(set(pipelines.wake_times(pipeline_ctx(), plan)) | extra)
 
 
-TIMES = times()
+try:
+    TIMES = times()
+except Exception:  # a bad plan must not stop the stats run
+    TIMES = []
 
 # Workflows here that the Inbox timer starts on time (IST), because GitHub's own schedule runs hours late.
 JOBS = [{'workflow': 'stats.yml', 'time': '06:53'}, {'workflow': 'learn.yml', 'time': '09:11', 'day': 'mon'}]
