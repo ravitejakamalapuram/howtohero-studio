@@ -16,7 +16,7 @@ if (!outDir || !fs.existsSync(pageFile) || !fs.existsSync(video)) {
 }
 const page = JSON.parse(fs.readFileSync(pageFile, 'utf8'));
 if ((page.format || 'short') !== 'short') { console.error('carousels are made from Shorts only'); process.exit(1); }
-const beats = page.beats.slice(0, -1); // the last beat is the end card
+const beats = page.beats; // spoken beats only: build.mjs leaves the end card out (it starts at page.endAt)
 if (beats.length < 3) { console.error(`only ${beats.length} spoken beats; a carousel needs 3 or more`); process.exit(1); }
 
 // Up to 5 beats after the hook, spread evenly, always ending on the payoff.

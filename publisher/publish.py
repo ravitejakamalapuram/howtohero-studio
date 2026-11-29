@@ -1078,7 +1078,11 @@ def run_carousel(now=None):
         caption = (meta.get('text') or data.get('ig') or fallback_text(item, data)).strip()
         post.update(images=urls, caption=fit(cap_hashtags(caption, limit('instagram', 'hashtagsMax'), f"{key} caption"),
                                               limit('instagram', 'captionMax'), f"{key} caption"))
-    data['carouselStartedAt'] = data.get('carouselStartedAt') or now.isoformat(timespec='seconds')
+    if not data.get('carouselStartedAt'):  # saved before posting, so a run that fails later never starts a second one today
+        data['carouselStartedAt'] = now.isoformat(timespec='seconds')
+        fresh = inbox({'action': 'get', 'id': item['id']})['item']
+        inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'],
+               'set': {'data': dict(fresh.get('data') or {}, carouselStartedAt=data['carouselStartedAt'])}})
     job = social(post)['job']
     deadline = time.time() + 5 * 60
     while job['status'] in ('queued', 'running') and time.time() < deadline:
