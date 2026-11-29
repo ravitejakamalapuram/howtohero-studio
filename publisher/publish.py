@@ -1118,7 +1118,7 @@ def run_channel(app):
     new_data.pop('publishRetries', None)
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     # When each platform got it (the series engine paces every platform by its own last post)
-    if (ITEM_ID or POST_NOW) and not data.get('postedAt'):
+    if (ITEM_ID or POST_NOW) and posted and not data.get('postedAt'):
         new_data['manualPost'] = True  # a manual run's post never counts toward the channel's daily most
     new_data['postedTimes'] = dict({p: stamp for p in posted if not (data.get('posted') or {}).get(p)}, **(data.get('postedTimes') or {}))
     if posted and not data.get('postedAt'):  # the Inbox Channels page dates posts by this
