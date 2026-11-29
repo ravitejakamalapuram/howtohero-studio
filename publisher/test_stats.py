@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stats import aged
+import stats
 
 
 class Aged(unittest.TestCase):
@@ -41,3 +42,10 @@ class Aged(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Jobs(unittest.TestCase):
+    def test_job_times_come_from_the_inbox_settings_else_the_defaults(self):
+        self.assertEqual(stats.jobs({}), stats.JOBS)
+        got = stats.jobs({'Studio publisher': {'statsTime': ['07:10'], 'learnDay': 'tue', 'learnTime': []}})
+        self.assertEqual(got, [{'workflow': 'stats.yml', 'time': '07:10'}, {'workflow': 'learn.yml', 'time': '09:11', 'day': 'tue'}])

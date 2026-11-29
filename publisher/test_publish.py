@@ -365,6 +365,54 @@ class InboxTimesTest(unittest.TestCase):
             publish.daily_times('How To Hero')
 
 
+class Settings(unittest.TestCase):
+    """The owner's values from the Inbox set the publisher's constants; any problem keeps the defaults."""
+    NAMES = ('NEWS_EVERY_DAYS', 'NEWS_PER_DAY', 'WAIT_SECONDS', 'MAX_RUNS', 'LATE_HOURS', 'DRY')
+
+    def setUp(self):
+        self.saved = {n: getattr(publish, n) for n in self.NAMES} | {'inbox': publish.inbox}
+        publish.DRY = False
+
+    def tearDown(self):
+        for n, v in self.saved.items():
+            setattr(publish, n, v)
+        publish.SETTINGS.clear()
+
+    def test_owner_values_set_constants_and_minutes_become_seconds(self):
+        sent = []
+        def fake(body):
+            sent.append(body)
+            return {'values': {'How To Hero': {'newsEveryDays': 3}, 'Studio publisher': {'waitMinutes': 10, 'nope': 5}}[body['app']]}
+        publish.inbox = fake
+        got = publish.apply_settings()
+        self.assertEqual([b['action'] for b in sent], ['declareSettings', 'declareSettings'])
+        self.assertEqual((publish.NEWS_EVERY_DAYS, publish.NEWS_PER_DAY, publish.WAIT_SECONDS, publish.MAX_RUNS), (3, 1, 600, 3))
+        self.assertNotIn('nope', got['Studio publisher'])
+        self.assertEqual(got['Studio publisher']['statsTime'], ['06:53'])
+
+    def test_an_inbox_without_settings_keeps_the_defaults(self):
+        def fake(body):
+            raise RuntimeError("declareSettings: {'code': 'unknown_action'}")
+        publish.inbox = fake
+        publish.apply_settings()
+        self.assertEqual((publish.NEWS_EVERY_DAYS, publish.WAIT_SECONDS, publish.LATE_HOURS), (2, 900, 24))
+
+    def test_list_all_pages_until_next_is_none(self):
+        calls = []
+        def fake_call(url, token, body):
+            calls.append(body.get('offset'))
+            pages = {0: ([{'id': 'a'}, {'id': 'b'}], 2), 2: ([{'id': 'b'}, {'id': 'c'}], None)}  # b moved between pages
+            items, nxt = pages[body['offset']]
+            return {'ok': True, 'items': items, 'total': 3, 'next': nxt}
+        saved, publish.call = publish.call, fake_call
+        os.environ.setdefault('INBOX_URL', 'x'); os.environ.setdefault('INBOX_TOKEN', 'x')
+        try:
+            out = publish.inbox({'action': 'list', 'status': 'posted', 'limit': 1000})
+        finally:
+            publish.call = saved
+        self.assertEqual([i['id'] for i in out['items']], ['a', 'b', 'c'])
+        self.assertEqual(calls, [0, 2])
+
 class Carousel(unittest.TestCase):
     """The Instagram carousel pilot: which video's carousel goes, and when."""
     import datetime as dt
