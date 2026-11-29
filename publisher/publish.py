@@ -244,8 +244,8 @@ def expire_news(i):
     try:
         fresh = inbox({'action': 'get', 'id': i['id']})['item']
         inbox({'action': 'update', 'id': i['id'], 'ifVersion': fresh['version'], 'set': {
-            'status': 'ready', 'data': dict(fresh.get('data') or {}, newsExpired=True), 'note': f'Publisher: {EXPIRED} {NEWS_MAX_HOURS} hours (at most {NEWS_PER_DAY} news '
-                                      f'video a day). Approve it again to post it anyway.'}})
+            'status': 'ready', 'data': dict(fresh.get('data') or {}, newsExpired=True), 'note': f'Publisher: {EXPIRED} {NEWS_MAX_HOURS} hours (news posts at most every '
+                                      f'{NEWS_EVERY_DAYS} days). Approve it again to post it anyway.'}})
         print(f"expired {i['id']}")
     except (RuntimeError, OSError, KeyError) as e:
         print(f"not expired {i['id']}: {e}")

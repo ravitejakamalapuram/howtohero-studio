@@ -30,7 +30,7 @@
     "maxVersionsPerRun": 6,
     "paused": false,
     "budgetMinutes": 300,
-    "maxQueueDays": 14,
+    "maxQueueDays": 7,
     "maxRebuildsPerRun": 4
   },
   "parts": {
