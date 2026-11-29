@@ -194,7 +194,7 @@ LAST_POST = {}  # {app: when that channel last put out a video}, for late_alert
 
 def daily_limit(due, items, now):
     """At most as many new videos a day as the channel has daily times, at most SPACE_PER_DAY of them about space (a space
-    video over that waits for tomorrow), at most NEWS_PER_DAY of them news (fresh first;
+    video over that waits for tomorrow), at most NEWS_PER_DAY of them news and none on the day after a news post (fresh first;
     news older than NEWS_MAX_HOURS is moved out of the queue). Other videos go out one per daily time passed
     today, since publish runs now happen at every series slot too. A video that already went out somewhere is always finished."""
     posted = [i for i in inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000, 'order': 'newest'})['items']
@@ -209,7 +209,9 @@ def daily_limit(due, items, now):
     if len(out_today) >= len(daily_times(APP)):
         print(f'{len(out_today)} posted today, the daily most; only unfinished posts go on')
         return started
-    news_left = NEWS_PER_DAY - sum(is_news(i) for i in out_today)
+    news_days = {posted_at(i).astimezone(IST).date() for i in posted + items if is_news(i) and posted_at(i)}
+    # news at most every NEWS_EVERY_DAYS days, so with one post a day the evergreen queue still moves
+    news_left = 0 if any(0 <= (today - d).days < NEWS_EVERY_DAYS for d in news_days) else NEWS_PER_DAY
     # How To Hero only: Anaadi's creation story would read as space words (universe, stars)
     space_left = SPACE_PER_DAY - sum(is_space(i) for i in out_today) if APP == DEFAULT_APP else len(due) + 1
     # Other videos keep to the channel's times: one per time passed today, so a late or missed run catches up at the next
@@ -242,8 +244,8 @@ def expire_news(i):
     try:
         fresh = inbox({'action': 'get', 'id': i['id']})['item']
         inbox({'action': 'update', 'id': i['id'], 'ifVersion': fresh['version'], 'set': {
-            'status': 'ready', 'data': dict(fresh.get('data') or {}, newsExpired=True), 'note': f'Publisher: {EXPIRED} {NEWS_MAX_HOURS} hours (at most {NEWS_PER_DAY} news '
-                                      f'video a day). Approve it again to post it anyway.'}})
+            'status': 'ready', 'data': dict(fresh.get('data') or {}, newsExpired=True), 'note': f'Publisher: {EXPIRED} {NEWS_MAX_HOURS} hours (news posts at most every '
+                                      f'{NEWS_EVERY_DAYS} days). Approve it again to post it anyway.'}})
         print(f"expired {i['id']}")
     except (RuntimeError, OSError, KeyError) as e:
         print(f"not expired {i['id']}: {e}")
@@ -957,7 +959,8 @@ def run_engine(now=None):
 
 
 LATE_HOURS = 24  # a channel with overdue videos that has put nothing out for this long is stuck
-NEWS_PER_DAY = 1  # owner choice 2026-11-27: How To Hero posts 3 a day, at most 1 of them news
+NEWS_PER_DAY = 1
+NEWS_EVERY_DAYS = 2  # owner choice 2026-11-29: How To Hero posts 1 a day, news every other day (evergreen in between)
 NEWS_MAX_HOURS = 72
 SPACE_PER_DAY = 1  # owner-approved 2026-11-28 (Instagram audit): at most one space story a day, news or not
 EXPIRED = 'not posted, the story is older than'  # expired cards also get data.newsExpired, so approving one again posts it

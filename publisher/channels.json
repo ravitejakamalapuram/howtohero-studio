@@ -3,7 +3,7 @@
   "How To Hero": {
     "default": true,
     "follow": "Follow @howtohero.official #shorts",
-    "times": ["08:00", "13:00", "19:30"],
+    "times": ["19:30"],
     "youtube": {"categoryId": 28, "madeForKids": false, "playlists": {"news": "Science and Tech News, Explained", "default": "How Things Work"}}
   },
   "Chinni Slokalu": {
