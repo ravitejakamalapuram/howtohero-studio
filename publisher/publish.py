@@ -41,6 +41,9 @@ import time
 import urllib.error
 import urllib.request
 
+import lanes
+import pipelines
+
 WAIT_SECONDS = 15 * 60
 MAX_RETRIES = 2  # retries per platform within one run
 MAX_RUNS = 3  # runs a platform may fail before the publisher gives up on it
@@ -97,13 +100,18 @@ SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'settin
 # The owner tunes these in the Inbox (Settings, Publishing rules); the values below are the defaults in settings.json.
 # {(app, key): (module constant, multiplier)}: minutes become seconds where the constant counts seconds.
 SETTINGS_MAP = {
-    ('How To Hero', 'newsEveryDays'): ('NEWS_EVERY_DAYS', 1), ('How To Hero', 'newsPerDay'): ('NEWS_PER_DAY', 1),
-    ('How To Hero', 'newsMaxHours'): ('NEWS_MAX_HOURS', 1), ('How To Hero', 'spacePerDay'): ('SPACE_PER_DAY', 1),
+    ('How To Hero · News', 'newsEveryDays'): ('NEWS_EVERY_DAYS', 1), ('How To Hero · News', 'newsPerDay'): ('NEWS_PER_DAY', 1),
+    ('How To Hero · News', 'newsMaxHours'): ('NEWS_MAX_HOURS', 1), ('How To Hero', 'spacePerDay'): ('SPACE_PER_DAY', 1),
     ('Studio publisher', 'waitMinutes'): ('WAIT_SECONDS', 60), ('Studio publisher', 'engineWaitMinutes'): ('ENGINE_WAIT', 60),
     ('Studio publisher', 'igSeriesWaitMinutes'): ('IG_SERIES_WAIT', 60), ('Studio publisher', 'maxRetries'): ('MAX_RETRIES', 1),
     ('Studio publisher', 'maxRuns'): ('MAX_RUNS', 1), ('Studio publisher', 'lateHours'): ('LATE_HOURS', 1),
 }
 SETTINGS = {}  # {app: {key: value}} as the Inbox answered, after apply_settings()
+
+
+def pipeline_ctx():
+    """The live config the pipeline cards read and change (pipelines.py)."""
+    return {'channels': CHANNELS, 'series': SERIES, 'ig': IG_SERIES, 'times': base_times, 'plan': lanes.load()}
 
 
 def apply_settings():
@@ -115,6 +123,10 @@ def apply_settings():
     except (OSError, ValueError) as e:
         print(f'settings.json not read, using defaults: {e}')
         return SETTINGS
+    try:  # one card per pipeline, built from the live config files (pipelines.py)
+        decl.update(pipelines.declare(pipeline_ctx()))
+    except Exception as e:
+        print(f'pipeline settings not declared: {e}')
     for app, items in decl.items():
         defaults = {x['key']: x['default'] for x in items if x.get('type') != 'info'}
         values = defaults
@@ -131,8 +143,12 @@ def apply_settings():
             const = SETTINGS_MAP.get((app, key))
             if const and isinstance(v, (int, float)) and not isinstance(v, bool):
                 globals()[const[0]] = int(v * const[1])
+    try:
+        pipelines.apply(pipeline_ctx(), SETTINGS)
+    except Exception as e:  # the files' own values stay
+        print(f'pipeline settings not applied: {e}')
     changed = [f'{app}.{k}={v}' for app, vals in SETTINGS.items() for k, v in vals.items()
-               if (app, k) in SETTINGS_MAP and v != next(x['default'] for x in decl[app] if x['key'] == k)]
+               if any(x['key'] == k and x.get('type') != 'info' and v != x['default'] for x in decl[app])]
     print('settings: ' + (', '.join(changed) if changed else 'all defaults'))
     return SETTINGS
 
@@ -174,6 +190,11 @@ def inbox_times(app):
 def daily_times(app):
     """A channel's daily posting times (IST, HH:MM): the Inbox's post_times, else channels.json "times", else its
     one "time", else DAILY_SLOT. The Inbox is where the owner changes them."""
+    own = pipelines.OWN.get((app, 'postTimes'))  # the owner's times in Settings, Publishing pipelines win
+    return sorted(own) if own else base_times(app)
+
+
+def base_times(app):
     c = CHANNELS.get(app) or {}
     return inbox_times(app) or sorted(c.get('times') or [c.get('time') or DAILY_SLOT])
 
@@ -989,9 +1010,8 @@ def engine_post(platform, account, item, data, cache):
 def run_engine(now=None):
     """Posts what the series engine (lanes.py, series.json) plans for the ENGINE_PLATFORMS lanes at this run.
     Every other lane still goes through run_series, run_ig_series and run_channel. Returns 1 on a failed post."""
-    import lanes
     now = now or dt.datetime.now(dt.timezone.utc)
-    cfg = lanes.load()
+    cfg = pipelines.patch_plan(lanes.load())
     items = inbox({'action': 'list', 'status': 'approved,posted', 'type': 'video', 'limit': 1000})['items']
     channels = inbox({'action': 'channelConfig'}).get('channels', {})
     post_to = {a: c.get('postTo') or {} for a, c in channels.items()}

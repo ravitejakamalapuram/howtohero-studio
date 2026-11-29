@@ -15,7 +15,9 @@ import json
 import os
 import sys
 
-from publish import CHANNELS, RULES, SERIES, apply_settings, inbox, social
+import lanes
+import pipelines
+from publish import CHANNELS, RULES, SERIES, apply_settings, inbox, pipeline_ctx, social
 
 APP = 'How To Hero'  # the channel name on the Inbox Channels page
 # The Inbox tokens that add How To Hero items. Those items carry no data.app, so the channel claims them by source.
@@ -23,11 +25,19 @@ SOURCES = ['queue', 'news']
 # When the Inbox starts publish.yml (IST): every platform's postTimesIST in platforms/<name>.json, merged.
 # One run posts one video to every platform, so the platforms share these times. Each channel's own daily
 # "time" or "times" in publisher/channels.json is added, so its videos go out at that time.
-TIMES = sorted({t for r in RULES.values() for t in r.get('postTimesIST', [])}
-               | {t for c in CHANNELS.values() for t in (c.get('times') or [c['time']] if c.get('time') or c.get('times') else [])}
-               # and every slot of the series engine (publisher/series.json), each weekday's time of a weekday slot
-               | {t for v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'series.json')))['slots'].values()
-                  for t in (v.values() if isinstance(v, dict) else [v])})
+def times():
+    """Every time the Inbox starts publish.yml (IST), with the owner's pipeline settings applied: each channel's daily
+    times, the Anaadi Instagram times, the carousel time, every slot of the series plan, and the platforms' own
+    postTimesIST (the windows where approved news may go out)."""
+    plan = pipelines.patch_plan(lanes.load())
+    extra = {t for r in RULES.values() for t in r.get('postTimesIST', [])}
+    return sorted(set(pipelines.wake_times(pipeline_ctx(), plan)) | extra)
+
+
+try:
+    TIMES = times()
+except Exception:  # a bad plan must not stop the stats run
+    TIMES = []
 
 # Workflows here that the Inbox timer starts on time (IST), because GitHub's own schedule runs hours late.
 JOBS = [{'workflow': 'stats.yml', 'time': '06:53'}, {'workflow': 'learn.yml', 'time': '09:11', 'day': 'mon'}]
@@ -132,7 +142,7 @@ def main():
                     if os.environ.get('GITHUB_REPOSITORY'):  # lets the dashboard's "Post now" start publish.yml here,
                         # and the Inbox's timer start it at the daily slots in TIMES (IST), since GitHub's schedule never fired
                         body['publish'] = {'repo': os.environ['GITHUB_REPOSITORY'], 'workflow': 'publish.yml',
-                                           'times': TIMES, 'first': ['news']}
+                                           'times': times(), 'first': ['news']}
                         body['jobs'] = job_list
                 r = inbox(body)
                 print(f"{name}: {r.get('followers')} followers, {r.get('posts')} posts, {r.get('views')} views")

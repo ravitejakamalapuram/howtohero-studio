@@ -370,25 +370,57 @@ class Settings(unittest.TestCase):
     NAMES = ('NEWS_EVERY_DAYS', 'NEWS_PER_DAY', 'WAIT_SECONDS', 'MAX_RUNS', 'LATE_HOURS', 'DRY')
 
     def setUp(self):
+        import copy
         self.saved = {n: getattr(publish, n) for n in self.NAMES} | {'inbox': publish.inbox}
+        self.config = copy.deepcopy((publish.CHANNELS, publish.SERIES, publish.IG_SERIES))
         publish.DRY = False
 
     def tearDown(self):
         for n, v in self.saved.items():
             setattr(publish, n, v)
-        publish.SETTINGS.clear()
+        for live, kept in zip((publish.CHANNELS, publish.SERIES, publish.IG_SERIES), self.config):
+            live.clear(); live.update(kept)
+        publish.SETTINGS.clear(); publish.pipelines.OWN.clear()
 
     def test_owner_values_set_constants_and_minutes_become_seconds(self):
         sent = []
         def fake(body):
             sent.append(body)
-            return {'values': {'How To Hero': {'newsEveryDays': 3}, 'Studio publisher': {'waitMinutes': 10, 'nope': 5}}[body['app']]}
+            return {'values': {'How To Hero · News': {'newsEveryDays': 3}, 'Studio publisher': {'waitMinutes': 10, 'nope': 5}}.get(body['app'], {})}
         publish.inbox = fake
         got = publish.apply_settings()
-        self.assertEqual([b['action'] for b in sent], ['declareSettings', 'declareSettings'])
+        self.assertEqual({b['action'] for b in sent}, {'declareSettings'})
+        self.assertIn('Anaadi · Lokas', [b['app'] for b in sent])
         self.assertEqual((publish.NEWS_EVERY_DAYS, publish.NEWS_PER_DAY, publish.WAIT_SECONDS, publish.MAX_RUNS), (3, 1, 600, 3))
         self.assertNotIn('nope', got['Studio publisher'])
         self.assertEqual(got['Studio publisher']['statsTime'], ['06:53'])
+
+    def test_pipeline_values_change_the_live_config(self):
+        vals = {'How To Hero': {'postTimes': ['09:00', '20:00']},
+                'How To Hero · Carousels': {'days': 'Mon, fri', 'time': ['10:00'], 'until': ''},
+                'Anaadi · Lokas': {'youtubeTime': ['13:15'], 'youtubeEveryDays': 2, 'threadsTimes': ['15:00', '21:00'], 'order': 'loose'},
+                'Anaadi · Instagram': {'times': ['12:00']}}
+        publish.inbox = lambda b: {'values': vals.get(b['app'], {})}
+        publish.apply_settings()
+        self.assertEqual(publish.daily_times('How To Hero'), ['09:00', '20:00'])
+        self.assertEqual(publish.CHANNELS['How To Hero']['carousel'], dict(publish.CHANNELS['How To Hero']['carousel'], days=['Mon', 'Fri'], time='10:00', until=''))
+        lokas = publish.SERIES['anaadi']['groups']['lokas']
+        self.assertEqual((lokas['timeIST'], lokas['everyDays']), ('13:15', 2))
+        self.assertEqual(publish.IG_SERIES['anaadi']['timesIST'], ['12:00'])
+        plan = publish.pipelines.patch_plan(publish.lanes.load())
+        s = plan['series']['Anaadi: Lokas']
+        self.assertEqual(s['order'], 'loose')
+        self.assertEqual([plan['slots'][n] for n in s['platforms']['threads']['slots']], ['15:00', '21:00'])
+        self.assertEqual(s['platforms']['facebook']['slots'], ['afternoon'])  # untouched
+        self.assertIn('15:00', publish.pipelines.wake_times(publish.pipeline_ctx(), plan))
+
+    def test_nothing_set_leaves_the_files_as_they_were(self):
+        before = publish.pipelines.patch_plan(publish.lanes.load())
+        publish.inbox = lambda b: {'values': {}}
+        publish.apply_settings()
+        self.assertEqual(publish.pipelines.OWN, {('Anaadi · Mahagatha', 'plan'): {}, ('Anaadi · Lokas', 'plan'): {}, ('Anaadi · Divya Sampada', 'plan'): {}})
+        self.assertEqual(publish.pipelines.patch_plan(publish.lanes.load()), before)
+        self.assertEqual(before, publish.lanes.load())
 
     def test_an_inbox_without_settings_keeps_the_defaults(self):
         def fake(body):

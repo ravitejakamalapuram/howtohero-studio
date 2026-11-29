@@ -1,0 +1,209 @@
+"""One settings card per publishing pipeline, for the Inbox's Settings console.
+
+A pipeline is one stream of videos with its own times and rules: How To Hero reels, news and carousels, each Anaadi
+series, Chinni Slokalu, The Last Signal. declare(ctx) builds each pipeline's list of settings from the live config
+files (so the defaults are exactly what runs today); apply(ctx, values) writes the owner's values back into the same
+in-memory config, which publish.py, lanes.py and stats.py already read. Nothing here posts anything.
+
+ctx: {'channels': channels.json, 'series': youtube.json channels, 'ig': instagram.json channels, 'times': function
+(app) -> a channel's daily times, 'plan': series.json}.
+"""
+import copy
+import datetime as dt
+
+HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
+DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+PLAN_NOTE = 'Leave empty to keep the plan\'s own times (publisher/series.json).'
+OWN = {}  # {(pipeline, key): the owner's value}, filled by apply(); publish.py reads the daily times from here
+
+# Anaadi series: Inbox app name, series key in series.json, group key in youtube.json
+ANAADI = [('Anaadi · Mahagatha', 'Anaadi: Mahagatha', ''), ('Anaadi · Lokas', 'Anaadi: Lokas', 'lokas'),
+          ('Anaadi · Divya Sampada', 'Anaadi: Divya Sampada', 'divya')]
+ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itself
+
+
+def S(key, section, label, type_, default, **kw):
+    return dict(key=key, section=section, label=label, type=type_, default=default, **kw)
+
+
+def info(key, section, label, value, where):
+    return {'key': key, 'type': 'info', 'section': section, 'label': label, 'value': value, 'where': where}
+
+
+def day_names(days):
+    return ', '.join(d.title() for d in days)
+
+
+def parse_days(text, fallback):
+    got = [d.strip()[:3].lower() for d in str(text or '').replace(';', ',').split(',') if d.strip()]
+    got = [d for d in got if d in DAYS]
+    return [d.title() for d in dict.fromkeys(got)] or fallback
+
+
+def group_cfg(ctx, channel, group):
+    base = ctx['series'][channel]
+    return base['groups'][group] if group else base
+
+
+def lane_default(plan, series, p, field):
+    """The slot names a lane uses, for the help text."""
+    lane = plan['series'][series]['platforms'][p]
+    return ', '.join(lane.get(field) or plan['series'][series].get(field) or []) or 'none'
+
+
+def declare(ctx):
+    """{pipeline app name: [settings]} from the config files as they are now."""
+    out = {}
+    ch, plan = ctx['channels'], ctx['plan']
+    times = lambda app: sorted(ctx['times'](app))
+    car = ch[HTH].get('carousel') or {}
+    out[HTH] = [
+        S('postTimes', 'Schedule', 'Post times (every day)', 'times', times(HTH),
+          help='When a video goes out; each time takes one video, so this is also how many a day. Also the times the Inbox wakes the publisher.'),
+        S('spacePerDay', 'Strategy', 'Space stories: most in a day', 'int', 1, min=0, max=5, unit='posts',
+          help='From the Instagram audit (28 Nov): more than one space video a day reads as repetitive. 0 holds them all.'),
+        info('postsTo', 'Platforms', 'Posts to (in this order)', 'Channels tab',
+             'Settings, Channels: the "Posts to" column of How To Hero. The publisher posts in that order.'),
+        info('build', 'Build', 'Build trigger and limits', 'Inbox, Triggers',
+             'Settings, Publishing rules, Inbox: "Build-on-approve: least time between calls". Approving an idea or story starts a build.'),
+    ]
+    out[f'{HTH} · News'] = [
+        S('newsEveryDays', 'Strategy', 'News: at most one post every', 'int', 2, min=1, max=14, unit='days',
+          help='With 1 video a day, 2 means news every other day and evergreen videos in between.'),
+        S('newsPerDay', 'Strategy', 'News: most posts in a day', 'int', 1, min=0, max=5, unit='posts',
+          help='0 stops news posts. They still count against the day\'s video times.'),
+        S('newsMaxHours', 'Strategy', 'News: drop from the queue after', 'int', 72, min=12, max=336, unit='hours',
+          help='News that never got a turn by then is out of date: it goes back to Ready with a note; approving it again posts it anyway.'),
+    ]
+    out[f'{HTH} · Carousels'] = [
+        S('days', 'Schedule', 'Days', 'text', day_names(parse_days(','.join(car.get('days', [])), ['Wed', 'Sat'])),
+          help='Weekdays, comma separated (Wed, Sat). Changing Anaadi or other lane times reaches the Inbox at the next daily stats run. One carousel a day at most, from a posted video\'s own frames.'),
+        S('time', 'Schedule', 'Not before', 'times', [car.get('time', '13:00')], help='One time (IST). The first publish run after it posts the carousel.'),
+        S('until', 'Schedule', 'Pilot ends', 'text', car.get('until', ''), help='A date like 2026-12-27; none start on or after it. Empty runs for ever.'),
+    ]
+    if CHINNI in ch:
+        out[CHINNI] = [
+            S('postTimes', 'Schedule', 'Post times (every day)', 'times', times(CHINNI), help='When a video goes out; each time takes one video.'),
+            info('build', 'Build', 'Build trigger and limits', 'Inbox, Triggers', 'Settings, Publishing rules, Inbox: "Build-on-approve: least time between calls".'),
+        ]
+    for app, series, group in ANAADI:
+        cfg = group_cfg(ctx, 'anaadi', group)
+        card = [
+            S('youtubeTime', 'Schedule', 'YouTube: time', 'times', [cfg['timeIST']], help='One time (IST). The next episode is scheduled at this time on YouTube.'),
+            S('youtubeEveryDays', 'Schedule', 'YouTube: one episode every', 'int', int(cfg.get('everyDays', 1)), min=1, max=30, unit='days'),
+        ]
+        order = plan['series'][series]['order']
+        card.append(S('order', 'Strategy', 'Order on other platforms', 'choice', order, choices=['strict', 'loose'],
+                      help='Strict: Facebook and Threads post only what is already live on YouTube, in episode order. Loose: any order.'))
+        for p in ENGINE_LANES:
+            lane = plan['series'][series]['platforms'][p]
+            card.append(S(f'{p}Times', 'Schedule', f'{p.title()}: times', 'times', [],
+                          help=f'{PLAN_NOTE} Today: {lane_default(plan, series, p, "slots")}.'))
+            card.append(S(f'{p}CatchUp', 'Schedule', f'{p.title()}: catch-up times', 'times', [],
+                          help=f'When episodes it missed go out. {PLAN_NOTE} Today: {lane_default(plan, series, p, "catchUpSlots")}.'))
+            card.append(S(f'{p}EveryDays', 'Schedule', f'{p.title()}: at most one post every', 'int', int(lane.get('everyDays') or 1),
+                          min=1, max=30, unit='days'))
+        card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.'))
+        out[app] = card
+    ig = ctx['ig'].get('anaadi')
+    if ig:
+        out['Anaadi · Instagram'] = [S('times', 'Schedule', 'Post times (every day)', 'times', list(ig['timesIST']),
+                                       help='At most one Instagram post per time; a backlog goes out a few a day.')]
+    if 'thelastsignal' in ctx['series']:
+        c = ctx['series']['thelastsignal']
+        out['The Last Signal'] = [
+            S('youtubeTime', 'Schedule', 'YouTube: time', 'times', [c['timeIST']], help='One time (IST).'),
+            S('youtubeEveryDays', 'Schedule', 'YouTube: one episode every', 'int', int(c.get('everyDays', 1)), min=1, max=30, unit='days'),
+        ]
+    return out
+
+
+def one(v, fallback):
+    return v[0] if isinstance(v, list) and v else fallback
+
+
+def apply(ctx, values):
+    """Writes the owner's values (values: {pipeline: {key: value}}) into ctx's config. Only what differs from the
+    declared default changes anything, so with nothing set the files run as they always did."""
+    base = declare(ctx)
+    for app, items in base.items():
+        defaults = {x['key']: x['default'] for x in items if x['type'] != 'info'}
+        v = dict(defaults, **{k: x for k, x in (values.get(app) or {}).items() if k in defaults})
+        set_ = {k: x for k, x in v.items() if x != defaults[k]}
+        for k, x in set_.items():
+            OWN[(app, k)] = x
+        ch, plan = ctx['channels'], ctx['plan']
+        if app in (HTH, CHINNI) and 'postTimes' in set_ and set_['postTimes']:
+            ch[app]['times'] = list(set_['postTimes'])
+            ch[app].pop('time', None)
+        if app == HTH and 'spacePerDay' in set_:
+            pass  # a module constant, set by publish.py's SETTINGS_MAP
+        if app == f'{HTH} · Carousels' and set_ and ch[HTH].get('carousel'):  # never recreates a block that was removed
+            c = ch[HTH]['carousel']
+            if 'days' in set_:
+                c['days'] = parse_days(v['days'], c.get('days', []))
+            if 'time' in set_ and set_['time']:
+                c['time'] = one(v['time'], c.get('time', '13:00'))
+            if 'until' in set_:
+                try:
+                    if v['until']:
+                        dt.date.fromisoformat(v['until'])
+                    c['until'] = v['until']
+                except ValueError:
+                    pass  # not a date like 2026-12-27: the file's own date stays
+        if app == 'Anaadi · Instagram' and 'times' in set_ and set_['times']:
+            ctx['ig']['anaadi']['timesIST'] = list(set_['times'])
+        if app == 'The Last Signal':
+            c = ctx['series']['thelastsignal']
+            c['timeIST'], c['everyDays'] = one(v['youtubeTime'], c['timeIST']), v['youtubeEveryDays']
+        for a, series, group in ANAADI:
+            if a != app:
+                continue
+            c = group_cfg(ctx, 'anaadi', group)
+            c['timeIST'], c['everyDays'] = one(v['youtubeTime'], c['timeIST']), v['youtubeEveryDays']
+            OWN[(app, 'plan')] = {k: x for k, x in set_.items() if k == 'order' or k.startswith(ENGINE_LANES)}
+    return OWN
+
+
+def patch_plan(plan, own=None):
+    """A copy of the series plan with the owner's lane times, order and spacing in it. Their times become slots of
+    their own, named after the series and platform."""
+    plan = copy.deepcopy(plan)
+    for app, series, _ in ANAADI:
+        set_ = (own if own is not None else OWN).get((app, 'plan')) or {}
+        s = plan['series'].get(series)
+        if not s:
+            continue
+        if 'order' in set_:
+            s['order'] = set_['order']
+        for p in ENGINE_LANES:
+            lane = (s.get('platforms') or {}).get(p)
+            if not isinstance(lane, dict):
+                continue
+            for key, field in ((f'{p}Times', 'slots'), (f'{p}CatchUp', 'catchUpSlots')):
+                if set_.get(key):
+                    names = []
+                    for i, hm in enumerate(set_[key]):
+                        name = f'~{series}~{p}~{field}~{i}'
+                        plan['slots'][name] = hm
+                        names.append(name)
+                    lane[field] = names
+            if f'{p}EveryDays' in set_:
+                lane['everyDays'] = set_[f'{p}EveryDays']
+    return plan
+
+
+def wake_times(ctx, plan):
+    """Every time the Inbox must start a publish run (HH:MM, IST): each channel's daily times, the Anaadi Instagram
+    times, the carousel time and every slot of the plan."""
+    out = set()
+    for c in ctx['channels'].values():
+        out.update(c.get('times') or ([c['time']] if c.get('time') else []))
+    for c in ctx['ig'].values():
+        out.update(c.get('timesIST') or [])
+    car = (ctx['channels'].get(HTH) or {}).get('carousel') or {}
+    if car.get('time'):
+        out.add(car['time'])
+    for v in plan['slots'].values():
+        out.update(v.values() if isinstance(v, dict) else [v])
+    return sorted(out)
