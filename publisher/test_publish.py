@@ -231,7 +231,7 @@ class Lengths(unittest.TestCase):
 
 
 class DailyLimit(unittest.TestCase):
-    """How To Hero: 3 new videos a day, at most 1 of them news; other videos only in the channel's own time runs."""
+    """How To Hero: 1 new video a day, news every other day; other videos only in the channel's own time runs."""
 
     def setUp(self):
         self.posted, self.updates = [], []
@@ -272,13 +272,23 @@ class DailyLimit(unittest.TestCase):
         self.posted = [self.card('news-a', posted='2026-11-28T04:40:00+00:00')]  # 10:10 IST today
         self.assertEqual(self.limit([self.card('news-new', '2026-11-28T06:00:00+00:00')], '2026-11-28T11:05:00+05:30'), [])
 
-    def test_other_videos_one_per_daily_time_passed(self):
-        self.posted = [self.card('video-1', posted='2026-11-28T02:58:00+00:00')]  # 08:28 IST
+    def test_one_a_day_at_the_channel_time(self):
         due = [self.card('video-a')]
-        self.assertEqual(self.limit(due, '2026-11-28T10:05:00+05:30'), [])  # 08:00 used, 13:00 not yet
-        self.assertEqual(self.limit(due, '2026-11-28T14:20:00+05:30'), ['video-a'])  # a late run still catches up
+        self.assertEqual(self.limit(due, '2026-11-29T14:20:00+05:30'), [])  # 19:30 not yet
+        self.assertEqual(self.limit(due, '2026-11-29T22:05:00+05:30'), ['video-a'])  # a late run still catches up
+        self.posted = [self.card('video-1', posted='2026-11-29T14:00:00+00:00')]  # 19:30 IST
+        self.assertEqual(self.limit(due, '2026-11-29T22:05:00+05:30'), [])
+
+    def test_news_every_other_day(self):
+        news = self.card('news-new', '2026-11-29T06:00:00+00:00')
+        self.posted = [self.card('news-old', posted='2026-11-28T14:00:00+00:00')]  # news went out yesterday
+        self.assertEqual(self.limit([news, self.card('video-a')], '2026-11-29T19:35:00+05:30'), ['video-a'])
+        self.posted = [self.card('news-old', posted='2026-11-27T14:00:00+00:00')]  # two days ago
+        self.assertEqual(self.limit([news, self.card('video-a')], '2026-11-29T19:35:00+05:30')[0], 'news-new')
 
     def test_one_space_story_a_day(self):
+        self._times, publish.daily_times = publish.daily_times, lambda app: ['08:00', '13:00', '19:30']
+        self.addCleanup(setattr, publish, 'daily_times', self._times)
         space = self.card('video-mars')
         space['title'] = 'Why Mars has blue sunsets'
         self.posted = [self.card('news-dart', posted='2026-11-28T02:40:00+00:00')]  # 08:10 IST, a space story by its topics
