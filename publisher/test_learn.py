@@ -46,3 +46,14 @@ class Watch(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CarouselPilot(unittest.TestCase):
+    def test_carousel_is_compared_with_the_same_videos_reels(self):
+        import learn
+        w = lambda saves, shares, views: {'watch': {'saves': saves, 'shares': shares, 'views': views}}
+        d = {'metrics': {'instagram': w(2, 1, 1000), 'carousel': w(12, 3, 500)}}
+        self.assertIsNone(learn.carousel_line([{'metrics': {'instagram': w(2, 1, 1000)}}]))
+        line = learn.carousel_line([d])
+        self.assertIn('saves per 1,000 views 24.0 vs 2.0', line)
+        self.assertIn('shares 6.0 vs 1.0', line)

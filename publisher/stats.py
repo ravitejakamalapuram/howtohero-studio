@@ -67,7 +67,9 @@ def snapshot(posts):
     for item in inbox({'action': 'list', 'type': 'video', 'status': 'posted', 'limit': 1000})['items']:
         data = item.get('data') if isinstance(item.get('data'), dict) else {}
         metrics, changed = dict(data.get('metrics') or {}), False
-        for platform, url in (data.get('posted') or {}).items():
+        # A video's Instagram carousel (publish.py run_carousel) is stored as its own "carousel" platform.
+        links = list((data.get('posted') or {}).items()) + ([('carousel', data['carouselUrl'])] if data.get('carouselUrl') else [])
+        for platform, url in links:
             if url not in posts:
                 continue
             try:

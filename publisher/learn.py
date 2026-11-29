@@ -56,13 +56,13 @@ def scored(flow):
     for i in items:
         d = i.get('data') or {}
         for p, m in (d.get('metrics') or {}).items():
-            if recent(d) and m.get('d7') is not None:
+            if recent(d) and m.get('d7') is not None and p != 'carousel':  # the carousel pilot is reported on its own
                 base.setdefault(p, []).append(m['d7'])
     base = {p: max(1, statistics.median(v)) for p, v in base.items()}
     out = []
     for i in items:
         d = i.get('data') or {}
-        s = [math.log((m['d7'] + 1) / base[p]) for p, m in (d.get('metrics') or {}).items() if m.get('d7') is not None and p in base]
+        s = [math.log((m['d7'] + 1) / base[p]) for p, m in (d.get('metrics') or {}).items() if m.get('d7') is not None and p in base and p != 'carousel']
         if s:
             out.append((d, sum(s) / len(s), i))
     return out, base
@@ -93,16 +93,30 @@ def stayed(d):
     return None if w.get('engagedViews') is None or not w.get('views') else min(100, 100 * w['engagedViews'] / w['views'])
 
 
-def shared(d):
+def shared(d, platform='instagram'):
     """Instagram: shares per 1,000 views."""
-    w = watch(d, 'instagram')
+    w = watch(d, platform)
     return None if w.get('shares') is None or not w.get('views') else 1000 * w['shares'] / w['views']
 
 
-def saved(d):
+def saved(d, platform='instagram'):
     """Instagram: saves per 1,000 views."""
-    w = watch(d, 'instagram')
+    w = watch(d, platform)
     return None if w.get('saves') is None or not w.get('views') else 1000 * w['saves'] / w['views']
+
+
+def carousel_line(datas):
+    """The carousel pilot (29 Nov 2026): saves and shares per 1,000 views of the carousels against the same videos'
+    Reels, so the content is the same and only the format differs. None before the first carousel has numbers."""
+    pairs = [d for d in datas if saved(d, 'carousel') is not None and saved(d) is not None]
+    if not pairs:
+        return None
+    def avg(f, p):
+        xs = [x for x in (f(d, p) for d in pairs) if x is not None]
+        return f'{statistics.mean(xs):.1f}' if xs else 'n/a'
+    return (f"Carousel pilot ({len(pairs)} with numbers): saves per 1,000 views {avg(saved, 'carousel')} vs {avg(saved, 'instagram')} "
+            f"for the same videos' Reels; shares {avg(shared, 'carousel')} vs {avg(shared, 'instagram')}. "
+            f"Keep carousels after 27 Dec only if saves are clearly higher (about 8 pairs needed).")
 
 
 # (report label, what is measured, the parts it is reported for, True when higher is better, number format)
@@ -193,6 +207,9 @@ def main():
         else:
             lines.append(f"{lever}: not enough data yet ({15 if lever == 'length' else MIN_N} videos per value)")
     lines += watch_lines([d for d, _, _ in rows])
+    pilot = carousel_line([d for d, _, _ in rows])
+    if pilot:
+        lines.append(pilot)
     lines.append(monetisation())
     lines.append(instagram())
     new = {s: w for s, w in proposal(flow, t).items() if w != flow['style']['kits'][s]['weight']}
