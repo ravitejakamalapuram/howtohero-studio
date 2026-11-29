@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lanes
+import pipelines
 import publish
 
 
@@ -17,7 +18,11 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     if '--at' in sys.argv:
         now = lanes.parse(sys.argv[sys.argv.index('--at') + 1])
-    cfg = lanes.load()
+    try:
+        publish.apply_settings()
+    except Exception as e:
+        print(f'settings not applied: {e}')
+    cfg = pipelines.patch_plan(lanes.load())
     items = publish.inbox({'action': 'list', 'status': 'approved,posted', 'type': 'video', 'limit': 1000})['items']
     try:
         channels = publish.inbox({'action': 'channelConfig'}).get('channels', {})
