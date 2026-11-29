@@ -202,7 +202,10 @@ def daily_limit(due, items, now):
     times = [posted_at(i) for i in posted + items if posted_at(i)]
     LAST_POST[APP] = max(times) if times else None
     today = now.astimezone(IST).date()
-    out_today = [i for i in posted + items if posted_at(i) and posted_at(i).astimezone(IST).date() == today]
+    # Only queue posts count: a catch-up posted by hand or by a manual run (ITEM_ID, POST_NOW, or a card with no slot
+    # that is not news) never uses up the day's time, so the scheduled video still goes out.
+    out_today = [i for i in posted + items if posted_at(i) and posted_at(i).astimezone(IST).date() == today
+                 and not (i.get('data') or {}).get('manualPost') and (is_news(i) or when(i))]
     started = [i for i in due if posted_at(i)]
     if not ITEM_ID:
         late_alert(items)
@@ -1115,6 +1118,8 @@ def run_channel(app):
     new_data.pop('publishRetries', None)
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     # When each platform got it (the series engine paces every platform by its own last post)
+    if (ITEM_ID or POST_NOW) and posted and not data.get('postedAt'):
+        new_data['manualPost'] = True  # a manual run's post never counts toward the channel's daily most
     new_data['postedTimes'] = dict({p: stamp for p in posted if not (data.get('posted') or {}).get(p)}, **(data.get('postedTimes') or {}))
     if posted and not data.get('postedAt'):  # the Inbox Channels page dates posts by this
         new_data['postedAt'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
