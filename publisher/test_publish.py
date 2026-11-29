@@ -305,6 +305,20 @@ class DailyLimit(unittest.TestCase):
         del c['data']['topics']
         self.assertTrue(publish.is_space(c))
 
+    def test_manual_and_unslotted_posts_do_not_use_up_the_day(self):
+        publish.APP = 'Chinni Slokalu'
+        hand = self.card('sloka-a', posted='2026-11-28T10:21:00+00:00', slot='')
+        run = self.card('sloka-b', posted='2026-11-28T10:55:00+00:00', slot='2026-11-30T18:30:00+05:30')
+        run['data']['manualPost'] = True
+        due = [self.card('sloka-c', slot='2026-11-28T18:30:00+05:30')]
+        for c in (hand, run, due[0]):
+            c['data']['app'] = 'Chinni Slokalu'
+        self.posted = [hand, run]
+        try:
+            self.assertEqual(self.limit(due, '2026-11-28T18:35:00+05:30'), ['sloka-c'])
+        finally:
+            publish.APP = publish.DEFAULT_APP
+
     def test_expired_news_approved_again_is_not_expired_twice(self):
         old = self.card('news-old', '2026-11-24T00:00:00+00:00')
         old['data']['newsExpired'] = True
