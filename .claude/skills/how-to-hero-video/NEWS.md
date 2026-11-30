@@ -32,7 +32,7 @@ Follow SKILL.md "Build one video" (the default v1 pipeline) with these differenc
 
 ## Hand in
 
-Slot: the next of the posting times (`postTimesIST` in `platforms/instagram.json`) that is at least 1 hour away, for both lanes. The publisher posts approved news at its next run whatever the slot says, so the slot is only a hint for the review card.
+Slot: the next of the posting times (the How To Hero · News card's "News: post at" in Inbox Settings, Publishing rules; read them with `{"action":"settings"}`) that is at least 1 hour away, for both lanes. The publisher posts approved news at its next run whatever the slot says, so the slot is only a hint for the review card.
 
 Reuse the claimed story id.
 

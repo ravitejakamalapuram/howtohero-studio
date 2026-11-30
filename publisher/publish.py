@@ -1084,7 +1084,12 @@ def run_engine(now=None):
             continue  # a pilot posts to YouTube only until promoted
         channel = cfg['series'][row['series']].get('channel')
         if channel:
-            account = series_account(channel, p, account)
+            try:
+                account = series_account(channel, p, account)
+            except RuntimeError as e:  # one channel's bad Posts to cell never stops another channel's lanes
+                print(f"{row['series']} {p}: {e}")
+                failed = 1
+                continue
             if account is None:
                 print(f"{row['series']} {p}: not in {channel}'s Posts to in the Inbox; skipped")
                 continue

@@ -518,6 +518,8 @@ class SettingsAreTheSource(unittest.TestCase):
         publish.apply_settings()
         plan = publish.pipelines.patch_plan(publish.lanes.load())
         self.assertEqual(set(publish.pipelines.wake_times(publish.pipeline_ctx(), plan)), given)
+        import stats
+        self.assertEqual(set(stats.times()), given)  # what the Inbox is sent
 
     def test_youtube_time_and_pace_are_the_series_card(self):
         plan = publish.lanes.load()
