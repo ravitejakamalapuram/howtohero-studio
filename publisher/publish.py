@@ -545,14 +545,16 @@ def carry_copy(fresh, data):
 
 
 def drop_stale_job(key, data):
-    """A waiting or failed job holding a file from before the size cap (no data.igCompact yet) would fail again on
-    it: cancel it, so this run starts a new job under the same key with a compact copy. A running one carries on.
+    """A job that failed before anything went public (container, start, upload or process step) while holding a
+    file from before the size cap (no data.igCompact yet) would fail again on it: cancel it, so this run starts a new
+    job under the same key with a compact copy. A job that failed later, or never failed, carries on (no double post).
     Returns True when a job is still there to carry on."""
     try:
         job = social({'action': 'get', 'key': key})['job']
     except RuntimeError:
         return False
-    if data.get('igCompact') or job['status'] not in ('queued', 'failed'):
+    early = re.match(r'(container|start|upload|process) step:', job.get('error') or '')  # nothing public yet
+    if data.get('igCompact') or job['status'] not in ('queued', 'failed') or not early:
         return True
     try:
         if job['status'] == 'failed':
@@ -1126,6 +1128,8 @@ def run_engine(now=None):
             print(f"{row['series']} {p}: posted {url}")
             continue
         print(f"{row['series']} {p}: {job['status']}: {job.get('error') or 'still running, the next run carries on'}")
+        if job['status'] != 'failed' and fdata != fresh['data']:  # keep the copy this run made (igCompact)
+            inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': fdata}})
         if job['status'] == 'failed':
             failed = 1
             fails = dict(fdata.get('engineFails') or {})

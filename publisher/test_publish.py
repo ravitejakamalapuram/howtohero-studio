@@ -256,7 +256,7 @@ class Lengths(unittest.TestCase):
         calls = []
         def social(body):
             calls.append(body['action'])
-            return {'job': {'id': 'j1', 'status': 'failed', 'error': 'Instagram could not process the video'}}
+            return {'job': {'id': 'j1', 'status': 'failed', 'error': 'process step: Instagram could not process the video'}}
         publish.social = social
         self.assertFalse(publish.drop_stale_job('k', {}))
         self.assertEqual(calls, ['get', 'retry', 'cancel'])
@@ -264,6 +264,9 @@ class Lengths(unittest.TestCase):
         self.assertTrue(publish.drop_stale_job('k', {'igCompact': True}))  # a compact copy's job retries as before
         self.assertEqual(calls, ['get'])
         publish.social = lambda body: {'job': {'id': 'j1', 'status': 'running'}}
+        self.assertTrue(publish.drop_stale_job('k', {}))
+        # Failed while publishing: Meta may have posted it, so the job retries instead of starting a second post.
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
         self.assertTrue(publish.drop_stale_job('k', {}))
 
     def test_large_files_download_in_parts(self):
