@@ -892,12 +892,12 @@ def ig_series_ready(item, now):
     return bool(item.get('driveId') and d.get('publishAt') and dt.datetime.fromisoformat(d['publishAt']) <= now)
 
 
-def ig_series_next(items, now, name):
+def ig_series_next(items, now, name, skip=()):
     """The episode Instagram posts next. Each group numbers its own episodes, so each group's head is its lowest
     episode not on Instagram yet, ready or not: a group never skips ahead, even after a failure. Of the heads that
     are live on YouTube, the earliest goes first. Returns it (or a waiting head, or None) and every ready episode."""
     left = [i for i in items if not (((i.get('data') or {}).get('posted') or {}).get('instagram'))
-            and group_of(i, name) is not None]
+            and group_of(i, name) is not None and group_of(i, name) not in skip]
     if not left:
         return None, []
     far = dt.datetime.max.replace(tzinfo=dt.timezone.utc)
@@ -920,7 +920,12 @@ def run_ig_series(name):
     every = [i for i in inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
              if series_name(i) == name]
     done = [dt.datetime.fromisoformat(i['data']['igPostedAt']) for i in every if (i.get('data') or {}).get('igPostedAt')]
-    item, live = ig_series_next(every, now, name)
+    try:  # pilot series post to YouTube only until the owner promotes them
+        skip = pipelines.pilot_groups(pipelines.patch_plan(lanes.load()), name)
+    except Exception as e:
+        print(f'{name} instagram: roles not read ({e}); posting every group')
+        skip = set()
+    item, live = ig_series_next(every, now, name, skip)
     if not item:
         print(f'{name} instagram: nothing new on YouTube to post')
         return 0
@@ -1030,6 +1035,8 @@ def run_engine(now=None):
         p, account = row['platform'], row['account']
         if p not in ENGINE_PLATFORMS or not row['id'] or cfg['series'][row['series']].get('platforms') == 'post_to':
             continue  # a post_to series (How To Hero, Chinni Slokalu) still posts through run_channel
+        if cfg['series'][row['series']].get('role') == 'pilot':
+            continue  # a pilot posts to YouTube only until promoted
         item = next(i for i in items if i['id'] == row['id'])
         print(f"{row['series']} {p}: posting {item['id']} to account {account or 'main'} ({row['why']})")
         try:

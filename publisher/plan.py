@@ -39,6 +39,9 @@ def main():
     lines = [f"Series engine dry run at {now.astimezone(lanes.IST):%a %d %b %H:%M} IST; due slots: {', '.join(due) or 'none'}"]
     for r in lanes.plan(cfg, items, now, post_to, publish.DEFAULT_APP):
         who = f"{r['series']} / {r['platform']}" + (f":{r['account']}" if r['account'] else '')
+        if cfg['series'][r['series']].get('role') == 'pilot':
+            lines.append(f"- {who}: skipped, pilot (YouTube only until promoted)")
+            continue
         lines.append(f"- {who}: " + (f"would post {r['id']} ({r['title']}), {r['why']}" if r['id'] else f"waits, {r['why']}"))
     print('\n'.join(lines))
     if os.environ.get('GITHUB_STEP_SUMMARY'):

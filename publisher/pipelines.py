@@ -22,6 +22,8 @@ ANAADI = [('Anaadi · Mahagatha', 'Anaadi: Mahagatha', ''), ('Anaadi · Lokas', 
           ('Anaadi · Garuda Purana', 'Anaadi: Garuda Purana', 'garuda'),
           ('Anaadi · Pooja Vidhanam', 'Anaadi: Pooja Vidhanam', 'vidhi')]
 ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itself
+ROLES = ['main', 'proven', 'pilot', 'paused']
+PRIORITY = 'Anaadi · Build priority'
 
 
 def S(key, section, label, type_, default, **kw):
@@ -94,6 +96,9 @@ def declare(ctx):
             S('youtubeTime', 'Schedule', 'YouTube: time', 'times', [cfg['timeIST']], help='One time (IST). The next episode is scheduled at this time on YouTube.'),
             S('youtubeEveryDays', 'Schedule', 'YouTube: one episode every', 'int', int(cfg.get('everyDays', 1)), min=1, max=30, unit='days'),
         ]
+        card.insert(0, S('role', 'Strategy', 'Role', 'choice', plan['series'][series].get('role', 'proven'), choices=ROLES,
+                         help='main and proven post everywhere and are built to their stock targets (see "Anaadi · Build priority"). '
+                              'pilot: YouTube only, built up to the pilot cap until judged. paused: no new builds.'))
         order = plan['series'][series]['order']
         card.append(S('order', 'Strategy', 'Order on other platforms', 'choice', order, choices=['strict', 'loose'],
                       help='Strict: Facebook and Threads post only what is already live on YouTube, in episode order. Loose: any order.'))
@@ -107,6 +112,19 @@ def declare(ctx):
                           min=1, max=30, unit='days'))
         card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.'))
         out[app] = card
+    out[PRIORITY] = [
+        S('mainStockDays', 'Build', 'Main series: keep this many days built ahead', 'int', 14, min=1, max=60, unit='days',
+          help='Mahagatha is built first whenever it has fewer days of episodes waiting (pending review, approved or scheduled).'),
+        S('provenStockDays', 'Build', 'Proven side series: days built ahead', 'int', 9, min=1, max=60, unit='days'),
+        S('pilotEpisodes', 'Build', 'Pilot: most episodes before it is judged', 'int', 3, min=1, max=12, unit='episodes',
+          help='A pilot is judged once it has this many scored episodes (not "Judge a series after"), then proposed as proven or paused.'),
+        S('reviewEveryDays', 'Review', 'Compare series every', 'int', 14, min=7, max=60, unit='days',
+          help='The Anaadi build run does this review: median day-7 views per episode of each series against Mahagatha. It proposes each change as an Inbox decision; nothing changes without you.'),
+        S('minEpisodes', 'Review', 'Judge a series after', 'int', 5, min=2, max=20, unit='episodes'),
+        S('fasterAbove', 'Review', 'Post faster when above', 'number', 1.3, min=1, max=5, unit='x Mahagatha',
+          help='Moves the series one step faster (for example every 3 days to every 2).'),
+        S('pauseBelow', 'Review', 'Pause when below (two reviews running)', 'number', 0.6, min=0, max=1, unit='x Mahagatha'),
+    ]
     ig = ctx['ig'].get('anaadi')
     if ig:
         out['Anaadi · Instagram'] = [S('times', 'Schedule', 'Post times (every day)', 'times', list(ig['timesIST']),
@@ -163,8 +181,14 @@ def apply(ctx, values):
                 continue
             c = group_cfg(ctx, 'anaadi', group)
             c['timeIST'], c['everyDays'] = one(v['youtubeTime'], c['timeIST']), v['youtubeEveryDays']
-            OWN[(app, 'plan')] = {k: x for k, x in set_.items() if k == 'order' or k.startswith(ENGINE_LANES)}
+            OWN[(app, 'plan')] = {k: x for k, x in set_.items() if k in ('order', 'role') or k.startswith(ENGINE_LANES)}
     return OWN
+
+
+def pilot_groups(plan, channel='anaadi'):
+    """The groups of a channel whose series is a pilot: they post to YouTube only."""
+    return {str(s.get('group', '')).lower() for s in plan['series'].values()
+            if s.get('channel') == channel and s.get('role') == 'pilot'}
 
 
 def patch_plan(plan, own=None):
@@ -178,6 +202,8 @@ def patch_plan(plan, own=None):
             continue
         if 'order' in set_:
             s['order'] = set_['order']
+        if set_.get('role') in ROLES:
+            s['role'] = set_['role']
         for p in ENGINE_LANES:
             lane = (s.get('platforms') or {}).get(p)
             if not isinstance(lane, dict):

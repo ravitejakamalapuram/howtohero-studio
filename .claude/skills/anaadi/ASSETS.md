@@ -49,7 +49,16 @@ Under `art.assetRoot` in `flow.json`: `characters/<name>/<name>-<n>-<kind>.png`,
 
 ## Video prompt
 
-Attach the start frame and write: use this exact image as the first frame; keep the same flat vector style, colours and character design for the whole clip (style lock); no new characters, no text; then the beats with times ("0-3 s: ...", "3-7 s: ...", "7-10 s: ...") and one slow camera move.
+Clips are made one at a time, but they must play as one film, not a row of stitched pieces (owner's ask, 30 Nov 2026). So every frame prompt and every clip prompt carries a scene brief, kept in `story.md` under "Scene brief":
+
+1. **Story** (fixed for the episode): the series and this Part in one or two lines, naming only the characters on screen in this shot, then "you are making shot N of M; show only this shot".
+2. **Cast** (fixed): each character on screen in this shot, with the details that drift: colours, ornaments, weapon, number of faces and arms.
+3. **Place** (fixed per place): time of day, light direction, weather and the colour palette; the same for every shot in that place.
+4. **Continuity** (written for each shot): how the shot before ended (who stood where, facing which way, holding what) and what the next shot opens on, so motion, eyelines and screen direction carry across the cut.
+
+Frame prompts (step 7) attach the character sheets and the place's scenery with the brief. Clip prompts (step 8) attach only the one start frame, because Gemini video uses the attached image as the first frame, and give the brief as text. Then write: use this exact image as the first frame; keep the same house style, colours and character design for the whole clip (style lock); no new characters, no text; then the beats with times ("0-3 s: ...", "3-7 s: ...", "7-10 s: ...") and one slow camera move that leads into the next shot.
+
+Two rules do more for a seamless film than any prompt. When two shots run on in the same place, make the next start frame from the frame at the previous clip's cut point (the trim end `build.json` uses, not the raw last frame): `ffmpeg -ss <cut seconds> -i clip.mp4 -frames:v 1 frame.png`, then edit it for the new pose. Once looked at and counted (checklist item 2), it counts as an approved earlier frame. And keep one light and palette per place: a frame whose light or colours differ from the brief is redone before it becomes a clip.
 
 ## Location maps
 

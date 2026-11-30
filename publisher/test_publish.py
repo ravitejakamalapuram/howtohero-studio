@@ -175,6 +175,24 @@ class InstagramSeries(unittest.TestCase):
         self.assertEqual(nxt(items + lokas), 'saga2')
         self.assertEqual(publish.ig_series_next([card(1, '2026-11-22T00:00:00+00:00', ig='u1')], now, 'anaadi'), (None, []))
 
+    def test_pilot_groups_wait_for_youtube_only(self):
+        now = self.at('2026-11-28T12:00:00+00:00')
+        card = lambda ep, at, group: {'id': f'{group}{ep}', 'driveId': 'd', 'data': {'episode': ep, 'publishAt': at, 'posted': {}, 'group': group}}
+        items = [card(1, '2026-11-20T00:00:00+00:00', 'garuda'), card(1, '2026-11-25T00:00:00+00:00', 'saga')]
+        self.assertEqual(publish.ig_series_next(items, now, 'anaadi')[0]['id'], 'garuda1')
+        self.assertEqual(publish.ig_series_next(items, now, 'anaadi', {'garuda'})[0]['id'], 'saga1')
+        plan = publish.pipelines.patch_plan(publish.lanes.load())
+        self.assertEqual(publish.pipelines.pilot_groups(plan), {'divya', 'garuda', 'vidhi'})
+        promoted = publish.pipelines.patch_plan(publish.lanes.load(), {('Anaadi · Garuda Purana', 'plan'): {'role': 'proven'}})
+        self.assertEqual(publish.pipelines.pilot_groups(promoted), {'divya', 'vidhi'})
+
+    def test_build_priority_card_is_declared(self):
+        cards = publish.pipelines.declare(publish.pipeline_ctx())
+        keys = {x['key']: x['default'] for x in cards['Anaadi · Build priority']}
+        self.assertEqual((keys['mainStockDays'], keys['provenStockDays'], keys['pilotEpisodes']), (14, 9, 3))
+        role = next(x for x in cards['Anaadi · Mahagatha'] if x['key'] == 'role')
+        self.assertEqual((role['default'], role['choices']), ('main', ['main', 'proven', 'pilot', 'paused']))
+
     def test_anaadi_is_configured(self):
         self.assertEqual(publish.IG_SERIES['anaadi']['account'], 'anaadi')
         self.assertIn('anaadi', publish.SERIES)
