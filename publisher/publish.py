@@ -110,8 +110,10 @@ SETTINGS = {}  # {app: {key: value}} as the Inbox answered, after apply_settings
 
 
 def pipeline_ctx():
-    """The live config the pipeline cards read and change (pipelines.py)."""
-    return {'channels': CHANNELS, 'series': SERIES, 'ig': IG_SERIES, 'times': base_times, 'plan': lanes.load()}
+    """The live config the pipeline cards read and change (pipelines.py). news: the default news times, every
+    platform's postTimesIST in platforms/<name>.json merged; the "How To Hero · News" card is where they are changed."""
+    news = sorted({t for r in RULES.values() for t in r.get('postTimesIST', [])})
+    return {'channels': CHANNELS, 'series': SERIES, 'ig': IG_SERIES, 'times': base_times, 'plan': lanes.load(), 'news': news}
 
 
 def apply_settings():
@@ -172,7 +174,7 @@ _INBOX_TIMES = {}  # {app: the post_times the Inbox owner set for it, [] for non
 
 
 def inbox_times(app):
-    """The daily video times set in the Inbox (Settings, "Daily video times"), or [] when none. An Inbox that
+    """The post_times cell of the Inbox Channel config (the card's default when set), or [] when none. An Inbox that
     can't answer channelConfig yet counts as none; a cell it can't read stops the run instead of guessing."""
     if app not in _INBOX_TIMES:
         try:
@@ -365,6 +367,39 @@ def expire_news(i):
         print(f"expired {i['id']}")
     except (RuntimeError, OSError, KeyError) as e:
         print(f"not expired {i['id']}: {e}")
+
+
+def series_post_to(channel):
+    """{platform: account} from "Posts to" of the Inbox channel whose name matches a serialized channel (Anaadi for
+    "anaadi", The Last Signal for "thelastsignal"), or None when that channel has no Posts to (or the Inbox has no
+    channelConfig): then the series config posts as it always did. A platform missing from Posts to is not posted;
+    an account there wins over the series config's, an empty one keeps it (empty never means another channel's
+    main account here). A cell the Inbox can't read stops this channel instead of guessing."""
+    if channel not in _SERIES_POST_TO:
+        try:
+            channels = inbox({'action': 'channelConfig'}).get('channels', {})
+        except RuntimeError as e:
+            if 'unknown_action' not in str(e):
+                raise
+            channels = {}
+        cfg = next((c for a, c in channels.items() if re.sub(r'[^a-z0-9]', '', a.lower()) == channel), None) or {}
+        if cfg.get('postToError'):
+            raise RuntimeError(f"Posts to for {channel} in the Inbox Channel config can't be read: {cfg['postToError']}")
+        _SERIES_POST_TO[channel] = cfg.get('postTo') or None
+    return _SERIES_POST_TO[channel]
+
+
+_SERIES_POST_TO = {}  # {serialized channel: its Posts to, or None}, read once per run
+
+
+def series_account(channel, platform, account):
+    """The account a serialized channel posts to on platform, or None when its Inbox Posts to leaves the platform out."""
+    want = series_post_to(channel)
+    if want is None:
+        return account
+    if platform not in want:
+        return None
+    return want[platform] or account
 
 
 # Platforms not posted to yet and why, shown on the Inbox card. Drop one here when it goes live in post_to (or PLATFORMS).
@@ -789,6 +824,11 @@ def run_series(name, group=''):
         cfg.update(SERIES[name]['groups'][group])
         name = f'{name}/{group}'
     channel = name.split('/')[0]
+    account = series_account(channel, 'youtube', cfg['account'])
+    if account is None:
+        print(f'{name}: YouTube is not in its Posts to in the Inbox, so nothing is uploaded')
+        return 0
+    cfg['account'] = account
     every = [i for i in inbox({'action': 'list', 'status': 'approved,posted', 'type': 'video', 'limit': 1000})['items']
              if series_name(i) == channel]
     if group == SERIES[channel].get('group', ''):  # once per channel: a mistyped data.group would never post
@@ -915,7 +955,12 @@ def ig_series_next(items, now, name, skip=()):
 def run_ig_series(name):
     """Posts the oldest episode of a serialized channel that is live on YouTube but not yet on Instagram, when one of
     the channel's Instagram times has passed since its last Instagram post. Returns 1 on a failed post."""
-    cfg = IG_SERIES[name]
+    cfg = dict(IG_SERIES[name])
+    account = series_account(name, 'instagram', cfg['account'])
+    if account is None:
+        print(f'{name} instagram: Instagram is not in its Posts to in the Inbox, so nothing is posted')
+        return 0
+    cfg['account'] = account
     now = dt.datetime.now(dt.timezone.utc)
     every = [i for i in inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
              if series_name(i) == name]
@@ -1037,6 +1082,12 @@ def run_engine(now=None):
             continue  # a post_to series (How To Hero, Chinni Slokalu) still posts through run_channel
         if cfg['series'][row['series']].get('role') == 'pilot':
             continue  # a pilot posts to YouTube only until promoted
+        channel = cfg['series'][row['series']].get('channel')
+        if channel:
+            account = series_account(channel, p, account)
+            if account is None:
+                print(f"{row['series']} {p}: not in {channel}'s Posts to in the Inbox; skipped")
+                continue
         item = next(i for i in items if i['id'] == row['id'])
         print(f"{row['series']} {p}: posting {item['id']} to account {account or 'main'} ({row['why']})")
         try:

@@ -17,21 +17,16 @@ import sys
 
 import lanes
 import pipelines
-from publish import CHANNELS, RULES, SERIES, apply_settings, inbox, pipeline_ctx, social
+from publish import CHANNELS, SERIES, apply_settings, inbox, pipeline_ctx, social
 
 APP = 'How To Hero'  # the channel name on the Inbox Channels page
 # The Inbox tokens that add How To Hero items. Those items carry no data.app, so the channel claims them by source.
 SOURCES = ['queue', 'news']
-# When the Inbox starts publish.yml (IST): every platform's postTimesIST in platforms/<name>.json, merged.
-# One run posts one video to every platform, so the platforms share these times. Each channel's own daily
-# "time" or "times" in publisher/channels.json is added, so its videos go out at that time.
 def times():
     """Every time the Inbox starts publish.yml (IST), with the owner's pipeline settings applied: each channel's daily
-    times, the Anaadi Instagram times, the carousel time, every slot of the series plan, and the platforms' own
-    postTimesIST (the windows where approved news may go out)."""
-    plan = pipelines.patch_plan(lanes.load())
-    extra = {t for r in RULES.values() for t in r.get('postTimesIST', [])}
-    return sorted(set(pipelines.wake_times(pipeline_ctx(), plan)) | extra)
+    times, the news times, the Anaadi Instagram times, the carousel time and the slots of the lanes the series engine
+    posts (pipelines.wake_times). Every one of them is a setting in Inbox Settings, Publishing rules."""
+    return pipelines.wake_times(pipeline_ctx(), pipelines.patch_plan(lanes.load()))
 
 
 try:
