@@ -36,6 +36,24 @@
         "facebook": {"account": "anaadi", "slots": ["afternoon"]}
       }
     },
+    "Anaadi: Garuda Purana": {
+      "channel": "anaadi", "group": "garuda", "order": "strict", "lead": "youtube",
+      "platforms": {
+        "youtube": {"account": "anaadi", "slots": ["prime-am"], "everyDays": 3},
+        "instagram": {"account": "anaadi", "slots": ["afternoon"]},
+        "threads": {"account": "anaadi", "slots": ["afternoon"]},
+        "facebook": {"account": "anaadi", "slots": ["afternoon"]}
+      }
+    },
+    "Anaadi: Pooja Vidhanam": {
+      "channel": "anaadi", "group": "vidhi", "order": "strict", "lead": "youtube",
+      "platforms": {
+        "youtube": {"account": "anaadi", "slots": ["early"], "everyDays": 7},
+        "instagram": {"account": "anaadi", "slots": ["early"]},
+        "threads": {"account": "anaadi", "slots": ["early"]},
+        "facebook": {"account": "anaadi", "slots": ["early"]}
+      }
+    },
     "Anaadi: Divya Sampada": {
       "channel": "anaadi", "group": "divya", "order": "strict", "lead": "youtube",
       "platforms": {
