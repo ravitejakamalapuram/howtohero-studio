@@ -1107,7 +1107,9 @@ def late_alert(items):
     because the day's posts are used up is normal and gets no alert."""
     now = dt.datetime.now(dt.timezone.utc)
     last = LAST_POST.get(APP)
-    if last and now - last < dt.timedelta(hours=LATE_HOURS):
+    # Two hours' grace: with a queue (after a "Post next" too) each video posts about a day after its slot, and a run
+    # that starts a few minutes later than yesterday's finished must not read as a fault.
+    if last and now - last < dt.timedelta(hours=LATE_HOURS + 2):
         return
     late = [i for i in items if when(i) and now - when(i) > dt.timedelta(hours=LATE_HOURS)]
     if late and not DRY:

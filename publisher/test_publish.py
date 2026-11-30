@@ -354,6 +354,10 @@ class DailyLimit(unittest.TestCase):
             publish.LAST_POST[publish.APP] = publish.dt.datetime.now(publish.dt.timezone.utc)
             publish.late_alert([self.card('video-old', slot='2026-11-20T08:00:00+05:30')])
             self.assertEqual(sent, [])
+            # yesterday's post finished a few minutes before today's run started: a queue, not a fault
+            publish.LAST_POST[publish.APP] = publish.dt.datetime.now(publish.dt.timezone.utc) - publish.dt.timedelta(hours=24, minutes=10)
+            publish.late_alert([self.card('video-old', slot='2026-11-20T08:00:00+05:30')])
+            self.assertEqual(sent, [])
             publish.LAST_POST[publish.APP] = publish.dt.datetime.now(publish.dt.timezone.utc) - publish.dt.timedelta(days=2)
             publish.late_alert([self.card('video-old', slot='2026-11-20T08:00:00+05:30')])
             self.assertEqual(len(sent), 1)
