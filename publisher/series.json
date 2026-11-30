@@ -1,5 +1,6 @@
 {
   "_about": "The publishing plan, read by publisher/lanes.py. slots: the only times anything posts (IST). A slot is one time (\"HH:MM\") or one time per weekday (mon..sun); the Inbox must start a publish run at every slot time. series: each one is a set of cards (by data.app, or data.channel + data.group for a serialized channel) and the platforms they post to. Every platform has its own pointer: the oldest card it does not have yet. order strict: every platform posts in episode order and a non-lead platform posts only what is already live on the lead. order loose: any order; new cards go to every platform at its normal slots, and cards a platform missed (failed, not connected, platform added later) go out only at its catchUpSlots, oldest first, from since. Per platform: account, slots, catchUpSlots, everyDays (at most one post per that many days), since; series values are the defaults. platforms \"post_to\" takes the platforms and accounts from the Inbox Channel config. after: episodes up to this number are on the lead already (posted by hand).",
+  "_roles": "Anaadi series role (owner decision 30 Nov 2026, advisor plan): main and proven post everywhere; pilot posts to YouTube only until promoted, then the other platforms catch up from Part 1; paused gets no new builds. The owner changes it in the Inbox (Anaadi series cards, Role).",
   "_slotsWhy": "prime-am and prime-pm are the middles of the owner's best-times-to-post chart (27 Nov 2026), a generic starting guess to be tuned from our own stats.",
   "slots": {
     "early": "08:00",
@@ -19,7 +20,7 @@
       "slots": ["dusk"], "catchUpSlots": ["late"], "since": "2026-11-27"
     },
     "Anaadi: Mahagatha": {
-      "channel": "anaadi", "group": "saga", "defaultGroup": true, "order": "strict", "lead": "youtube", "after": 4,
+      "channel": "anaadi", "role": "main", "group": "saga", "defaultGroup": true, "order": "strict", "lead": "youtube", "after": 4,
       "platforms": {
         "youtube": {"account": "anaadi", "slots": ["prime-pm"]},
         "instagram": {"account": "anaadi", "slots": ["prime-pm"], "catchUpSlots": ["prime-am"]},
@@ -28,7 +29,7 @@
       }
     },
     "Anaadi: Lokas": {
-      "channel": "anaadi", "group": "lokas", "order": "strict", "lead": "youtube",
+      "channel": "anaadi", "role": "paused", "group": "lokas", "order": "strict", "lead": "youtube",
       "platforms": {
         "youtube": {"account": "anaadi", "slots": ["prime-am"], "everyDays": 3},
         "instagram": {"account": "anaadi", "slots": ["afternoon"]},
@@ -37,7 +38,7 @@
       }
     },
     "Anaadi: Garuda Purana": {
-      "channel": "anaadi", "group": "garuda", "order": "strict", "lead": "youtube",
+      "channel": "anaadi", "role": "pilot", "group": "garuda", "order": "strict", "lead": "youtube",
       "platforms": {
         "youtube": {"account": "anaadi", "slots": ["prime-am"], "everyDays": 3},
         "instagram": {"account": "anaadi", "slots": ["afternoon"]},
@@ -46,7 +47,7 @@
       }
     },
     "Anaadi: Pooja Vidhanam": {
-      "channel": "anaadi", "group": "vidhi", "order": "strict", "lead": "youtube",
+      "channel": "anaadi", "role": "pilot", "group": "vidhi", "order": "strict", "lead": "youtube",
       "platforms": {
         "youtube": {"account": "anaadi", "slots": ["early"], "everyDays": 7},
         "instagram": {"account": "anaadi", "slots": ["early"]},
@@ -55,7 +56,7 @@
       }
     },
     "Anaadi: Divya Sampada": {
-      "channel": "anaadi", "group": "divya", "order": "strict", "lead": "youtube",
+      "channel": "anaadi", "role": "pilot", "group": "divya", "order": "strict", "lead": "youtube",
       "platforms": {
         "youtube": {"account": "anaadi", "slots": ["afternoon"], "everyDays": 3},
         "instagram": {"account": "anaadi", "slots": ["dusk"]},
