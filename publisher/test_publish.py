@@ -264,6 +264,22 @@ class DailyLimit(unittest.TestCase):
     def limit(self, due, now):
         return [i['id'] for i in publish.daily_limit(due, due, self.at(now))]
 
+    def test_post_next_takes_the_next_daily_time_after_news(self):
+        old, marked = self.card('video-old', slot='2026-11-27T08:00:00+05:30'), self.card('video-new', slot='2099-01-01T08:00:00+05:30')
+        marked['data']['postNext'] = '2026-11-28T03:00:00Z'
+        news = self.card('news-a', created='2099-01-01T00:00:00+00:00')
+        self.posted = [old, marked, news]
+        self._limit, publish.daily_limit = publish.daily_limit, lambda due, items, now: due
+        self.addCleanup(setattr, publish, 'daily_limit', self._limit)
+        self.assertEqual([i['id'] for i in publish.due_items()], ['news-a', 'video-new', 'video-old'])
+        del marked['data']['postNext']
+        self.assertEqual([i['id'] for i in publish.due_items()], ['news-a', 'video-old'])  # unmarked, it waits for its slot
+
+    def test_post_next_uses_up_the_daily_time(self):
+        marked = self.card('video-new', slot='2099-01-01T08:00:00+05:30')
+        marked['data']['postNext'] = '2026-11-28T03:00:00Z'
+        self.assertEqual(self.limit([marked, self.card('video-old')], '2026-11-29T22:05:00+05:30'), ['video-new'])
+
     def test_one_news_a_day_freshest_first_and_old_news_expires(self):
         due = [self.card('news-new', '2026-11-28T06:00:00+00:00'), self.card('news-old', '2026-11-24T00:00:00+00:00')]
         self.assertEqual(self.limit(due, '2026-11-28T10:05:00+05:30'), ['news-new'])
@@ -336,6 +352,10 @@ class DailyLimit(unittest.TestCase):
         self._alert, publish.alert = publish.alert, lambda *a: sent.append(a)
         try:
             publish.LAST_POST[publish.APP] = publish.dt.datetime.now(publish.dt.timezone.utc)
+            publish.late_alert([self.card('video-old', slot='2026-11-20T08:00:00+05:30')])
+            self.assertEqual(sent, [])
+            # yesterday's post finished a few minutes before today's run started: a queue, not a fault
+            publish.LAST_POST[publish.APP] = publish.dt.datetime.now(publish.dt.timezone.utc) - publish.dt.timedelta(hours=24, minutes=10)
             publish.late_alert([self.card('video-old', slot='2026-11-20T08:00:00+05:30')])
             self.assertEqual(sent, [])
             publish.LAST_POST[publish.APP] = publish.dt.datetime.now(publish.dt.timezone.utc) - publish.dt.timedelta(days=2)

@@ -126,6 +126,19 @@ class Loose(unittest.TestCase):
         out = run(loose(), items, FRI_PM)
         self.assertEqual({p: r['id'] for p, r in out.items()}, {'youtube': 'news-2', 'instagram': 'news-2'})
 
+    def test_post_next_jumps_the_queue_after_news_whatever_its_slot(self):
+        later = card(3, slot='2026-12-30T08:00:00+05:30')
+        later['data']['postNext'] = '2026-11-27T09:00:00Z'
+        out = run(loose(), [card(1), card(2, slot='2026-11-27T09:00:00+05:30'), later], FRI_PM)
+        self.assertEqual({p: r['id'] for p, r in out.items()}, {'youtube': 'v-3', 'instagram': 'v-3'})
+        out = run(loose(), [card(1), later, card(4, news=True)], FRI_PM)
+        self.assertEqual(out['youtube']['id'], 'news-4')
+        first = card(5, slot='2026-12-31T08:00:00+05:30')
+        first['data']['postNext'] = '2026-11-27T08:00:00Z'
+        self.assertEqual(run(loose(), [later, first], FRI_PM)['youtube']['id'], 'v-5')  # earlier mark first
+        later['status'] = 'ready'
+        self.assertEqual(run(loose(), [card(1), later], FRI_PM)['youtube']['id'], 'v-1')  # only approved cards
+
     def test_future_slot_waits(self):
         out = run(loose(), [card(1, slot='2026-11-28T08:00:00+05:30')], FRI_PM)
         self.assertIsNone(out['youtube']['id'])
