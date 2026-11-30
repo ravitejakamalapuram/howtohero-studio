@@ -238,6 +238,13 @@ def is_news(i):
     return i.get('source') == 'news' or str(i['id']).startswith('news-')
 
 
+def post_next(i):
+    """When the owner marked the card "Post next" in the Inbox (data.postNext, an ISO time), else ''. Earlier marks go first."""
+    data = i.get('data') if isinstance(i.get('data'), dict) else {}
+    v = data.get('postNext')
+    return v if isinstance(v, str) and v else ''
+
+
 SPACE_WORDS = re.compile(r'\b(space(craft|ship|x| station| telescope)?|nasa|isro|esa|iss|exoplanets?|planet\w*|moons?|lunar|mars|mercury|jupiter|saturn|uranus|neptune|'
                          r'pluto|europa|titan|asteroid\w*|comet\w*|meteor\w*|galax\w*|nebula\w*|orbit\w*|rocket\w*|telescope|hubble|webb|voyager|'
                          r'astronaut\w*|satellite\w*|black holes?|eclipse\w*|supernova\w*|cosmic|universe|dark matter|light-years?)\b', re.I)
@@ -262,9 +269,12 @@ def due_items():
         print(f"WARNING: {res['total']} approved videos but only {len(res['items'])} read; the rest are skipped")
     items = [i for i in res['items'] if mine(i)]  # only this channel's cards; another app's video never posts here
     slot_unslotted([i for i in items if i.get('driveId')])
-    # News goes out at the next run whatever its slot says: a story a day late has lost most of its reach.
-    due = [i for i in items if i.get('driveId') and (POST_NOW or is_news(i) or when(i) is None or when(i) <= now)]
-    due = sorted(due, key=lambda i: (not is_news(i), -created(i).timestamp() if is_news(i) and created(i) else 0, when(i) or now))
+    # News goes out at the next run whatever its slot says: a story a day late has lost most of its reach. A card the
+    # owner marked "Post next" in the Inbox (data.postNext) is due too and goes right after news, so it takes the next
+    # daily time instead of an extra one; the rest of the queue moves back by one.
+    due = [i for i in items if i.get('driveId') and (POST_NOW or is_news(i) or post_next(i) or when(i) is None or when(i) <= now)]
+    due = sorted(due, key=lambda i: (not is_news(i), -created(i).timestamp() if is_news(i) and created(i) else 0,
+                                     not post_next(i), post_next(i) or '', when(i) or now))
     return due if POST_NOW else daily_limit(due, items, now)
 
 

@@ -9,7 +9,7 @@ order strict (a story series): every lane posts in episode order. The lead posts
 slots; any other lane posts the next episode only once it is live on the lead, at its slots, and also at its
 catchUpSlots while it is behind the lead. A missing episode holds every later one.
 order loose (standalone videos): at its slots a lane posts the first due approved card it does not have (news first,
-then by slot), so a new video goes to every platform in the same run. A card that is already out (status posted)
+then cards marked "Post next" in the Inbox, then by slot), so a new video goes to every platform in the same run. A card that is already out (status posted)
 but missing on a platform goes there only at that platform's catchUpSlots, oldest first, if it went out on or after
 since. No catchUpSlots means missed cards are skipped.
 """
@@ -174,10 +174,19 @@ def strict_next(series, cards, platform, lead, now):
     return head, f'next episode ({behind} behind {lead})'
 
 
+def post_next(item):
+    """When the owner marked the card "Post next" in the Inbox (data.postNext, an ISO time), else ''."""
+    v = data_of(item).get('postNext')
+    return v if isinstance(v, str) and v else ''
+
+
 def loose_new(cards, platform, now):
+    """Due approved cards this platform lacks: news first, then cards marked "Post next" (earliest mark first, whatever
+    their slot), then by slot."""
     due = [i for i in cards if i.get('status') == 'approved' and i.get('driveId') and not has(i, platform)
-           and (is_news(i) or parse(i.get('slot')) is None or parse(i.get('slot')) <= now)]
-    return sorted(due, key=lambda i: (not is_news(i), parse(i.get('slot')) or now, i.get('createdAt') or ''))
+           and (is_news(i) or post_next(i) or parse(i.get('slot')) is None or parse(i.get('slot')) <= now)]
+    return sorted(due, key=lambda i: (not is_news(i), not post_next(i), post_next(i), parse(i.get('slot')) or now,
+                                      i.get('createdAt') or ''))
 
 
 def loose_missed(lane, cards, platform, lead):
