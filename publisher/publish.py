@@ -1034,9 +1034,9 @@ def run_engine(now=None):
     for row in lanes.plan(cfg, items, now, post_to, DEFAULT_APP):
         p, account = row['platform'], row['account']
         if p not in ENGINE_PLATFORMS or not row['id'] or cfg['series'][row['series']].get('platforms') == 'post_to':
-            continue
+            continue  # a post_to series (How To Hero, Chinni Slokalu) still posts through run_channel
         if cfg['series'][row['series']].get('role') == 'pilot':
-            continue  # a pilot posts to YouTube only until promoted  # a post_to series (How To Hero, Chinni Slokalu) still posts through run_channel
+            continue  # a pilot posts to YouTube only until promoted
         item = next(i for i in items if i['id'] == row['id'])
         print(f"{row['series']} {p}: posting {item['id']} to account {account or 'main'} ({row['why']})")
         try:
