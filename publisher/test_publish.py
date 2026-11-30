@@ -1,4 +1,5 @@
 """Run with: python3 -B -m unittest publisher/test_publish.py"""
+import json
 import os
 import sys
 import unittest
@@ -522,6 +523,66 @@ class Settings(unittest.TestCase):
             publish.call = saved
         self.assertEqual([i['id'] for i in out['items']], ['a', 'b', 'c'])
         self.assertEqual(calls, [0, 2])
+
+class SettingsAreTheSource(unittest.TestCase):
+    """Every publishing time comes from one setting in Inbox Settings, Publishing rules; files only give defaults."""
+
+    def setUp(self):
+        import copy
+        self.saved = publish.inbox, publish.DRY
+        self.config = copy.deepcopy((publish.CHANNELS, publish.SERIES, publish.IG_SERIES))
+        publish.DRY = False
+        publish._SERIES_POST_TO.clear()
+
+    def tearDown(self):
+        publish.inbox, publish.DRY = self.saved
+        for live, kept in zip((publish.CHANNELS, publish.SERIES, publish.IG_SERIES), self.config):
+            live.clear(); live.update(kept)
+        publish.SETTINGS.clear(); publish.pipelines.OWN.clear(); publish._SERIES_POST_TO.clear()
+
+    def test_every_wake_up_is_a_setting(self):
+        """Give every times setting that wakes the publisher its own odd time: the Inbox's publish times must then
+        be exactly those, so a time left in a file or in the code shows up here."""
+        cards = publish.pipelines.declare(publish.pipeline_ctx())
+        vals, given, n = {}, set(), 0
+        for app, items in cards.items():
+            for x in items:
+                if x.get('wakes'):
+                    n += 1
+                    t = f'03:{n:02d}'
+                    vals.setdefault(app, {})[x['key']] = [t]
+                    given.add(t)
+        self.assertGreater(n, 10)
+        publish.inbox = lambda b: {'values': vals.get(b.get('app'), {})}
+        publish.apply_settings()
+        plan = publish.pipelines.patch_plan(publish.lanes.load())
+        self.assertEqual(set(publish.pipelines.wake_times(publish.pipeline_ctx(), plan)), given)
+        import stats
+        self.assertEqual(set(stats.times()), given)  # what the Inbox is sent
+
+    def test_youtube_time_and_pace_are_the_series_card(self):
+        plan = publish.lanes.load()
+        for name, s in plan['series'].items():
+            self.assertFalse({'slots', 'catchUpSlots'} & set(s), f'{name}: its times are its card\'s Post times')
+            if isinstance(s['platforms'], dict):
+                for p in ('youtube', 'instagram'):
+                    self.assertEqual(set(s['platforms'][p]), {'account'}, f'{name} {p}: times live in the Inbox cards')
+
+    def test_code_defaults_match_settings_json(self):
+        with open(publish.SETTINGS_FILE) as f:
+            decl = json.load(f)
+        decl.update(publish.pipelines.declare(publish.pipeline_ctx()))
+        for (app, key), (const, mul) in publish.SETTINGS_MAP.items():
+            default = next(x['default'] for x in decl[app] if x['key'] == key)
+            self.assertEqual(getattr(publish, const), default * mul, f'{const} differs from {app} {key}')
+
+    def test_posts_to_decides_a_series_platforms_and_accounts(self):
+        publish.inbox = lambda b: {'channels': {'Anaadi': {'postTo': {'youtube': 'other', 'facebook': ''}}, 'The Last Signal': {}}}
+        self.assertEqual(publish.series_account('anaadi', 'youtube', 'anaadi'), 'other')
+        self.assertEqual(publish.series_account('anaadi', 'facebook', 'anaadi'), 'anaadi')  # empty keeps the series account
+        self.assertIsNone(publish.series_account('anaadi', 'instagram', 'anaadi'))
+        self.assertEqual(publish.series_account('thelastsignal', 'youtube', 'thelastsignal'), 'thelastsignal')  # none set
+
 
 class Carousel(unittest.TestCase):
     """The Instagram carousel pilot: which video's carousel goes, and when."""

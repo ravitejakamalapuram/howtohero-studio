@@ -24,6 +24,7 @@ class Engine(unittest.TestCase):
         publish.video_seconds = lambda item, data, cache: 45.0
         publish.platform_file = lambda p, item, data, cache: item['driveId']
         publish.time.sleep = lambda s: None
+        publish._SERIES_POST_TO.clear()
 
         def inbox(body):
             if body['action'] == 'list':
@@ -46,6 +47,18 @@ class Engine(unittest.TestCase):
 
     def tearDown(self):
         publish.inbox, publish.social, publish.platform_file, publish.time.sleep, publish.shared_video, publish.video_seconds = self.saved
+        publish._SERIES_POST_TO.clear()
+
+    def test_a_platform_left_out_of_posts_to_is_not_posted(self):
+        publish.shared_video = lambda item, data, cache: {'url': 'https://pub/v.mp4'}
+        saved = publish.inbox
+        anaadi = {'Anaadi': {'postTo': {'youtube': 'anaadi', 'threads': 'other'}}}
+        publish.inbox = lambda b: {'channels': anaadi} if b['action'] == 'channelConfig' else saved(b)
+        try:
+            self.assertEqual(publish.run_engine(SAT_PM), 0)
+        finally:
+            publish.inbox = saved
+        self.assertEqual({(b['platform'], b['account']) for b in self.sent}, {('threads', 'other')})
 
     def test_posts_only_facebook_and_threads_lanes_in_episode_order(self):
         publish.shared_video = lambda item, data, cache: {'url': 'https://pub/v.mp4'}

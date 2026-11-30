@@ -3,7 +3,7 @@
 name: publish
 on:
   # No schedule here: GitHub's never fired for this repo. The Inbox starts this workflow at
-  # the postTimesIST in platforms/*.json (publisher/stats.py sends them with channelStats).
+  # every time a setting in Inbox Settings gives (publisher/pipelines.wake_times; stats.py sends them).
   workflow_dispatch:
     inputs:
       post_now:
