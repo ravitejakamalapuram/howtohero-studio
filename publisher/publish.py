@@ -513,6 +513,60 @@ def remove_public_link(name):
         print(f'public link not removed: {e}')
 
 
+COPY_BYTES = 40 * 1000 * 1000  # under the 45 MB Facebook takes a Reel in one request (social-media-publisher)
+
+
+def copy_rate(src):
+    """ffmpeg caps that keep the shared copy near COPY_BYTES. A busy video at crf 20 came out at 10 Mbps (Anaadi
+    Lokas Ep 1, 81 MB for 62 s), which Facebook refused and Instagram failed on; the calm ones stay under the cap."""
+    try:
+        secs = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src],
+                                    capture_output=True, text=True, check=True).stdout.strip())
+    except (ValueError, subprocess.CalledProcessError):
+        return []
+    kbps = max(1500, min(6000, int(COPY_BYTES * 8 / 1000 / secs) - 200))  # minus audio and container
+    return ['-maxrate', f'{kbps}k', '-bufsize', f'{2 * kbps}k']
+
+
+def too_big(file_id, cache):
+    """True when the Drive file is over COPY_BYTES (Drive's metadata through Social Media Publisher; unknown is not)."""
+    if 'bytes' not in cache:
+        try:
+            cache['bytes'] = int(social({'action': 'video', 'driveFileId': file_id})['video'].get('size') or 0)
+        except Exception as e:  # an older publisher, or Drive busy: post the file as before
+            print(f'no size from Drive for {file_id} ({e})')
+            cache['bytes'] = 0
+    return cache['bytes'] > COPY_BYTES
+
+
+def carry_copy(fresh, data):
+    """The card's fresh data plus the shared copy this run made (data.igDriveId, data.igCompact)."""
+    return dict(fresh, **{k: data[k] for k in ('igDriveId', 'igCompact') if data.get(k)})
+
+
+def drop_stale_job(key, data):
+    """A job that failed before anything went public (container, start, upload or process step) while holding a
+    file from before the size cap (no data.igCompact yet) would fail again on it: cancel it, so this run starts a new
+    job under the same key with a compact copy. A job that failed later, or never failed, carries on (no double post).
+    Returns True when a job is still there to carry on."""
+    try:
+        job = social({'action': 'get', 'key': key})['job']
+    except RuntimeError:
+        return False
+    early = re.match(r'(container|start|upload|process) step:', job.get('error') or '')  # nothing public yet
+    if data.get('igCompact') or job['status'] not in ('queued', 'failed') or not early:
+        return True
+    try:
+        if job['status'] == 'failed':
+            social({'action': 'retry', 'id': job['id']})
+        social({'action': 'cancel', 'id': job['id']})
+    except RuntimeError as e:  # it uploaded already: let it carry on
+        print(f'{key}: kept the earlier job ({e})')
+        return True
+    print(f"{key}: cancelled the earlier job ({job.get('error') or 'waiting'}); starting again with a smaller copy")
+    return False
+
+
 def instagram_video(item, data):
     """What Instagram gets: a public link to a copy of the video, which Instagram fetches itself, and the same copy
     in Drive as the fallback (data.igDriveId, made once). Sending the file to Meta's upload host instead was refused
@@ -523,8 +577,9 @@ def instagram_video(item, data):
         src, out = os.path.join(d, 'in.mp4'), os.path.join(d, 'ig.mp4')
         inbox_file(item['id'], src)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-c:v', 'libx264', '-preset', 'fast', '-crf', '20',
-                        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], check=True)
-        if not data.get('igDriveId'):
+                        *copy_rate(src), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out],
+                       check=True)
+        if not data.get('igDriveId') or not data.get('igCompact'):  # a copy made before the size cap is remade
             session = inbox({'action': 'uploadUrl', 'id': item['id'], 'name': name,
                              'size': os.path.getsize(out), 'replaceExisting': True})
             with open(out, 'rb') as fh:
@@ -532,6 +587,7 @@ def instagram_video(item, data):
                                              headers={'Content-Type': 'video/mp4'})
             with urllib.request.urlopen(req, timeout=300) as r:
                 data['igDriveId'] = json.loads(r.read().decode())['id']
+            data['igCompact'] = True
         video = {'driveFileId': data['igDriveId']}
         try:
             video['url'] = public_link(out, name)
@@ -545,7 +601,10 @@ def facebook_video(item, data, cache, key, file_id):
     """What Facebook gets: the Drive file, plus the public link when it is longer than a Reel (Facebook then posts
     it as a normal Page video and fetches it from the link)."""
     video = {'driveFileId': file_id}
-    if file_id == item['driveId'] and video_seconds(item, data, cache) > RULES['facebook']['reelSeconds']:
+    if file_id == item['driveId'] and video_seconds(item, data, cache) <= RULES['facebook']['reelSeconds']:
+        if not job_exists(key) and too_big(file_id, cache):
+            video['driveFileId'] = shared_video(item, data, cache)['driveFileId']  # Facebook takes 45 MB in one go
+    elif file_id == item['driveId']:
         video['url'] = (f"https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'x/x')}/releases/download/{IG_RELEASE}/{item['id']}-instagram.mp4"
                         if job_exists(key) else shared_video(item, data, cache).get('url'))
         if not video['url']:
@@ -950,7 +1009,7 @@ def run_ig_series(name):
             'caption': ig_series_caption(item, data, cfg)}
     if cfg.get('collaborators'):  # Collab invites to our sister account (it accepts in the app)
         post['collaborators'] = cfg['collaborators']
-    if job_exists(key):  # a job from an earlier run carries on with the video it has
+    if drop_stale_job(key, data):  # a job from an earlier run carries on with the video it has
         post['video'] = {'driveFileId': data.get('igDriveId') or item['driveId']}
     else:
         post['video'] = instagram_video(item, data)
@@ -963,7 +1022,7 @@ def run_ig_series(name):
         time.sleep(20)
         job = social({'action': 'get', 'id': job['id']})['job']
     fresh = inbox({'action': 'get', 'id': item['id']})['item']
-    data = dict(fresh['data'], **({'igDriveId': data['igDriveId']} if data.get('igDriveId') else {}))
+    data = carry_copy(fresh['data'], data)
     if job['status'] == 'done':
         remove_public_link(f"{item['id']}-instagram.mp4")
         url = (job.get('result') or {}).get('url')
@@ -1005,6 +1064,9 @@ def engine_post(platform, account, item, data, cache):
     if platform_file(platform, item, data, cache) != item['driveId']:
         raise ValueError(f"the engine posts only the full video, and {platform} needs its own version of this one")
     if platform == 'facebook':
+        if video_seconds(item, data, cache) <= RULES['facebook']['reelSeconds'] and \
+                too_big(item['driveId'], cache):
+            drop_stale_job(key, data)  # a Reel too big for one request: its earlier job holds the full file
         yt = ((data.get('meta') or {}).get('youtube') or {}) if isinstance(data.get('meta'), dict) else {}
         title = re.sub(r'\s*#shorts\b', '', yt.get('title') or item.get('title') or '', flags=re.I).strip()
         post.update(video=facebook_video(item, data, cache, key, item['driveId']), title=fit(title, limit('facebook', 'titleMax'), f"{item['id']} Facebook title"),
@@ -1058,7 +1120,7 @@ def run_engine(now=None):
             time.sleep(20)
             job = social({'action': 'get', 'id': job['id']})['job']
         fresh = inbox({'action': 'get', 'id': item['id']})['item']
-        fdata = dict(fresh['data'], **({'igDriveId': data['igDriveId']} if data.get('igDriveId') else {}))
+        fdata = carry_copy(fresh['data'], data)
         if job['status'] == 'done':
             url, stamp = (job.get('result') or {}).get('url'), dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': dict(
@@ -1066,6 +1128,8 @@ def run_engine(now=None):
             print(f"{row['series']} {p}: posted {url}")
             continue
         print(f"{row['series']} {p}: {job['status']}: {job.get('error') or 'still running, the next run carries on'}")
+        if job['status'] != 'failed' and fdata != fresh['data']:  # keep the copy this run made (igCompact)
+            inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': fdata}})
         if job['status'] == 'failed':
             failed = 1
             fails = dict(fdata.get('engineFails') or {})

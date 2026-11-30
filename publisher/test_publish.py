@@ -230,6 +230,45 @@ class Lengths(unittest.TestCase):
         finally:
             publish.shared_video, publish.job_exists = saved
 
+    def test_a_reel_over_45_mb_goes_to_facebook_as_the_compact_copy(self):
+        # Anaadi Lokas Ep 1 (81 MB, 62 s): Facebook refuses a Reel sent in parts, so it gets the copy under 40 MB.
+        publish.social = lambda body: {'video': {'seconds': 62.0, 'size': 81_000_000}}
+        saved = publish.shared_video, publish.job_exists
+        publish.shared_video = lambda item, data, cache: {'driveFileId': 'ig', 'url': 'https://x/a-instagram.mp4'}
+        publish.job_exists = lambda key: False
+        try:
+            self.assertEqual(publish.facebook_video({'id': 'a', 'driveId': 'd1'}, {}, {}, 'k', 'd1'), {'driveFileId': 'ig'})
+            publish.social = lambda body: {'video': {'seconds': 47.0, 'size': 23_000_000}}
+            self.assertEqual(publish.facebook_video({'id': 'a', 'driveId': 'd1'}, {}, {}, 'k', 'd1'), {'driveFileId': 'd1'})
+        finally:
+            publish.shared_video, publish.job_exists = saved
+
+    def test_copy_is_capped_near_40_mb(self):
+        import subprocess
+        saved = subprocess.run
+        subprocess.run = lambda *a, **k: type('R', (), {'stdout': '62.25\n'})()
+        try:
+            self.assertEqual(publish.copy_rate('in.mp4'), ['-maxrate', '4940k', '-bufsize', '9880k'])
+        finally:
+            subprocess.run = saved
+
+    def test_a_job_holding_an_old_big_copy_is_cancelled_once(self):
+        calls = []
+        def social(body):
+            calls.append(body['action'])
+            return {'job': {'id': 'j1', 'status': 'failed', 'error': 'process step: Instagram could not process the video'}}
+        publish.social = social
+        self.assertFalse(publish.drop_stale_job('k', {}))
+        self.assertEqual(calls, ['get', 'retry', 'cancel'])
+        calls.clear()
+        self.assertTrue(publish.drop_stale_job('k', {'igCompact': True}))  # a compact copy's job retries as before
+        self.assertEqual(calls, ['get'])
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'running'}}
+        self.assertTrue(publish.drop_stale_job('k', {}))
+        # Failed while publishing: Meta may have posted it, so the job retries instead of starting a second post.
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
+        self.assertTrue(publish.drop_stale_job('k', {}))
+
     def test_large_files_download_in_parts(self):
         import base64
         import tempfile
