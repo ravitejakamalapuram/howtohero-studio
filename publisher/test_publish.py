@@ -438,7 +438,8 @@ class Settings(unittest.TestCase):
         before = publish.pipelines.patch_plan(publish.lanes.load())
         publish.inbox = lambda b: {'values': {}}
         publish.apply_settings()
-        self.assertEqual(publish.pipelines.OWN, {('Anaadi · Mahagatha', 'plan'): {}, ('Anaadi · Lokas', 'plan'): {}, ('Anaadi · Divya Sampada', 'plan'): {}})
+        self.assertEqual(publish.pipelines.OWN, {('Anaadi · Mahagatha', 'plan'): {}, ('Anaadi · Lokas', 'plan'): {}, ('Anaadi · Divya Sampada', 'plan'): {},
+                                                    ('Anaadi · Garuda Purana', 'plan'): {}, ('Anaadi · Pooja Vidhanam', 'plan'): {}})
         self.assertEqual(publish.pipelines.patch_plan(publish.lanes.load()), before)
         self.assertEqual(before, publish.lanes.load())
 

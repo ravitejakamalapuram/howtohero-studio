@@ -1,0 +1,129 @@
+{
+ "_about": "Garuda Purana arc (pilot chosen 30 Nov 2026), group 'garuda'. Told as Vishnu's answers to Garuda's questions, the Purana's own frame. Anaadi is for every age: punishments are shown as consequences (darkness, fire light, a long road, fear on a face), never wounds or gore. Version note on screen: the Preta Khanda as read in the popular Saroddhara; tellings differ.",
+ "group": "garuda",
+ "episodes": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "plan": {
+  "1": {
+   "title": "Garuda's question",
+   "sources": "Garuda Purana, Preta Khanda (Saroddhara 1)",
+   "stakes": "Garuda has seen every world but not what happens after death, and he is afraid of the answer.",
+   "cliffhanger": "Two messengers of Yama arrive at a dying man's door."
+  },
+  "2": {
+   "title": "The thirteen days",
+   "sources": "Garuda Purana, Preta Khanda (Saroddhara 1, 5)",
+   "stakes": "The soul has no body; it waits, hungry, on the offerings of its family.",
+   "cliffhanger": "On the thirteenth day the long road begins."
+  },
+  "3": {
+   "title": "The road to Yamapuri and the Vaitarani",
+   "sources": "Garuda Purana, Preta Khanda (Saroddhara 2)",
+   "stakes": "A river of fire and blood blocks the road; who can cross?",
+   "cliffhanger": "At the gate, Chitragupta opens the ledger."
+  },
+  "4": {
+   "title": "Chitragupta's ledger",
+   "sources": "Garuda Purana, Preta Khanda (Saroddhara 3)",
+   "stakes": "Every deed is written; Yama looks gentle to some and terrible to others.",
+   "cliffhanger": "The verdict: the narakas."
+  },
+  "5": {
+   "title": "The narakas: what each deed brings",
+   "sources": "Garuda Purana, Preta Khanda (Saroddhara 3-4); Bhagavata Purana 5.26 for the names",
+   "stakes": "Each wrong finds a matching consequence.",
+   "cliffhanger": "Is there a way out?"
+  },
+  "6": {
+   "title": "What the Purana says helps",
+   "sources": "Garuda Purana, Preta Khanda (Saroddhara 4, 8)",
+   "stakes": "The soul's next birth depends on what was done, and on what is done now.",
+   "cliffhanger": "Garuda's last question; the full story comes as one long video."
+  }
+ },
+ "characters": {
+  "vishnu": [
+   "characters/vishnu/vishnu-1-turnaround.png",
+   "characters/vishnu/vishnu-2-expressions.png",
+   "characters/vishnu/vishnu-3-poses.png"
+  ],
+  "garuda": [
+   "characters/garuda/garuda-1-turnaround.png",
+   "characters/garuda/garuda-2-expressions.png",
+   "characters/garuda/garuda-3-poses.png"
+  ],
+  "yama": [
+   "characters/yama/yama-1-turnaround.png",
+   "characters/yama/yama-2-expressions.png",
+   "characters/yama/yama-3-poses.png"
+  ],
+  "chitragupta": [
+   "characters/chitragupta/chitragupta-1-turnaround.png",
+   "characters/chitragupta/chitragupta-2-expressions.png"
+  ],
+  "yamadutas": [
+   "characters/yamadutas/yamadutas-1-turnaround.png",
+   "characters/yamadutas/yamadutas-2-poses.png"
+  ],
+  "the-soul": [
+   "characters/the-soul/the-soul-1-turnaround.png",
+   "characters/the-soul/the-soul-2-expressions.png",
+   "characters/the-soul/the-soul-3-poses.png"
+  ]
+ },
+ "scenery": {
+  "vaikuntha": "scenery/11-vaikuntha.png",
+  "village-home": "scenery/12-village-home.png",
+  "road-to-yamapuri": "scenery/13-road-to-yamapuri.png",
+  "vaitarani": "scenery/14-vaitarani.png",
+  "yama-court": "scenery/15-yama-court.png",
+  "naraka-gate": "scenery/16-naraka-gate.png"
+ },
+ "props": {
+  "ledger": "props/chitragupta-ledger-sheet.png"
+ },
+ "usedBy": {
+  "1": [
+   "vishnu",
+   "garuda",
+   "vaikuntha",
+   "yamadutas",
+   "village-home"
+  ],
+  "2": [
+   "the-soul",
+   "yamadutas",
+   "village-home"
+  ],
+  "3": [
+   "the-soul",
+   "yamadutas",
+   "road-to-yamapuri",
+   "vaitarani"
+  ],
+  "4": [
+   "the-soul",
+   "yama",
+   "chitragupta",
+   "yama-court",
+   "ledger"
+  ],
+  "5": [
+   "the-soul",
+   "yama",
+   "naraka-gate"
+  ],
+  "6": [
+   "vishnu",
+   "garuda",
+   "the-soul",
+   "vaikuntha"
+  ]
+ }
+}

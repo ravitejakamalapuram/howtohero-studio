@@ -44,6 +44,20 @@
           "after": {"episode": 0, "publishAt": "2026-11-22T12:30:00+05:30"},
           "playlist": "లోకాలు · Lokas: Worlds of the Puranas"
         },
+        "garuda": {
+          "_about": "Garuda Purana (pilot from 30 Nov 2026): the soul's journey after death, Yamaloka, Vaitarani, Chitragupta, the punishments shown as consequences (never gore, Anaadi is for every age) and what the Purana says helps. Takes the Lokas slot while Lokas has no episodes.",
+          "timeIST": "12:30",
+          "everyDays": 3,
+          "after": {"episode": 0, "publishAt": "2026-11-30T12:30:00+05:30"},
+          "playlist": "గరుడ పురాణం · Garuda Purana"
+        },
+        "vidhi": {
+          "_about": "Pooja Vidhanam (pilot from 30 Nov 2026): one 25-40 s tip a week on daily pooja and rituals (\"kind\": \"numbers\" reels), each with its source on screen; says when practice differs by family or region.",
+          "timeIST": "08:00",
+          "everyDays": 7,
+          "after": {"episode": 0, "publishAt": "2026-11-30T08:00:00+05:30"},
+          "playlist": "పూజా విధానం · Pooja Vidhanam"
+        },
         "divya": {
           "_about": "Divya Sampada: divine weapons, vahanas and treasures (Sudarshana, Vajra, Garuda, Airavata, Kamadhenu, Kaustubha...).",
           "timeIST": "16:30",

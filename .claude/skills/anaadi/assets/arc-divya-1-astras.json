@@ -1,0 +1,148 @@
+{
+ "_about": "Divya Sampada arc 1, Astras (pilot chosen 30 Nov 2026). Group 'divya' numbers its own episodes from 1. Same rules as every arc: a build may start only when tools/check_assets.py finds every file its episode uses, each was looked at, and each new character is approved in the Inbox. Vishnu, Rudra (Shiva) and the Saptarishi (Vasishtha) are reused. Mahabharata astras (Brahmastra of Ashwatthama, Narayanastra, Pashupatastra to Arjuna) wait for a later arc because they need the whole Kurukshetra cast.",
+ "group": "divya",
+ "episodes": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "plan": {
+  "1": {
+   "title": "Sudarshana: the eye Vishnu offered",
+   "sources": "Shiva Purana, Kotirudra Samhita 34",
+   "version": "Vishnu Purana 3.2 tells another origin: Vishwakarma shaped it from the Sun's trimmed brilliance.",
+   "stakes": "Vishnu needs a weapon to defeat the asuras and must finish a thousand-lotus worship; one lotus is missing.",
+   "cliffhanger": "Shiva gives the Sudarshana. Its first enemy? Next Part."
+  },
+  "2": {
+   "title": "Vritra: the asura who swallowed the sky",
+   "sources": "Bhagavata Purana 6.9",
+   "version": "Rigveda 1.32 tells Vritra as the serpent who held back the waters.",
+   "stakes": "Vritra grows to swallow the three worlds; every weapon of the devas breaks on him.",
+   "cliffhanger": "Vishnu says only one thing can kill him: the bones of a sage who is still alive."
+  },
+  "3": {
+   "title": "Dadhichi: the sage who gave his bones",
+   "sources": "Bhagavata Purana 6.10",
+   "version": "Shown without gore: Dadhichi leaves his body in yoga; the bones appear as light.",
+   "stakes": "Indra must ask a living sage for his body.",
+   "cliffhanger": "Vishwakarma forges the Vajra. Will it be enough against Vritra?"
+  },
+  "4": {
+   "title": "Vajra vs Vritra",
+   "sources": "Bhagavata Purana 6.11-12",
+   "version": "",
+   "stakes": "Vritra swallows Indra and his elephant whole.",
+   "cliffhanger": "Indra wins, but the Vajra is not the strongest weapon. What could stop a Brahmastra?"
+  },
+  "5": {
+   "title": "Vishwamitra's astras",
+   "sources": "Valmiki Ramayana, Bala Kanda 55-56",
+   "version": "",
+   "stakes": "King Vishwamitra returns with every divine weapon to destroy Vasishtha's ashram.",
+   "cliffhanger": "Every astra is swallowed by a sage's staff. Then Vishwamitra raises the Brahmastra."
+  },
+  "6": {
+   "title": "Brahmastra vs Brahmadanda",
+   "sources": "Valmiki Ramayana, Bala Kanda 56",
+   "version": "",
+   "stakes": "The Brahmastra could burn the three worlds.",
+   "cliffhanger": "Defeated, Vishwamitra chooses a harder war: tapas. (Later arc: the Mahabharata astras.)"
+  }
+ },
+ "characters": {
+  "vishnu": [
+   "characters/vishnu/vishnu-1-turnaround.png",
+   "characters/vishnu/vishnu-2-expressions.png",
+   "characters/vishnu/vishnu-3-poses.png"
+  ],
+  "rudra": [
+   "characters/rudra/rudra-1-turnaround.png",
+   "characters/rudra/rudra-2-expressions.png",
+   "characters/rudra/rudra-3-poses.png"
+  ],
+  "saptarishi": [
+   "characters/saptarishi/saptarishi-1-lineup.png",
+   "characters/saptarishi/saptarishi-2-poses.png"
+  ],
+  "indra": [
+   "characters/indra/indra-1-turnaround.png",
+   "characters/indra/indra-2-expressions.png",
+   "characters/indra/indra-3-poses.png"
+  ],
+  "vritra": [
+   "characters/vritra/vritra-1-turnaround.png",
+   "characters/vritra/vritra-2-expressions.png",
+   "characters/vritra/vritra-3-poses.png"
+  ],
+  "dadhichi": [
+   "characters/dadhichi/dadhichi-1-turnaround.png",
+   "characters/dadhichi/dadhichi-2-expressions.png",
+   "characters/dadhichi/dadhichi-3-poses.png"
+  ],
+  "vishwakarma": [
+   "characters/vishwakarma/vishwakarma-1-turnaround.png",
+   "characters/vishwakarma/vishwakarma-2-expressions.png"
+  ],
+  "vishwamitra": [
+   "characters/vishwamitra/vishwamitra-1-turnaround.png",
+   "characters/vishwamitra/vishwamitra-2-expressions.png",
+   "characters/vishwamitra/vishwamitra-3-poses.png"
+  ]
+ },
+ "scenery": {
+  "kailasa": "scenery/07-kailasa.png",
+  "amaravati": "scenery/08-amaravati.png",
+  "dadhichi-ashram": "scenery/09-dadhichi-ashram.png",
+  "vasishtha-ashram": "scenery/10-vasishtha-ashram.png"
+ },
+ "props": {
+  "lotus": "props/lotus-sheet.png",
+  "sudarshana": "props/sudarshana-sheet.png",
+  "vajra": "props/vajra-sheet.png",
+  "brahmadanda": "props/brahmadanda-sheet.png"
+ },
+ "usedBy": {
+  "1": [
+   "vishnu",
+   "rudra",
+   "kailasa",
+   "lotus",
+   "sudarshana"
+  ],
+  "2": [
+   "vritra",
+   "indra",
+   "vishnu",
+   "amaravati"
+  ],
+  "3": [
+   "indra",
+   "dadhichi",
+   "vishwakarma",
+   "dadhichi-ashram",
+   "vajra"
+  ],
+  "4": [
+   "indra",
+   "vritra",
+   "vajra",
+   "amaravati"
+  ],
+  "5": [
+   "vishwamitra",
+   "saptarishi",
+   "vasishtha-ashram",
+   "brahmadanda"
+  ],
+  "6": [
+   "vishwamitra",
+   "saptarishi",
+   "vasishtha-ashram",
+   "brahmadanda"
+  ]
+ }
+}

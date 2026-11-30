@@ -18,7 +18,9 @@ OWN = {}  # {(pipeline, key): the owner's value}, filled by apply(); publish.py 
 
 # Anaadi series: Inbox app name, series key in series.json, group key in youtube.json
 ANAADI = [('Anaadi · Mahagatha', 'Anaadi: Mahagatha', ''), ('Anaadi · Lokas', 'Anaadi: Lokas', 'lokas'),
-          ('Anaadi · Divya Sampada', 'Anaadi: Divya Sampada', 'divya')]
+          ('Anaadi · Divya Sampada', 'Anaadi: Divya Sampada', 'divya'),
+          ('Anaadi · Garuda Purana', 'Anaadi: Garuda Purana', 'garuda'),
+          ('Anaadi · Pooja Vidhanam', 'Anaadi: Pooja Vidhanam', 'vidhi')]
 ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itself
 
 
