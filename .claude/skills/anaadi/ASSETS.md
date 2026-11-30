@@ -49,7 +49,16 @@ Under `art.assetRoot` in `flow.json`: `characters/<name>/<name>-<n>-<kind>.png`,
 
 ## Video prompt
 
-Attach the start frame and write: use this exact image as the first frame; keep the same flat vector style, colours and character design for the whole clip (style lock); no new characters, no text; then the beats with times ("0-3 s: ...", "3-7 s: ...", "7-10 s: ...") and one slow camera move.
+Clips are made one at a time, but they must play as one film, not a row of stitched pieces (owner's ask, 30 Nov 2026). Every frame and clip prompt therefore carries the same scene brief, written once per episode in `story.md` under "Scene brief" and pasted in unchanged:
+
+1. **The whole story in five lines or fewer**: the series, this Part's beats in order, and how it ends. Say "you are animating shot N of M; animate only this shot".
+2. **Cast**: each character on screen, named, with its approved sheet attached (turnaround first) and the fixed details that drift: colours, ornaments, weapon, number of faces and arms.
+3. **Place**: the location's scenery sheet attached, plus time of day, light direction, weather and the colour palette. These stay the same for every shot in the same place.
+4. **Continuity**: what the shot before ended on (who stood where, facing which way, what was in their hands) and what the next shot opens on, so motion, eyelines and screen direction carry across the cut.
+
+Then attach the start frame and write: use this exact image as the first frame; keep the same flat vector style, colours and character design for the whole clip (style lock); no new characters, no text; then the beats with times ("0-3 s: ...", "3-7 s: ...", "7-10 s: ...") and one slow camera move that matches the move into the next shot.
+
+Two rules do more for a seamless film than any prompt. When two shots run on in the same place, make the next start frame from the last frame of the previous clip (`ffmpeg -sseof -0.1`), edited for the new pose, not drawn fresh. And keep one light and palette per place: a frame whose light or colours differ from the brief is redone before it becomes a clip.
 
 ## Location maps
 
