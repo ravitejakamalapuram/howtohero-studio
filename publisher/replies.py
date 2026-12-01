@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Comment replies for every channel, approved one by one in the Inbox.
 
-Runs at the start of every publish run (see .github/workflows/publish.yml), in two steps:
+Runs at the start of every publish run (see .github/workflows/publish.yml), in two steps. The Inbox also starts
+.github/workflows/replies.yml (step 1 only, --post-only) the moment a reply is approved.
 
 1. Posts approved replies. Each Inbox item of type "reply" that is approved goes out through Social Media Publisher,
    then is marked "posted". If the user wrote a note when approving, the note is posted instead of the draft,
@@ -121,5 +122,6 @@ def pull_new():
 
 if __name__ == '__main__':
     bad = post_approved()
-    pull_new()
+    if '--post-only' not in sys.argv:  # replies.yml, started by the Inbox on approval, only posts
+        pull_new()
     sys.exit(1 if bad else 0)
