@@ -20,7 +20,8 @@ OWN = {}  # {(pipeline, key): the owner's value}, filled by apply(); publish.py 
 ANAADI = [('Anaadi · Mahagatha', 'Anaadi: Mahagatha', ''), ('Anaadi · Lokas', 'Anaadi: Lokas', 'lokas'),
           ('Anaadi · Divya Sampada', 'Anaadi: Divya Sampada', 'divya'),
           ('Anaadi · Garuda Purana', 'Anaadi: Garuda Purana', 'garuda'),
-          ('Anaadi · Pooja Vidhanam', 'Anaadi: Pooja Vidhanam', 'vidhi')]
+          ('Anaadi · Pooja Vidhanam', 'Anaadi: Pooja Vidhanam', 'vidhi'),
+          ('Anaadi · Bhakti', 'Anaadi: Bhakti', 'bhakti')]
 ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itself
 ROLES = ['main', 'proven', 'pilot', 'paused']
 PRIORITY = 'Anaadi · Build priority'

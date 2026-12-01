@@ -54,6 +54,15 @@
         "facebook": {"account": "anaadi", "slots": ["early"]}
       }
     },
+    "Anaadi: Bhakti": {
+      "channel": "anaadi", "role": "pilot", "group": "bhakti", "order": "strict", "lead": "youtube",
+      "platforms": {
+        "youtube": {"account": "anaadi"},
+        "instagram": {"account": "anaadi"},
+        "threads": {"account": "anaadi", "slots": ["early"]},
+        "facebook": {"account": "anaadi", "slots": ["early"]}
+      }
+    },
     "Anaadi: Divya Sampada": {
       "channel": "anaadi", "role": "pilot", "group": "divya", "order": "strict", "lead": "youtube",
       "platforms": {

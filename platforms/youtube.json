@@ -51,6 +51,16 @@
           "after": {"episode": 0, "publishAt": "2026-11-30T12:30:00+05:30"},
           "playlist": "గరుడ పురాణం · Garuda Purana"
         },
+        "bhakti": {
+          "_about": "Bhakti (pilot from 1 Dec 2026): long-form 16:9 chants and namavali in the Anaadi art (Sita Ram 108 first, about 12 min, for watch hours) and the Shorts cut from them. A chant's Short is the episode after its long video, so it posts a day later and its related video (set in YouTube Studio; there is no API) can point at the live long one. Long-form titles carry no #shorts.",
+          "timeIST": "06:00",
+          "everyDays": 1,
+          "after": {
+            "episode": 0,
+            "publishAt": "2026-12-01T06:00:00+05:30"
+          },
+          "playlist": "\u0c2d\u0c15\u0c4d\u0c24\u0c3f \u00b7 Bhakti: Chants & Namavali"
+        },
         "vidhi": {
           "_about": "Pooja Vidhanam (pilot from 30 Nov 2026): one 25-40 s tip a week on daily pooja and rituals (\"kind\": \"numbers\" reels), each with its source on screen; says when practice differs by family or region. Cards still carry data.episode (1, 2, 3 within vidhi) and their own follow line in the Instagram caption.",
           "timeIST": "08:00",
