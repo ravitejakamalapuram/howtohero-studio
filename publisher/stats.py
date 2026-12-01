@@ -13,11 +13,13 @@ Needs INBOX_URL, INBOX_TOKEN, SOCIAL_URL and SOCIAL_TOKEN.
 import datetime as dt
 import json
 import os
+import re
+import statistics
 import sys
 
 import lanes
 import pipelines
-from publish import CHANNELS, SERIES, apply_settings, inbox, pipeline_ctx, social
+from publish import CHANNELS, SERIES, apply_settings, inbox, item_app, pipeline_ctx, social
 
 APP = 'How To Hero'  # the channel name on the Inbox Channels page
 # The Inbox tokens that add How To Hero items. Those items carry no data.app, so the channel claims them by source.
@@ -77,7 +79,8 @@ def snapshot(posts):
     """Stores each posted video's numbers at day 2 and day 7 in data.metrics.<platform> (see aged), so the weekly
     learn.py compares every video at the same age. posts: {post url: that post from Social Media Publisher's stats}."""
     now = dt.datetime.now(dt.timezone.utc)
-    for item in inbox({'action': 'list', 'type': 'video', 'status': 'posted', 'limit': 1000})['items']:
+    items = inbox({'action': 'list', 'type': 'video', 'status': 'posted', 'limit': 1000})['items']
+    for item in items:
         data = item.get('data') if isinstance(item.get('data'), dict) else {}
         metrics, changed = dict(data.get('metrics') or {}), False
         # A video's Instagram carousel (publish.py run_carousel) is stored as its own "carousel" platform.
@@ -94,6 +97,81 @@ def snapshot(posts):
                 metrics[platform], changed = m, True
         if changed:
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': item['version'], 'set': {'data': dict(data, metrics=metrics)}})
+            item['data'] = dict(data, metrics=metrics)
+    return items
+
+
+# Breakout alert (owner's December roadmap, 2026-12-01): a video far above its channel's usual views in its first days
+# gets a to-do, so the daily manager run (ops/jobs/growth.md) drafts follow-ups while the topic is hot.
+BREAKOUT = {'ratio': 5, 'minViews': 1000, 'days': 3, 'baseDays': 28, 'minSamples': 5}
+
+
+def breakout_cfg(settings):
+    """BREAKOUT with the owner's values from Inbox Settings (Studio publisher: breakoutRatio, breakoutMinViews)."""
+    st = (settings or {}).get('Studio publisher') or {}
+    num = lambda v, d: v if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else d
+    return dict(BREAKOUT, ratio=num(st.get('breakoutRatio'), BREAKOUT['ratio']),
+                minViews=num(st.get('breakoutMinViews'), BREAKOUT['minViews']))
+
+
+def breakouts(items, posts, now, cfg=BREAKOUT):
+    """[(item, platform, views, usual)] for videos posted in the last cfg days whose views are at least ratio times their
+    channel's usual views on that platform and at least minViews. Usual = the median day-2 views (data.metrics.<platform>.d2)
+    of that channel's other videos posted in the last baseDays; a channel with fewer than minSamples of them is skipped,
+    since a median of two videos says nothing."""
+    def at(url):
+        try:
+            return dt.datetime.fromisoformat(str(posts[url].get('at')).replace('Z', '+00:00'))
+        except (KeyError, ValueError):
+            return None
+    base, fresh = {}, []
+    for item in items:
+        data = item.get('data') if isinstance(item.get('data'), dict) else {}
+        for platform, url in (data.get('posted') or {}).items():
+            when = at(url) if isinstance(url, str) else None
+            if not when:
+                continue
+            age = (now - when).total_seconds() / 86400
+            key = (item_app(item), platform)
+            d2 = ((data.get('metrics') or {}).get(platform) or {}).get('d2')
+            if age <= cfg['baseDays'] and isinstance(d2, (int, float)):
+                base.setdefault(key, []).append((item['id'], d2))
+            views = posts[url].get('views')
+            if age <= cfg['days'] and isinstance(views, (int, float)):
+                fresh.append((item, platform, views, key))
+    out = []
+    for item, platform, views, key in fresh:
+        others = [v for i, v in base.get(key, []) if i != item['id']]
+        if len(others) < cfg['minSamples']:
+            continue
+        usual = max(1, statistics.median(others))
+        if views >= cfg['minViews'] and views >= cfg['ratio'] * usual:
+            out.append((item, platform, views, usual))
+    return out
+
+
+def alert_breakouts(items, posts, now, cfg=BREAKOUT):
+    """One to-do per breakout video and platform (fixed id, so it goes out once)."""
+    for item, platform, views, usual in breakouts(items, posts, now, cfg):
+        times = views / usual
+        link = ((item.get('data') or {}).get('posted') or {}).get(platform)
+        title = f"Breakout: {item.get('title') or item['id']} is at {times:.0f}x usual views on {platform}"
+        try:
+            # Inbox ids are ^[a-z0-9][a-z0-9-]{0,99}$: a hand-typed "YouTube" key or a long video id must not break it.
+            slug = re.sub(r'[^a-z0-9-]+', '-', f"{item['id']}-{platform}".lower()).strip('-')
+            inbox({'action': 'add', 'id': f'breakout-{slug}'[:100].rstrip('-'), 'type': 'todo', 'status': 'pending',
+                   'title': title[:120],
+                   'summary': f"{views:,} views in its first days against a usual {usual:,.0f}. The morning manager run drafts "
+                              "3 follow-ups from the same series or topic for approval.",
+                   **({'link': link} if link else {}),
+                   'data': {'app': item_app(item), 'icon': '🚀', 'breakout': {'item': item['id'], 'platform': platform,
+                            'views': views, 'usual': usual, 'times': round(times, 1)}}})
+            print(f'breakout: {title}')
+        except (RuntimeError, OSError) as e:
+            if 'conflict' in str(e):  # the id exists: this breakout was flagged before
+                print(f"breakout {item['id']} {platform} already flagged")
+            else:
+                print(f"breakout {item['id']} {platform} NOT flagged: {e}")
 
 
 def plan():
@@ -121,10 +199,11 @@ def plan():
 def main():
     failed, posts = 0, {}
     try:
-        job_list = jobs(apply_settings())
+        settings = apply_settings()
+        job_list = jobs(settings)
     except Exception as e:  # never stop the stats run over settings
         print(f'settings not applied: {e}')
-        job_list = JOBS
+        settings, job_list = {}, JOBS
     for app, accounts in plan().items():
         for p, account in accounts.items():
             name = f"{app} {p}" + (f':{account}' if account else '')
@@ -148,10 +227,16 @@ def main():
                 failed += 1
                 print(f'{name} FAILED: {e}')
     try:
-        snapshot(posts)
+        items = snapshot(posts)
     except Exception as e:  # the daily numbers above are already sent
         failed += 1
+        items = None
         print(f'day 2 / day 7 snapshot FAILED: {e}')
+    if items is not None:
+        try:
+            alert_breakouts(items, posts, dt.datetime.now(dt.timezone.utc), breakout_cfg(settings))
+        except Exception as e:  # an alert must never fail the stats run
+            print(f'breakout check skipped: {e}')
     return 1 if failed else 0
 
 
