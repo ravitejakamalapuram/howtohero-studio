@@ -169,7 +169,11 @@ class Connections(unittest.TestCase):
 
     def test_an_open_todo_is_left_alone_and_a_closed_one_comes_back(self):
         row = {'platform': 'instagram', 'account': 'chitti', 'status': 'expiring', 'expiresAt': '2026-12-10T00:00:00Z', 'reconnectUrl': 'u'}
-        self.assertEqual(self.run_check([row], {'reconnect-instagram-chitti': {'status': 'pending', 'version': 2}})[1], [])
+        far = f"u?until={int((stats.dt.datetime.now().timestamp() + 20 * 86400) * 1000)}"
+        open_item = {'status': 'pending', 'version': 2, 'title': stats.connection_todo(row, {('instagram', 'chitti'): 'Chinni Slokalu'})['title'], 'link': far}
+        self.assertEqual(self.run_check([row], {'reconnect-instagram-chitti': open_item})[1], [])
+        stale = self.run_check([row], {'reconnect-instagram-chitti': dict(open_item, link='u?until=1')})[1]
+        self.assertEqual(stale[0]['set']['link'], 'u')  # a link about to run out is replaced
         calls = self.run_check([row], {'reconnect-instagram-chitti': {'status': 'done', 'version': 3}})[1]
         self.assertEqual(calls[0]['set']['status'], 'pending')
         self.assertIn('2026-12-10', calls[0]['set']['title'])

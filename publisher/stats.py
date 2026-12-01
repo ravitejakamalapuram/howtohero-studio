@@ -204,6 +204,43 @@ def connection_todo(row, names):
                   'data': {'app': channel, 'icon': '🔌', 'connection': {k: row.get(k) for k in ('platform', 'account', 'status', 'expiresAt')}}}
 
 
+def link_until(link):
+    """The expiry (ms) a reconnect link carries, or 0 when it has none."""
+    m = re.search(r'[?&]until=(\d+)', link or '')
+    return int(m.group(1)) if m else 0
+
+
+def sync_connection(row, names):
+    """Adds, refreshes, reopens or closes one account's reconnect to-do. Returns 1 when the account needs a reconnect."""
+    if row.get('status') == 'unknown':
+        print(f"connection {row['platform']}:{row.get('account') or 'main'} not checked: {row.get('error')}")
+        return 0
+    todo = connection_todo(row, names)
+    slug = connection_id(row)
+    try:
+        item = inbox({'action': 'get', 'id': slug})['item']
+    except RuntimeError as e:
+        if 'not_found' not in str(e):
+            raise
+        item = None
+    open_ = item and item.get('status') == 'pending'
+    if not todo:
+        if open_:
+            inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': {'status': 'done', 'note': 'Reconnected: the daily check passed.'}})
+            print(f"connection {row['platform']}:{row.get('account') or 'main'} ok again, to-do closed")
+        return 0
+    print(f"connection {row['platform']}:{row.get('account') or 'main'} {row['status']}: {todo['title']}")
+    fields = {k: v for k, v in todo.items() if k != 'type'}
+    if not item:
+        inbox(dict(todo, action='add', id=slug))
+    elif not open_:  # done or rejected earlier, broken again: bring it back with a fresh link
+        inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': fields})
+    elif item.get('title') != todo['title'] or link_until(item.get('link')) < (dt.datetime.now().timestamp() + 7 * 86400) * 1000:
+        # still open: refresh it when the problem changed or its link runs out within a week
+        inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': fields})
+    return 1
+
+
 def check_connections(plan_map):
     """Files an Inbox to-do for each broken or expiring account (with its one-click reconnect link) and closes it once
     the account passes again. A check the publisher could not finish ("unknown") changes nothing. Returns the number of
@@ -212,28 +249,10 @@ def check_connections(plan_map):
     rows = social({'action': 'connections'}).get('connections', [])
     bad = 0
     for row in rows:
-        if row.get('status') == 'unknown':
-            print(f"connection {row['platform']}:{row.get('account') or 'main'} not checked: {row.get('error')}")
-            continue
-        todo = connection_todo(row, names)
-        slug = connection_id(row)
         try:
-            item = inbox({'action': 'get', 'id': slug})['item']
-        except RuntimeError as e:
-            if 'not_found' not in str(e):
-                raise
-            item = None
-        open_ = item and item.get('status') == 'pending'
-        if todo:
-            bad += 1
-            print(f"connection {row['platform']}:{row.get('account') or 'main'} {row['status']}: {todo['title']}")
-            if not item:
-                inbox(dict(todo, action='add', id=slug))
-            elif not open_:  # done or rejected earlier, broken again: bring it back with a fresh link
-                inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': {k: v for k, v in todo.items() if k != 'type'}})
-        elif open_:
-            inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': {'status': 'done', 'note': 'Reconnected: the daily check passed.'}})
-            print(f"connection {row['platform']}:{row.get('account') or 'main'} ok again, to-do closed")
+            bad += sync_connection(row, names)
+        except Exception as e:  # one Inbox hiccup must not skip the other accounts
+            print(f"connection {row.get('platform')}:{row.get('account') or 'main'} to-do NOT updated: {e}")
     return bad
 
 
