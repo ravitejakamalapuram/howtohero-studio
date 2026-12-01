@@ -193,3 +193,35 @@ class Connections(unittest.TestCase):
         sent = self.sent[0]['accounts']
         self.assertEqual([(a['app'], a['platform'], a['status']) for a in sent],
                          [(stats.APP, 'youtube', 'ok'), ('Chinni Slokalu', 'instagram', 'broken')])
+
+
+class BreakoutIdsKeepPlatform(unittest.TestCase):
+    def test_a_long_video_id_keeps_the_platform_and_a_conflict_is_not_an_error(self):
+        import datetime as dt
+        now = dt.datetime(2026, 11, 30, tzinfo=dt.timezone.utc)
+        items, posts = [], {}
+        for n in range(6):
+            items.append({'id': f'b-{n}', 'data': {'app': 'X', 'posted': {'youtube': f'u{n}', 'instagram': f'i{n}'},
+                          'metrics': {'youtube': {'d2': 10}, 'instagram': {'d2': 10}}}})
+            posts[f'u{n}'] = posts[f'i{n}'] = {'at': '2026-11-20T00:00:00Z', 'views': 10}
+        items.append({'id': 'v-' + 'a' * 120, 'data': {'app': 'X', 'posted': {'youtube': 'w', 'instagram': 'x'}}})
+        posts['w'] = posts['x'] = {'at': '2026-11-29T00:00:00Z', 'views': 5000.0}
+        sent = []
+
+        def fake(body):
+            if any(b['id'] == body['id'] for b in sent):
+                raise RuntimeError({'code': 'conflict'})
+            sent.append(body)
+            return {}
+        orig = stats.inbox
+        stats.inbox = fake
+        try:
+            stats.alert_breakouts(items, posts, now)
+            stats.alert_breakouts(items, posts, now)  # the next day's run: both conflict, nothing new
+        finally:
+            stats.inbox = orig
+        ids = sorted(b['id'] for b in sent)
+        self.assertEqual(len(ids), 2)
+        self.assertTrue(ids[0].endswith('-instagram') and ids[1].endswith('-youtube'))
+        self.assertTrue(all(len(i) <= 100 for i in ids))
+        self.assertIn('5,000 views', sent[0]['summary'])
