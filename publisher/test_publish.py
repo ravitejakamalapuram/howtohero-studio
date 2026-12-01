@@ -105,6 +105,24 @@ class PostFor(unittest.TestCase):
             self.assertNotIn('thumbnail', post)
 
 
+class ReplyPosted(unittest.TestCase):
+    def test_posted_is_the_platform_link_so_the_inbox_live_card_has_a_button(self):
+        item = {'id': 'reply-ig-1', 'note': '', 'data': {'platform': 'instagram', 'commentId': '1', 'reply': 'Thank you',
+                                                      'url': 'https://www.instagram.com/reel/x/'}}
+        sent = []
+        old = (replies.inbox, replies.social, replies.DRY)
+        replies.inbox = lambda req: {'items': [item]} if req['action'] == 'list' else sent.append(req) or {}
+        replies.social = lambda req: {'reply': {'id': 'r9'}}
+        replies.DRY = False
+        try:
+            self.assertEqual(replies.post_approved(), 0)
+        finally:
+            replies.inbox, replies.social, replies.DRY = old
+        data = sent[0]['set']['data']
+        self.assertEqual(data['posted'], {'instagram': 'https://www.instagram.com/reel/x/'})
+        self.assertEqual((data['replied']['text'], data['replied']['replyId']), ('Thank you', 'r9'))
+
+
 class ReplyAccounts(unittest.TestCase):
     def test_every_channel_with_its_own_account_and_main_accounts_only_for_the_default(self):
         got = replies.accounts({

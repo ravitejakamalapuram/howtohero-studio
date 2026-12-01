@@ -58,7 +58,9 @@ def post_approved():
             inbox({'action': 'update', 'id': it['id'], 'set': {'data': dict(d, error=str(e)[:500])}})
             continue
         inbox({'action': 'update', 'id': it['id'], 'set': {
-            'status': 'posted', 'data': dict(d, posted={'text': text, 'replyId': r['id'], 'at': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}, error=None)}})
+            # posted is {platform: link} (Inbox FAQ): the Inbox's LIVE card shows a button per link. The reply itself goes in replied.
+            'status': 'posted', 'data': dict(d, **({'posted': {d.get('platform', 'youtube'): d['url']}} if str(d.get('url', '')).startswith('http') else {}),
+                                             replied={'text': text, 'replyId': r['id'], 'at': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}, error=None)}})
     return failed
 
 
