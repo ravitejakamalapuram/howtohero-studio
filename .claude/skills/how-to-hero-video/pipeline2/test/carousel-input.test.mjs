@@ -45,6 +45,19 @@ test('v1 recipe: refuses a video too short or a doc, and junk', () => {
   assert.throws(() => carouselInput(recipe), /video length/);
   assert.throws(() => carouselInput({ ...recipe, format: 'doc' }, 20), /Shorts only/);
   assert.throws(() => carouselInput({ foo: 1 }, 20), /not a page.json/);
+  assert.throws(() => carouselInput({ ...recipe, style: { primary: 'x' } }, 20), /pipeline2 recipe/);
+  assert.throws(() => carouselInput({ ...recipe, target: 55 }, 55), /padded/);
+});
+
+test('v1: a spoken last line is the end card, not the payoff', () => {
+  const legacy = { ...recipe, beats: [{ say: 'aaaa' }, { say: 'aaaa' }, { say: 'aaaa' }, { say: 'Follow for how things work, in a minute.' }] };
+  const r = carouselInput(legacy, 30);
+  assert.equal(r.beats.length, 3); assert.ok(!r.beats.some((b) => b.say.startsWith('Follow')));
+  assert.ok(Math.abs(r.beats[2].b - r.endAt) < 1e-3);
+  const timing = { fmt: { doc: false }, lines: [{ start: 0.35, cap: 'one' }, { start: 3, cap: 'two' }, { start: 6, cap: 'Follow' }],
+    beats: [{ a: 0, b: 2.85 }, { a: 2.85, b: 5.85 }, { a: 5.85, b: 9 }] };
+  const t = carouselInput(timing, 9);
+  assert.deepEqual(t.beats.map((b) => b.say), ['one', 'two']); assert.equal(t.endAt, 5.85);
 });
 
 test('every layout keeps captions off the slide and fills it edge to edge', () => {

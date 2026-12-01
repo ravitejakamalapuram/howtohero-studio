@@ -16,12 +16,15 @@ export function carouselInput(json, duration) {
   }
   if (Array.isArray(json.lines) && json.fmt) { // v1 timing.json
     if (json.fmt.doc) throw new Error('carousels are made from Shorts only');
+    // v1 always draws the end card on the last beat, even when it is spoken (the old "Follow for ..." line)
     const n = json.lines.length;
-    const beats = json.lines.map((l, i) => ({ say: l.cap, start: l.start, b: json.beats[i].b })).filter((x) => x.say);
+    const beats = json.lines.slice(0, n - 1).map((l, i) => ({ say: l.cap, start: l.start, b: json.beats[i].b })).filter((x) => x.say);
     return { pipeline: 'v1', beats, endAt: json.beats[n - 1].a };
   }
   if (Array.isArray(json.beats) && json.hook && json.beats.some((x) => x.say)) { // v1 recipe
     if (json.format === 'doc') throw new Error('carousels are made from Shorts only');
+    if ('style' in json || 'audio' in json || json.format === 'short')
+      throw new Error('this is a pipeline2 recipe: rebuild it with build.mjs and pass work/<id>/page.json');
     if (!(duration > 0)) throw new Error('a v1 recipe needs the video length');
     return estimateV1(json, duration);
   }
@@ -36,12 +39,14 @@ export function estimateV1(v, duration) {
   const spoken = duration - LEAD - TAIL - GAP * (n - 1) - hold;
   const said = v.beats.filter((x) => x.say), chars = said.reduce((s, x) => s + x.say.length, 0);
   if (spoken <= said.length) throw new Error(`video is too short (${duration} s) for ${said.length} lines`);
+  // with a target, build.mjs pads a short story to 55 s and gives the pad to the last beat: the real line lengths are lost
+  if (v.target && Math.abs(duration - 55) < 0.1) throw new Error('padded to 55 s, so the timings cannot be estimated; use timing.json');
   let t = LEAD; const starts = [];
   for (const x of v.beats) { starts.push(t); t += (x.say ? spoken * x.say.length / chars : x.hold || 1.6) + GAP; }
-  const beats = [];
-  v.beats.forEach((x, i) => { if (x.say) beats.push({ say: x.say, start: +starts[i].toFixed(3), b: +((starts[i + 1] ?? duration) - 0.15).toFixed(3) }); });
-  const last = v.beats.length - 1;
-  return { pipeline: 'v1', estimated: true, beats, endAt: +(v.beats[last].say ? duration - TAIL : starts[last] - 0.15).toFixed(3) };
+  // the last beat is always the end card (finish.js), spoken or not
+  const last = n - 1, beats = [];
+  v.beats.slice(0, last).forEach((x, i) => { if (x.say) beats.push({ say: x.say, start: +starts[i].toFixed(3), b: +(starts[i + 1] - 0.15).toFixed(3) }); });
+  return { pipeline: 'v1', estimated: true, beats, endAt: +(starts[last] - 0.15).toFixed(3) };
 }
 
 // Where things sit in a 1080x1920 frame. pipeline2: drawing box y 200-1360, captions at y 1500.
