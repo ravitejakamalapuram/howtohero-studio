@@ -7,7 +7,8 @@ Runs at the start of every publish run (see .github/workflows/publish.yml), in t
 1. Posts approved replies. Each Inbox item of type "reply" that is approved goes out through Social Media Publisher,
    then is marked "posted". If the user wrote a note when approving, the note is posted instead of the draft,
    so a reply can be edited on the way. Social Media Publisher returns the first reply when the same text is sent
-   to the same comment again, so a rerun never posts twice.
+   to the same comment again, so a rerun never posts twice; each
+   item is claimed first, so two runs at once (replies.yml and publish.yml) never post it twice either.
 2. Pulls new comments. Each viewer comment from the last MAX_AGE_DAYS that the channel hasn't answered becomes
    a "reply" item in status "building" (no Telegram message yet). The daily manager run, the scout and the build
    run draft the answer (SKILL.md "Comment replies") and set it "pending", which sends it to Telegram for approval.
@@ -49,6 +50,14 @@ def post_approved():
             continue
         print(f"reply to {it['id']}: {text[:80]}")
         if DRY:
+            continue
+        try:  # replies.yml and publish.yml can run at once: whoever claims the item posts it, the other skips it
+            got = inbox({'action': 'claim', 'id': it['id'], 'by': 'replies', 'ttlMinutes': 10}).get('item') or {}
+        except RuntimeError as e:
+            print(f"  skipped: {e}")
+            continue
+        if got.get('status', 'approved') != 'approved':
+            print(f"  skipped: now {got.get('status')}")
             continue
         try:
             r = social(dict({'action': 'reply', 'platform': d.get('platform', 'youtube'), 'commentId': d['commentId'], 'text': text},

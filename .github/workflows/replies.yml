@@ -1,7 +1,7 @@
 # Posts approved comment replies (publisher/replies.py --post-only). The Inbox starts it the moment a reply is
 # approved, so a viewer gets the answer within minutes instead of at the next publish run. publish.yml still runs
-# replies.py too, which also pulls new comments. Social Media Publisher returns the first reply when the same text
-# goes to the same comment again, so the two never post twice.
+# replies.py too, which also pulls new comments. Each reply is claimed in the Inbox before it is posted, so the two
+# never post the same reply twice.
 name: replies
 on:
   workflow_dispatch:
