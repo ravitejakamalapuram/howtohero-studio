@@ -200,6 +200,10 @@ class InstagramSeries(unittest.TestCase):
 
 class AnaadiBuildSwitches(unittest.TestCase):
     def test_card_defaults_equal_flow_json(self):
+        saved, cache = publish.inbox, dict(publish._INBOX_TIMES)
+        publish.inbox = lambda body: {'channels': {}}  # no network: the Inbox's post_times are not under test
+        publish._INBOX_TIMES.clear()
+        self.addCleanup(lambda: (setattr(publish, 'inbox', saved), publish._INBOX_TIMES.update(cache)))
         flow = publish.pipelines.anaadi_flow()
         card = {x['key']: x['default'] for x in publish.pipelines.declare(publish.pipeline_ctx())[publish.pipelines.PRIORITY]}
         self.assertEqual((card['buildPaused'], card['buildMaxPerRun'], card['buildBudgetMinutes']),
