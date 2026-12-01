@@ -160,10 +160,12 @@ def alert_breakouts(items, posts, now, cfg=BREAKOUT):
         title = f"Breakout: {item.get('title') or item['id']} is at {times:.0f}x usual views on {platform}"
         try:
             # Inbox ids are ^[a-z0-9][a-z0-9-]{0,99}$: a hand-typed "YouTube" key or a long video id must not break it.
-            slug = re.sub(r'[^a-z0-9-]+', '-', f"{item['id']}-{platform}".lower()).strip('-')
-            inbox({'action': 'add', 'id': f'breakout-{slug}'[:100].rstrip('-'), 'type': 'todo', 'status': 'pending',
+            clean = lambda x: re.sub(r'[^a-z0-9-]+', '-', str(x).lower()).strip('-')
+            tail = '-' + clean(platform)  # kept whole, so a long video id can't make two platforms share one id
+            inbox({'action': 'add', 'id': ('breakout-' + clean(item['id']))[:100 - len(tail)].rstrip('-') + tail,
+                   'type': 'todo', 'status': 'pending',
                    'title': title[:120],
-                   'summary': f"{views:,} views in its first days against a usual {usual:,.0f}. The morning manager run drafts "
+                   'summary': f"{views:,.0f} views in its first days against a usual {usual:,.0f}. The morning manager run drafts "
                               "3 follow-ups from the same series or topic for approval.",
                    **({'link': link} if link else {}),
                    'data': {'app': item_app(item), 'icon': '🚀', 'breakout': {'item': item['id'], 'platform': platform,
