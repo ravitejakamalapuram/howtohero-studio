@@ -283,6 +283,25 @@ class Lengths(unittest.TestCase):
         publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
         self.assertTrue(publish.drop_stale_job('k', {}))
 
+    def test_facebook_drops_its_big_job_even_after_instagram_made_a_compact_copy(self):
+        calls, saved = [], {k: getattr(publish, k) for k in ('social', 'platform_file', 'video_seconds', 'too_big', 'facebook_video')}
+        def social(body):
+            calls.append(body['action'])
+            return {'job': {'id': 'j1', 'status': 'failed', 'error': 'upload step: Meta answered 206: Partial request'}}
+        publish.social = social
+        publish.platform_file = lambda p, item, data, cache: item['driveId']
+        publish.video_seconds = lambda item, data, cache: 62
+        publish.too_big = lambda file_id, cache: True
+        publish.facebook_video = lambda item, data, cache, key, file_id: {'driveFileId': 'small'}
+        try:
+            item = {'id': 'e1', 'driveId': 'big', 'title': 'Lokas Ep 1', 'data': {}}
+            post = publish.engine_post('facebook', None, item, {'igCompact': True, 'igDriveId': 'small'}, {})
+        finally:
+            for k, v in saved.items():
+                setattr(publish, k, v)
+        self.assertEqual(calls, ['get', 'retry', 'cancel'])
+        self.assertEqual(post['video'], {'driveFileId': 'small'})
+
     def test_large_files_download_in_parts(self):
         import base64
         import tempfile

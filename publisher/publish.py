@@ -894,7 +894,7 @@ def run_series(name, group=''):
         for i in every:
             if i['status'] == 'approved' and group_of(i, channel) is None and not DRY:
                 alert(f"alert-{i['id']}-group", f"{channel}: unknown group on \"{i.get('title')}\"",
-                      f"data.group is \"{i['data'].get('group')}\"; use one of {', '.join(series_groups(channel))}. It will not post until fixed.")
+                      f"data.group is \"{i['data'].get('group')}\"; use one of {', '.join(series_groups(channel))}. It will not post until fixed.", i)
     items = [i for i in every if group_of(i, channel) == group and episode_of(i)]
     last_ep = cfg['after']['episode']
     last_at = dt.datetime.fromisoformat(cfg['after']['publishAt'])
@@ -949,7 +949,7 @@ def run_series(name, group=''):
         'data': dict(data, publishFails=fails), 'note': f"Publisher: YouTube {job['status']}: {job.get('error') or 'still running'}"}})
     if fails >= MAX_RUNS:
         alert(f"alert-{item['id']}-youtube-{fails}", f"{name}: episode {episode_of(item)} will not upload",
-              f"YouTube failed {fails} runs in a row: {job.get('error')}. Later episodes wait until it goes out.")
+              f"YouTube failed {fails} runs in a row: {job.get('error')}. Later episodes wait until it goes out.", item)
     if job['status'] == 'failed' and job.get('id'):
         social({'action': 'retry', 'id': job['id']})  # the next run picks the same job up again
     return 1 if job['status'] == 'failed' else 0
@@ -1081,7 +1081,7 @@ def run_ig_series(name):
         'data': dict(data, igFails=fails), 'note': f"Publisher: Instagram {job['status']}: {job.get('error') or 'still running'}"}})
     if fails >= MAX_RUNS:
         alert(f"alert-{item['id']}-instagram-{fails}", f"{name}: episode {episode_of(item)} will not post on Instagram",
-              f"Instagram failed {fails} runs in a row: {job.get('error')}. Later episodes wait until it goes out.")
+              f"Instagram failed {fails} runs in a row: {job.get('error')}. Later episodes wait until it goes out.", item)
     if job['status'] == 'failed' and job.get('id'):
         social({'action': 'retry', 'id': job['id']})
     return 1 if job['status'] == 'failed' else 0
@@ -1111,7 +1111,9 @@ def engine_post(platform, account, item, data, cache):
     if platform == 'facebook':
         if video_seconds(item, data, cache) <= RULES['facebook']['reelSeconds'] and \
                 too_big(item['driveId'], cache):
-            drop_stale_job(key, data)  # a Reel too big for one request: its earlier job holds the full file
+            # A Reel too big for one request: its earlier job holds the full file. data.igCompact says only that
+            # Instagram's copy is small, so it must not keep this job (Lokas Ep 1 failed on Facebook 3 runs, 1 Dec).
+            drop_stale_job(key, dict(data, igCompact=False))
         yt = ((data.get('meta') or {}).get('youtube') or {}) if isinstance(data.get('meta'), dict) else {}
         title = re.sub(r'\s*#shorts\b', '', yt.get('title') or item.get('title') or '', flags=re.I).strip()
         post.update(video=facebook_video(item, data, cache, key, item['driveId']), title=fit(title, limit('facebook', 'titleMax'), f"{item['id']} Facebook title"),
@@ -1194,7 +1196,7 @@ def run_engine(now=None):
                 'data': dict(fdata, engineFails=fails), 'note': f"Publisher: {p} failed: {job.get('error')}"}})
             if fails[p] >= MAX_RUNS:
                 alert(f"alert-{item['id']}-{p}-{fails[p]}", f"{row['series']}: {item.get('title')} will not post on {p}",
-                      f"{p} failed {fails[p]} runs in a row: {job.get('error')}. Later episodes wait until it goes out.")
+                      f"{p} failed {fails[p]} runs in a row: {job.get('error')}. Later episodes wait until it goes out.", item)
             if job.get('id'):
                 social({'action': 'retry', 'id': job['id']})  # the next run picks the same job up again
     return failed
@@ -1208,11 +1210,12 @@ SPACE_PER_DAY = 1  # owner-approved 2026-11-28 (Instagram audit): at most one sp
 EXPIRED = 'not posted, the story is older than'  # expired cards also get data.newsExpired, so approving one again posts it
 
 
-def alert(alert_id, title, summary):
-    """A to-do in the Inbox, which Telegram sends as a message. The fixed id makes each alert go out once."""
+def alert(alert_id, title, summary, item=None):
+    """A to-do in the Inbox, which Telegram sends as a message. The fixed id makes each alert go out once. It is filed
+    under the item's own channel: APP is only the channel run_channel posted last (an Anaadi alert showed as Chinni)."""
     try:
         inbox({'action': 'add', 'id': alert_id, 'type': 'todo', 'status': 'pending', 'title': title, 'summary': summary,
-               'data': {'app': APP, 'icon': '🚨'}})
+               'data': {'app': item_app(item) if item else APP, 'icon': '🚨'}})
         print(f'alert sent: {title}')
     except (RuntimeError, OSError) as e:  # an id that exists already means this alert went out before
         print(f'alert not sent ({e})')
