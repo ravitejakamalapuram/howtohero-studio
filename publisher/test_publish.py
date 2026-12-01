@@ -183,9 +183,9 @@ class InstagramSeries(unittest.TestCase):
         self.assertEqual(publish.ig_series_next(items, now, 'anaadi')[0]['id'], 'garuda1')
         self.assertEqual(publish.ig_series_next(items, now, 'anaadi', {'garuda'})[0]['id'], 'saga1')
         plan = publish.pipelines.patch_plan(publish.lanes.load())
-        self.assertEqual(publish.pipelines.pilot_groups(plan), {'divya', 'garuda', 'vidhi'})
+        self.assertEqual(publish.pipelines.pilot_groups(plan), {'bhakti', 'divya', 'garuda', 'vidhi'})
         promoted = publish.pipelines.patch_plan(publish.lanes.load(), {('Anaadi · Garuda Purana', 'plan'): {'role': 'proven'}})
-        self.assertEqual(publish.pipelines.pilot_groups(promoted), {'divya', 'vidhi'})
+        self.assertEqual(publish.pipelines.pilot_groups(promoted), {'bhakti', 'divya', 'vidhi'})
 
     def test_build_priority_card_is_declared(self):
         cards = publish.pipelines.declare(publish.pipeline_ctx())
@@ -497,7 +497,8 @@ class Settings(unittest.TestCase):
         publish.inbox = lambda b: {'values': {}}
         publish.apply_settings()
         self.assertEqual(publish.pipelines.OWN, {('Anaadi · Mahagatha', 'plan'): {}, ('Anaadi · Lokas', 'plan'): {}, ('Anaadi · Divya Sampada', 'plan'): {},
-                                                    ('Anaadi · Garuda Purana', 'plan'): {}, ('Anaadi · Pooja Vidhanam', 'plan'): {}})
+                                                    ('Anaadi · Garuda Purana', 'plan'): {}, ('Anaadi · Pooja Vidhanam', 'plan'): {},
+                                                    ('Anaadi · Bhakti', 'plan'): {}})
         self.assertEqual(publish.pipelines.patch_plan(publish.lanes.load()), before)
         self.assertEqual(before, publish.lanes.load())
 
