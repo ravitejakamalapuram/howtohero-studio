@@ -52,7 +52,7 @@ def post_approved():
         if DRY:
             continue
         try:  # replies.yml and publish.yml can run at once: whoever claims the item posts it, the other skips it
-            got = inbox({'action': 'claim', 'id': it['id'], 'by': 'replies', 'ttlMinutes': 10}).get('item') or {}
+            got = inbox({'action': 'claim', 'id': it['id'], 'by': 'replies-' + os.environ.get('GITHUB_RUN_ID', str(os.getpid())), 'ttlMinutes': 10}).get('item') or {}
         except RuntimeError as e:
             print(f"  skipped: {e}")
             continue
