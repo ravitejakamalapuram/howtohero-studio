@@ -229,6 +229,15 @@ class InstagramSeries(unittest.TestCase):
         role = next(x for x in cards['Anaadi · Mahagatha'] if x['key'] == 'role')
         self.assertEqual((role['default'], role['choices']), ('main', ['main', 'proven', 'pilot', 'paused']))
 
+    def test_lane_help_names_clock_times(self):
+        cards = publish.pipelines.declare(publish.pipeline_ctx())
+        help_ = lambda app, key: next(x for x in cards[app] if x['key'] == key)['help']
+        self.assertIn('Empty: Mon 20:00, Tue 19:00,', help_('Anaadi · Mahagatha', 'facebookTimes'))
+        self.assertIn('Empty: Mon 12:00,', help_('Anaadi · Mahagatha', 'threadsCatchUp'))
+        self.assertIn('Empty: 16:00 every day.', help_('Anaadi · Lokas', 'facebookTimes'))
+        self.assertNotIn('pilot', help_('Anaadi · Lokas', 'facebookTimes'))
+        self.assertIn('YouTube only while this series is a pilot', help_('Anaadi · Bhakti', 'threadsTimes'))
+
     def test_anaadi_is_configured(self):
         self.assertEqual(publish.IG_SERIES['anaadi']['account'], 'anaadi')
         self.assertIn('anaadi', publish.SERIES)

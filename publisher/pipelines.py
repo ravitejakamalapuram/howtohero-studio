@@ -55,9 +55,13 @@ def group_cfg(ctx, channel, group):
 
 
 def lane_default(plan, series, p, field):
-    """The slot names a lane uses, for the help text."""
+    """The clock times (IST) of the slots a lane uses, for the help text: "16:00 every day" or "Mon 20:00, Tue 19:00, …"."""
     lane = plan['series'][series]['platforms'][p]
-    return ', '.join(lane.get(field) or plan['series'][series].get(field) or []) or 'none'
+    out = []
+    for name in lane.get(field) or plan['series'][series].get(field) or []:
+        t = plan.get('slots', {}).get(name, name)
+        out.append(', '.join(f'{d.title()} {t[d]}' for d in DAYS if d in t) if isinstance(t, dict) else f'{t} every day')
+    return '; '.join(out) or 'none'
 
 
 def anaadi_flow():
@@ -81,10 +85,10 @@ def declare(ctx):
           help='When a video goes out; each time takes one video, so this is also how many a day. Also the times the Inbox wakes the publisher.'),
         S('spacePerDay', 'Strategy', 'Space stories: most in a day', 'int', 1, min=0, max=5, unit='posts',
           help='From the Instagram audit (28 Nov): more than one space video a day reads as repetitive. 0 holds them all.'),
-        info('postsTo', 'Platforms', 'Posts to (in this order)', 'Channels tab',
-             'Settings, Channels: the "Posts to" column of How To Hero. The publisher posts in that order.'),
-        info('build', 'Build', 'Build trigger and limits', 'Inbox, Triggers',
-             'Settings, Publishing rules, Inbox: "Build-on-approve: least time between calls". Approving an idea or story starts a build.'),
+        info('postsTo', 'Platforms', 'Posts to (in this order)', 'How To Hero page, Where it posts',
+             'Inbox, the How To Hero channel page: "Where it posts". The publisher posts in that order.'),
+        info('build', 'Build', 'Build trigger and limits', 'System › Automation',
+             'Inbox, System › Automation: "Build-on-approve: least time between calls". Approving an idea or story starts a build.'),
     ]
     out[NEWS] = [
         S('newsTimes', 'Schedule', 'News: post at', 'times', list(ctx.get('news') or []), **WAKES,
@@ -105,7 +109,7 @@ def declare(ctx):
     if CHINNI in ch:
         out[CHINNI] = [
             S('postTimes', 'Schedule', 'Post times (every day)', 'times', times(CHINNI), **WAKES, help='When a video goes out; each time takes one video.'),
-            info('build', 'Build', 'Build trigger and limits', 'Inbox, Triggers', 'Settings, Publishing rules, Inbox: "Build-on-approve: least time between calls".'),
+            info('build', 'Build', 'Build trigger and limits', 'System › Automation', 'Inbox, System › Automation: "Build-on-approve: least time between calls".'),
         ]
     for app, series, group in ANAADI:
         cfg = group_cfg(ctx, 'anaadi', group)
@@ -119,15 +123,16 @@ def declare(ctx):
         order = plan['series'][series]['order']
         card.append(S('order', 'Strategy', 'Order on other platforms', 'choice', order, choices=['strict', 'loose'],
                       help='Strict: Facebook and Threads post only what is already live on YouTube, in episode order. Loose: any order.'))
+        pilot = ' YouTube only while this series is a pilot.' if plan['series'][series].get('role') == 'pilot' else ''
         for p in ENGINE_LANES:
             lane = plan['series'][series]['platforms'][p]
             card.append(S(f'{p}Times', 'Schedule', f'{p.title()}: times', 'times', [], **WAKES,
-                          help=f'{PLAN_NOTE} Today: {lane_default(plan, series, p, "slots")}.'))
+                          help=f'{PLAN_NOTE} Empty: {lane_default(plan, series, p, "slots")}.{pilot}'))
             card.append(S(f'{p}CatchUp', 'Schedule', f'{p.title()}: catch-up times', 'times', [], **WAKES,
-                          help=f'When episodes it missed go out. {PLAN_NOTE} Today: {lane_default(plan, series, p, "catchUpSlots")}.'))
+                          help=f'When episodes it missed go out. {PLAN_NOTE} Empty: {lane_default(plan, series, p, "catchUpSlots")}.{pilot}'))
             card.append(S(f'{p}EveryDays', 'Schedule', f'{p.title()}: at most one post every', 'int', int(lane.get('everyDays') or 1),
                           min=1, max=30, unit='days'))
-        card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.'))
+        card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.' + pilot))
         out[app] = card
     flow = anaadi_flow()
     fb, ff = flow.get('build') or {}, flow.get('fix') or {}
