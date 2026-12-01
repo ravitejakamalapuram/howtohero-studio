@@ -156,7 +156,8 @@ class Connections(unittest.TestCase):
             bad = stats.check_connections({'Chinni Slokalu': {'instagram': 'chitti'}, stats.APP: {'youtube': ''}})
         finally:
             stats.social, stats.inbox = old
-        return bad, [c for c in calls if c['action'] != 'get']
+        self.sent = [c for c in calls if c['action'] == 'setConnections']
+        return bad, [c for c in calls if c['action'] not in ('get', 'setConnections')]
 
     def test_a_broken_account_gets_a_reconnect_todo_named_for_its_channel(self):
         bad, calls = self.run_check([{'platform': 'instagram', 'account': 'chitti', 'status': 'broken', 'error': 'password changed',
@@ -185,3 +186,10 @@ class Connections(unittest.TestCase):
         self.assertEqual(bad, 0)
         self.assertEqual(calls, [{'action': 'update', 'id': 'reconnect-youtube-main', 'ifVersion': 1,
                                   'set': {'status': 'done', 'note': 'Reconnected: the daily check passed.'}}])
+
+    def test_every_account_goes_to_the_accounts_card_with_its_channel(self):
+        self.run_check([{'platform': 'youtube', 'account': None, 'status': 'ok', 'reconnectUrl': 'u'},
+                        {'platform': 'instagram', 'account': 'chitti', 'status': 'broken', 'reconnectUrl': 'v'}], {})
+        sent = self.sent[0]['accounts']
+        self.assertEqual([(a['app'], a['platform'], a['status']) for a in sent],
+                         [(stats.APP, 'youtube', 'ok'), ('Chinni Slokalu', 'instagram', 'broken')])
