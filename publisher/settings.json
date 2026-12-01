@@ -66,6 +66,28 @@
       "help": "A channel with overdue videos that has posted nothing for this long gets a to-do in the Inbox."
     },
     {
+      "key": "breakoutRatio",
+      "section": "Alerts",
+      "label": "Breakout: views above usual by",
+      "type": "int",
+      "default": 5,
+      "min": 2,
+      "max": 50,
+      "unit": "times",
+      "help": "A video posted in the last 3 days with this many times its channel's usual day-2 views (median of the last 28 days) gets a to-do, and the morning manager run drafts 3 follow-ups."
+    },
+    {
+      "key": "breakoutMinViews",
+      "section": "Alerts",
+      "label": "Breakout: at least",
+      "type": "int",
+      "default": 1000,
+      "min": 100,
+      "max": 1000000,
+      "unit": "views",
+      "help": "Below this a video is not a breakout, however small the channel's usual views are."
+    },
+    {
       "key": "statsTime",
       "section": "Jobs",
       "label": "Daily stats run",

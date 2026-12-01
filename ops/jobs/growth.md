@@ -55,7 +55,19 @@ For each open growth to-do (status `pending`):
 - If its `createdAt` is more than 14 days ago, set it `archived` with `note` "stale: not picked up in 14 days".
 - If a newer to-do replaces it (step 4, at most one a run), set it `archived` with `note` "replaced by <new title>".
 
-Use `{"action":"update","id":"<id>","ifVersion":<version>,"set":{...}}`. On `version_conflict`, read the item again and retry once. Never touch to-dos that other jobs added.
+Use `{"action":"update","id":"<id>","ifVersion":<version>,"set":{...}}`. On `version_conflict`, read the item again and retry once. Never touch to-dos that other jobs added, except the breakout to-dos of step 2b.
+
+### 2b. Follow up breakouts
+
+The stats run (06:53 IST) adds a to-do with id `breakout-<video id>-<platform>` and `data.breakout` (`item`, `platform`, `views`, `usual`, `times`) when a video posted in the last 3 days has far more views than its channel usually gets (owner settings `breakoutRatio`, `breakoutMinViews` on the Studio publisher card). Read open ones with `{"action":"list","type":"todo","status":"pending","limit":100}` and keep those whose `id` starts with `breakout-`.
+
+For each, read the video (`{"action":"get","id":"<data.breakout.item>"}`): its title, summary, `data.series`, `data.topic`, hook and the channel's rules. Then draft 3 follow-ups that keep what won (the same subject, series or hook shape) and change one thing each, so they are not repeats:
+
+- How To Hero: 3 `idea` cards exactly as SCOUT.md step 4 writes them, run through `dupcheck.py` and the advisor like any idea, with `data.followUpOf` = the breakout video id and `data.why` starting "Follow-up to a breakout (<times>x usual views)". Approving one starts a build through the existing approve hook.
+- Chinni Slokalu: 3 `idea` cards in the form the Chinni build job reads, with `data.app` "Chinni Slokalu" and the same `data.followUpOf`.
+- Anaadi (and any channel without a build routine): 3 `idea` cards with `data.app` set, the series in `data.series` and `data.followUpOf`; list them in the final reply under "Builds for a thread", because nothing builds them on approval.
+
+Then set the breakout to-do `done` with `note` "follow-ups: <the 3 ids>". These cards do not count toward the caps of step 4. Never draft more than 3 per breakout, and never for a breakout whose to-do is not pending.
 
 ### 3. Check what the platforms reward now
 

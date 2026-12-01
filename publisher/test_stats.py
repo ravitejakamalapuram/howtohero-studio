@@ -49,3 +49,68 @@ class Jobs(unittest.TestCase):
         self.assertEqual(stats.jobs({}), stats.JOBS)
         got = stats.jobs({'Studio publisher': {'statsTime': ['07:10'], 'learnDay': 'tue', 'learnTime': []}})
         self.assertEqual(got, [{'workflow': 'stats.yml', 'time': '07:10'}, {'workflow': 'learn.yml', 'time': '09:11', 'day': 'tue'}])
+
+
+class Breakouts(unittest.TestCase):
+    """Replays the Anaadi Lokas Part 1 case: 1.2 lakh YouTube views two days after posting, against Mahagatha Parts at
+    0.4k to 2.2k (project notes, 1 Dec 2026)."""
+    import datetime as _dt
+    NOW = _dt.datetime(2026, 11, 30, 6, 0, tzinfo=_dt.timezone.utc)
+
+    def video(self, i, app, d2=None, days_ago=10, views=0, platform='youtube'):
+        url = f'https://y/{i}'
+        at = (self.NOW - self._dt.timedelta(days=days_ago)).isoformat()
+        data = {'app': app, 'posted': {platform: url}}
+        if d2 is not None:
+            data['metrics'] = {platform: {'d2': d2}}
+        return {'id': i, 'title': i, 'data': data}, {url: {'at': at, 'views': views}}
+
+    def channel(self, rows):
+        items, posts = [], {}
+        for r in rows:
+            item, post = self.video(*r[:2], **r[2])
+            items.append(item)
+            posts.update(post)
+        return items, posts
+
+    def mahagatha(self):
+        return [(f'maha-{n}', 'Anaadi', {'d2': d2}) for n, d2 in enumerate([400, 650, 900, 1200, 1500, 2200], 1)]
+
+    def test_lokas_part_1_is_flagged_against_its_channel(self):
+        items, posts = self.channel(self.mahagatha() + [('lokas-1', 'Anaadi', {'days_ago': 2, 'views': 120000})])
+        got = stats.breakouts(items, posts, self.NOW)
+        self.assertEqual([(i['id'], p, v, u) for i, p, v, u in got], [('lokas-1', 'youtube', 120000, 1050)])
+
+    def test_a_normal_video_is_not_flagged(self):
+        items, posts = self.channel(self.mahagatha() + [('maha-7', 'Anaadi', {'days_ago': 2, 'views': 3000})])
+        self.assertEqual(stats.breakouts(items, posts, self.NOW), [])
+
+    def test_old_videos_and_other_channels_do_not_count(self):
+        rows = self.mahagatha() + [('lokas-1', 'Anaadi', {'days_ago': 5, 'views': 120000}),  # too old to alert
+                                   ('hth-1', 'How To Hero', {'days_ago': 1, 'views': 50000})]  # no How To Hero base
+        items, posts = self.channel(rows)
+        self.assertEqual(stats.breakouts(items, posts, self.NOW), [])
+
+    def test_min_views_and_the_owner_settings(self):
+        rows = [(f'c-{n}', 'Chinni Slokalu', {'d2': 20}) for n in range(6)] + [('c-new', 'Chinni Slokalu', {'days_ago': 1, 'views': 400})]
+        items, posts = self.channel(rows)
+        self.assertEqual(stats.breakouts(items, posts, self.NOW), [])  # 20x usual, but below 1,000 views
+        cfg = stats.breakout_cfg({'Studio publisher': {'breakoutMinViews': 300, 'breakoutRatio': 10}})
+        self.assertEqual([i['id'] for i, *_ in stats.breakouts(items, posts, self.NOW, cfg)], ['c-new'])
+        self.assertEqual(stats.breakout_cfg({'Studio publisher': {'breakoutRatio': True}})['ratio'], 5)
+
+    def test_the_alert_is_one_todo_per_video_and_platform(self):
+        items, posts = self.channel(self.mahagatha() + [('lokas-1', 'Anaadi', {'days_ago': 2, 'views': 120000})])
+        sent = []
+        orig = stats.inbox
+        stats.inbox = lambda body: sent.append(body) or {}
+        try:
+            stats.alert_breakouts(items, posts, self.NOW)
+        finally:
+            stats.inbox = orig
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]['id'], 'breakout-lokas-1-youtube')
+        self.assertEqual(sent[0]['type'], 'todo')
+        self.assertEqual(sent[0]['link'], 'https://y/lokas-1')
+        self.assertEqual(sent[0]['data']['app'], 'Anaadi')
+        self.assertIn('114x', sent[0]['title'])
