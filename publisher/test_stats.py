@@ -137,3 +137,47 @@ class BreakoutIds(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         self.assertRegex(sent[0]['id'], r'^[a-z0-9][a-z0-9-]{0,99}$')
         self.assertTrue(re.match(r'^breakout-v-a+', sent[0]['id']))
+
+
+class Connections(unittest.TestCase):
+    def run_check(self, rows, existing):
+        calls = []
+
+        def inbox(body):
+            calls.append(body)
+            if body['action'] == 'get':
+                if body['id'] in existing:
+                    return {'item': existing[body['id']]}
+                raise RuntimeError("get: {'code': 'not_found'}")
+            return {}
+        old = stats.social, stats.inbox
+        stats.social, stats.inbox = (lambda body: {'connections': rows}), inbox
+        try:
+            bad = stats.check_connections({'Chinni Slokalu': {'instagram': 'chitti'}, stats.APP: {'youtube': ''}})
+        finally:
+            stats.social, stats.inbox = old
+        return bad, [c for c in calls if c['action'] != 'get']
+
+    def test_a_broken_account_gets_a_reconnect_todo_named_for_its_channel(self):
+        bad, calls = self.run_check([{'platform': 'instagram', 'account': 'chitti', 'status': 'broken', 'error': 'password changed',
+                                      'reconnectUrl': 'https://x/r'}], {})
+        self.assertEqual(bad, 1)
+        self.assertEqual(calls[0]['action'], 'add')
+        self.assertEqual(calls[0]['id'], 'reconnect-instagram-chitti')
+        self.assertEqual(calls[0]['link'], 'https://x/r')
+        self.assertTrue(calls[0]['title'].startswith('Reconnect Chinni Slokalu Instagram'))
+
+    def test_an_open_todo_is_left_alone_and_a_closed_one_comes_back(self):
+        row = {'platform': 'instagram', 'account': 'chitti', 'status': 'expiring', 'expiresAt': '2026-12-10T00:00:00Z', 'reconnectUrl': 'u'}
+        self.assertEqual(self.run_check([row], {'reconnect-instagram-chitti': {'status': 'pending', 'version': 2}})[1], [])
+        calls = self.run_check([row], {'reconnect-instagram-chitti': {'status': 'done', 'version': 3}})[1]
+        self.assertEqual(calls[0]['set']['status'], 'pending')
+        self.assertIn('2026-12-10', calls[0]['set']['title'])
+
+    def test_a_passing_account_closes_its_todo_and_unknown_changes_nothing(self):
+        existing = {'reconnect-youtube-main': {'status': 'pending', 'version': 1}}
+        bad, calls = self.run_check([{'platform': 'youtube', 'account': None, 'status': 'ok', 'reconnectUrl': 'u'},
+                                     {'platform': 'instagram', 'account': 'chitti', 'status': 'unknown', 'error': 'rate limit'}], existing)
+        self.assertEqual(bad, 0)
+        self.assertEqual(calls, [{'action': 'update', 'id': 'reconnect-youtube-main', 'ifVersion': 1,
+                                  'set': {'status': 'done', 'note': 'Reconnected: the daily check passed.'}}])

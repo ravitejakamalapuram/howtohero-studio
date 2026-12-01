@@ -8,6 +8,8 @@ main accounts and each serialized channel in platforms/youtube.json reads its ow
 accounts is skipped, and so is another channel's account the publisher says is not connected yet; any other error,
 or How To Hero's own accounts not connected, fails the run after the other channels are done. Other channels only
 read named accounts (youtube:name): the main accounts are How To Hero's. Running it twice on one day replaces that day's numbers.
+Before the numbers it checks every account's sign-in (check_connections): a broken or expiring one gets an Inbox to-do with a
+one-click reconnect link, closed again once the account passes.
 Needs INBOX_URL, INBOX_TOKEN, SOCIAL_URL and SOCIAL_TOKEN.
 """
 import datetime as dt
@@ -174,6 +176,67 @@ def alert_breakouts(items, posts, now, cfg=BREAKOUT):
                 print(f"breakout {item['id']} {platform} NOT flagged: {e}")
 
 
+PLATFORM_NAMES = {'youtube': 'YouTube', 'instagram': 'Instagram', 'facebook': 'Facebook', 'threads': 'Threads'}
+
+
+def connection_id(row):
+    """The Inbox id of an account's reconnect to-do (Inbox ids are ^[a-z0-9][a-z0-9-]{0,99}$)."""
+    return re.sub(r'[^a-z0-9-]+', '-', f"reconnect-{row['platform']}-{row.get('account') or 'main'}".lower()).strip('-')[:100]
+
+
+def connection_todo(row, names):
+    """The fields of the Inbox to-do for one broken or expiring account, or None when it needs nothing."""
+    platform, account = row['platform'], row.get('account') or ''
+    if row.get('status') not in ('broken', 'expiring'):
+        return None
+    channel = names.get((platform, account)) or (APP if not account else account)
+    where = f"{channel} {PLATFORM_NAMES.get(platform, platform)}"
+    if row['status'] == 'broken':
+        title = f'Reconnect {where}: its sign-in stopped working'
+        why = row.get('error') or 'The platform no longer accepts the sign-in.'
+    else:
+        title = f"Reconnect {where}: its sign-in ends {(row.get('expiresAt') or '')[:10]}"
+        why = 'It still works, but stops on that date unless you sign in again.'
+    summary = (f"{why} Posts and stats for this account fail until it is reconnected. Open the link in a browser signed in "
+               "as the account's owner and press Sign in; it only accepts the same account as before. "
+               "This to-do closes by itself after the next daily check passes.")
+    return {'type': 'todo', 'status': 'pending', 'title': title[:120], 'summary': summary, 'link': row['reconnectUrl'],
+                  'data': {'app': channel, 'icon': '🔌', 'connection': {k: row.get(k) for k in ('platform', 'account', 'status', 'expiresAt')}}}
+
+
+def check_connections(plan_map):
+    """Files an Inbox to-do for each broken or expiring account (with its one-click reconnect link) and closes it once
+    the account passes again. A check the publisher could not finish ("unknown") changes nothing. Returns the number of
+    accounts that need a reconnect."""
+    names = {(p, a): app for app, accounts in plan_map.items() for p, a in accounts.items()}
+    rows = social({'action': 'connections'}).get('connections', [])
+    bad = 0
+    for row in rows:
+        if row.get('status') == 'unknown':
+            print(f"connection {row['platform']}:{row.get('account') or 'main'} not checked: {row.get('error')}")
+            continue
+        todo = connection_todo(row, names)
+        slug = connection_id(row)
+        try:
+            item = inbox({'action': 'get', 'id': slug})['item']
+        except RuntimeError as e:
+            if 'not_found' not in str(e):
+                raise
+            item = None
+        open_ = item and item.get('status') == 'pending'
+        if todo:
+            bad += 1
+            print(f"connection {row['platform']}:{row.get('account') or 'main'} {row['status']}: {todo['title']}")
+            if not item:
+                inbox(dict(todo, action='add', id=slug))
+            elif not open_:  # done or rejected earlier, broken again: bring it back with a fresh link
+                inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': {k: v for k, v in todo.items() if k != 'type'}})
+        elif open_:
+            inbox({'action': 'update', 'id': slug, 'ifVersion': item['version'], 'set': {'status': 'done', 'note': 'Reconnected: the daily check passed.'}})
+            print(f"connection {row['platform']}:{row.get('account') or 'main'} ok again, to-do closed")
+    return bad
+
+
 def plan():
     """{Inbox channel: {platform: Social Media Publisher account}}, '' for a platform's main account."""
     out = {APP: {p.strip(): '' for p in os.environ.get('PLATFORMS', 'instagram,facebook,youtube').split(',') if p.strip()}}
@@ -204,7 +267,12 @@ def main():
     except Exception as e:  # never stop the stats run over settings
         print(f'settings not applied: {e}')
         settings, job_list = {}, JOBS
-    for app, accounts in plan().items():
+    plan_map = plan()
+    try:
+        check_connections(plan_map)
+    except Exception as e:  # the health check must never stop the stats run
+        print(f'connection check skipped: {e}')
+    for app, accounts in plan_map.items():
         for p, account in accounts.items():
             name = f"{app} {p}" + (f':{account}' if account else '')
             try:
