@@ -1,5 +1,5 @@
 {
-  "_about": "Settings only for the Anaadi channel (Indian mythology told in story order as linked Shorts). The steps are in SKILL.md and the art rules in ASSETS.md. Platform limits live in /platforms/<platform>.json.",
+  "_about": "The live build and fix switches are on the Inbox card Anaadi · Build priority; build and fix here are only their defaults. Settings only for the Anaadi channel (Indian mythology told in story order as linked Shorts). The steps are in SKILL.md and the art rules in ASSETS.md. Platform limits live in /platforms/<platform>.json.",
   "channel": "anaadi",
   "platforms": ["youtube"],
   "language": { "first": "te", "second": "en" },

@@ -4,7 +4,7 @@ The Inbox makes the person give a reason for every rejection. The reason is the 
 
 ## Find them
 
-`fixlist.py --max <fix.maxFixes> --limit <fix.maxPerRun> --types <types> [--channel <c> | --not-channel anaadi]` (both numbers are in the channel's `flow.json`; if the channel's `build.paused` is true, fix nothing). The time spent fixing counts against `build.budgetMinutes`. It prints the rejected items that carry a reason and are still under the cap, oldest first. Anything else rejected (the job's own "duplicate of ..." and "build failed" notes, items past the cap, items whose newest rejection was already fixed) is not listed and stays rejected. An item a crashed fix left in `building` with `data.fixing` true is listed again once its claim has expired. Mention the "left for you" count in the final reply.
+`fixlist.py --max <fix.maxFixes> --limit <fix.maxPerRun> --types <types> [--channel <c> | --not-channel anaadi]` (both numbers are in the channel's `flow.json`; if the channel's `build.paused` is true, fix nothing. For Anaadi they come from the Inbox card "Anaadi · Build priority" instead: `maxFixes`, `fixesPerRun`, `buildPaused`, `buildBudgetMinutes`). The time spent fixing counts against `build.budgetMinutes`. It prints the rejected items that carry a reason and are still under the cap, oldest first. Anything else rejected (the job's own "duplicate of ..." and "build failed" notes, items past the cap, items whose newest rejection was already fixed) is not listed and stays rejected. An item a crashed fix left in `building` with `data.fixing` true is listed again once its claim has expired. Mention the "left for you" count in the final reply.
 
 ## Fix one
 
