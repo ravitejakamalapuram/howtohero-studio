@@ -13,6 +13,7 @@ Needs INBOX_URL, INBOX_TOKEN, SOCIAL_URL and SOCIAL_TOKEN.
 import datetime as dt
 import json
 import os
+import re
 import statistics
 import sys
 
@@ -156,7 +157,9 @@ def alert_breakouts(items, posts, now, cfg=BREAKOUT):
         link = ((item.get('data') or {}).get('posted') or {}).get(platform)
         title = f"Breakout: {item.get('title') or item['id']} is at {times:.0f}x usual views on {platform}"
         try:
-            inbox({'action': 'add', 'id': f"breakout-{item['id']}-{platform}", 'type': 'todo', 'status': 'pending',
+            # Inbox ids are ^[a-z0-9][a-z0-9-]{0,99}$: a hand-typed "YouTube" key or a long video id must not break it.
+            slug = re.sub(r'[^a-z0-9-]+', '-', f"{item['id']}-{platform}".lower()).strip('-')
+            inbox({'action': 'add', 'id': f'breakout-{slug}'[:100].rstrip('-'), 'type': 'todo', 'status': 'pending',
                    'title': title[:120],
                    'summary': f"{views:,} views in its first days against a usual {usual:,.0f}. The morning manager run drafts "
                               "3 follow-ups from the same series or topic for approval.",
@@ -164,8 +167,11 @@ def alert_breakouts(items, posts, now, cfg=BREAKOUT):
                    'data': {'app': item_app(item), 'icon': '🚀', 'breakout': {'item': item['id'], 'platform': platform,
                             'views': views, 'usual': usual, 'times': round(times, 1)}}})
             print(f'breakout: {title}')
-        except (RuntimeError, OSError) as e:  # the id exists: this breakout was flagged before
-            print(f"breakout {item['id']} {platform} already flagged ({e})")
+        except (RuntimeError, OSError) as e:
+            if 'conflict' in str(e):  # the id exists: this breakout was flagged before
+                print(f"breakout {item['id']} {platform} already flagged")
+            else:
+                print(f"breakout {item['id']} {platform} NOT flagged: {e}")
 
 
 def plan():

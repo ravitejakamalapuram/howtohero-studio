@@ -24,7 +24,7 @@ Daily growth tasks run. Clone https://github.com/ravitejakamalapuram/howtohero-s
 
 ## What this job does not do
 
-The other jobs already cover these, so leave them alone: video ideas and news cards (the daily scout), which formats and hooks win and the weekly numbers (the Monday `learn` card, `publisher/learn.py`) and collecting stats (`stats.py`). A to-do may point at one of them ("approve the 19 Chinni Slokalu cards waiting"), never redo it. Never propose pausing or cutting back a channel: How To Hero gets the focus, the others keep their current routine.
+The other jobs already cover these, so leave them alone: video ideas and news cards (the daily scout), which formats and hooks win and the weekly numbers (the Monday `learn` card, `publisher/learn.py`) and collecting stats (`stats.py`). The one exception is the breakout follow-ups of step 2b. A to-do may point at one of them ("approve the 19 Chinni Slokalu cards waiting"), never redo it. Never propose pausing or cutting back a channel: How To Hero gets the focus, the others keep their current routine.
 
 ## Numbers
 
@@ -59,7 +59,7 @@ Use `{"action":"update","id":"<id>","ifVersion":<version>,"set":{...}}`. On `ver
 
 ### 2b. Follow up breakouts
 
-The stats run (06:53 IST) adds a to-do with id `breakout-<video id>-<platform>` and `data.breakout` (`item`, `platform`, `views`, `usual`, `times`) when a video posted in the last 3 days has far more views than its channel usually gets (owner settings `breakoutRatio`, `breakoutMinViews` on the Studio publisher card). Read open ones with `{"action":"list","type":"todo","status":"pending","limit":100}` and keep those whose `id` starts with `breakout-`.
+The stats run (06:53 IST) adds a to-do with id `breakout-<video id>-<platform>` and `data.breakout` (`item`, `platform`, `views`, `usual`, `times`) when a video posted in the last 3 days has far more views than its channel usually gets (owner settings `breakoutRatio`, `breakoutMinViews` on the Studio publisher card). Read open ones with `{"action":"list","type":"todo","status":"pending","order":"newest","limit":1000}` and keep those whose `id` starts with `breakout-`.
 
 For each, read the video (`{"action":"get","id":"<data.breakout.item>"}`): its title, summary, `data.series`, `data.topic`, hook and the channel's rules. Then draft 3 follow-ups that keep what won (the same subject, series or hook shape) and change one thing each, so they are not repeats:
 
@@ -67,7 +67,7 @@ For each, read the video (`{"action":"get","id":"<data.breakout.item>"}`): its t
 - Chinni Slokalu: 3 `idea` cards in the form the Chinni build job reads, with `data.app` "Chinni Slokalu" and the same `data.followUpOf`.
 - Anaadi (and any channel without a build routine): 3 `idea` cards with `data.app` set, the series in `data.series` and `data.followUpOf`; list them in the final reply under "Builds for a thread", because nothing builds them on approval.
 
-Then set the breakout to-do `done` with `note` "follow-ups: <the 3 ids>". These cards do not count toward the caps of step 4. Never draft more than 3 per breakout, and never for a breakout whose to-do is not pending.
+A video that broke out on several platforms has one to-do per platform: group them by `data.breakout.item`, draft 3 once for the video, and set every one of its breakout to-dos `done` with `note` "follow-ups: <the 3 ids>". These cards do not count toward the caps of step 4, and are the one exception to "this job writes no video ideas". Never draft more than 3 per video, and never for a video whose breakout to-dos are all closed.
 
 ### 3. Check what the platforms reward now
 
@@ -127,4 +127,4 @@ Follow `.claude/skills/how-to-hero-video/SKILL.md` "Comment replies" for every `
 
 ### 7. Final reply
 
-One short message: how many to-dos were added, closed and archived, the titles of the new ones, how many growth to-dos are open per channel, and how many replies were drafted or skipped as spam. Then any "Chrome work for a thread" (4b) and code changes a thread should pick up.
+One short message: how many to-dos were added, closed and archived, the titles of the new ones, how many growth to-dos are open per channel, and how many replies were drafted or skipped as spam. Then the breakout follow-ups drafted (2b), any "Builds for a thread" (2b), any "Chrome work for a thread" (4b) and code changes a thread should pick up.

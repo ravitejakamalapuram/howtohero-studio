@@ -114,3 +114,26 @@ class Breakouts(unittest.TestCase):
         self.assertEqual(sent[0]['link'], 'https://y/lokas-1')
         self.assertEqual(sent[0]['data']['app'], 'Anaadi')
         self.assertIn('114x', sent[0]['title'])
+
+
+class BreakoutIds(unittest.TestCase):
+    def test_the_todo_id_is_a_valid_inbox_id_for_any_video_id_or_platform_key(self):
+        import datetime as dt
+        now = dt.datetime(2026, 11, 30, tzinfo=dt.timezone.utc)
+        items, posts = [], {}
+        for n in range(6):
+            items.append({'id': f'b-{n}', 'data': {'app': 'X', 'posted': {'YouTube': f'u{n}'}, 'metrics': {'YouTube': {'d2': 10}}}})
+            posts[f'u{n}'] = {'at': '2026-11-20T00:00:00Z', 'views': 10}
+        items.append({'id': 'v-' + 'a' * 120, 'data': {'app': 'X', 'posted': {'YouTube': 'w'}}})
+        posts['w'] = {'at': '2026-11-29T00:00:00Z', 'views': 5000}
+        sent = []
+        orig = stats.inbox
+        stats.inbox = lambda body: sent.append(body) or {}
+        try:
+            stats.alert_breakouts(items, posts, now)
+        finally:
+            stats.inbox = orig
+        import re
+        self.assertEqual(len(sent), 1)
+        self.assertRegex(sent[0]['id'], r'^[a-z0-9][a-z0-9-]{0,99}$')
+        self.assertTrue(re.match(r'^breakout-v-a+', sent[0]['id']))
