@@ -85,16 +85,23 @@ def find(rows, month, t, ref='sunrise'):
         if r[ref] == t and prev != t:
             out.append(d)
         elif prev is not None and prev == (t - 2) % 30 + 1 and r[ref] == t % 30 + 1:
-            out.append(d)  # kshaya: t began and ended between two reference times
+            out.append(days[i - 1])  # kshaya: t began and ended between two reference times; it counts on the day it began
     return out
 
 
 def every(rows, tset, ref):
+    """[(day, tithi)] for every occurrence of a tithi in tset; a skipped one counts on the day it began."""
     out, days = [], sorted(rows)
     for i, d in enumerate(days):
-        if i and rows[d][ref] in tset and rows[days[i - 1]][ref] != rows[d][ref]:
-            out.append((d, rows[d][ref]))
-    return out
+        if not i:
+            continue
+        prev, cur = rows[days[i - 1]][ref], rows[d][ref]
+        if cur in tset and prev != cur:
+            out.append((d, cur))
+        for t in tset:
+            if t not in (prev, cur) and prev == (t - 2) % 30 + 1 and cur == t % 30 + 1:
+                out.append((days[i - 1], t))
+    return sorted(out)
 
 
 def sankranti(sign, start, end):

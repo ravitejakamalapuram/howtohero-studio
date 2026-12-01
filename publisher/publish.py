@@ -217,7 +217,10 @@ def save_slot(i, at):
 
 def occasion_window():
     """Days ahead a card's festival may pull it (Inbox Settings, the channel's "Festival window"); 0 is off."""
-    return int(pipelines.OWN.get((APP, 'occasionDays'), pipelines.OCCASION_DAYS))
+    try:
+        return max(0, int(pipelines.OWN.get((APP, 'occasionDays'), pipelines.OCCASION_DAYS)))
+    except (TypeError, ValueError):
+        return pipelines.OCCASION_DAYS
 
 
 def slot_unslotted(items, now=None):
@@ -232,8 +235,12 @@ def slot_unslotted(items, now=None):
     today, window = now.date(), occasion_window()
     weekdays = bool(pipelines.OWN.get((APP, 'occasionWeekdays'), True))
     todo = [i for i in items if when(i) is None and not is_news(i)]
-    movers = [i for i in items if when(i) and not is_news(i) and not post_next(i) and not posted_at(i)
-              and (ev := occasions.next_event(i, today, window)) and when(i).astimezone(IST).date() > ev[0]]
+    try:
+        movers = [i for i in items if when(i) and not is_news(i) and not post_next(i) and not posted_at(i)
+                  and (ev := occasions.next_event(i, today, window)) and when(i).astimezone(IST).date() > ev[0]]
+    except Exception as e:  # an occasion problem must never stop a post: the queue stays as it is
+        print(f'occasion moves skipped: {e}')
+        movers = []
     if not todo and not movers:
         return
     holder = {}
@@ -248,24 +255,31 @@ def slot_unslotted(items, now=None):
         ev = occasions.next_event(i, today, window)
         mine_at = when(i).astimezone(IST).replace(second=0, microsecond=0)
         at = next((f for f in near if f.date() == ev[0]), None) or next((f for f in reversed(near) if f.date() < ev[0]), None)
-        if at:
-            near.remove(at)
-            holder.pop(mine_at, None)
-        else:  # the festival's time is taken: swap, unless that card is there for its own festival
+        other = None
+        if not at:  # the festival's time is taken: swap, unless that card is there for a festival of its own by then
             at = next((f for f in sorted(holder) if f.date() == ev[0] and f > now), None)
             other = holder.get(at)
-            if not other or other is i or occasions.next_event(other, today, window) == ev:
+            own = occasions.next_event(other, today, window) if other else None
+            if not other or other is i or (own and own[0] <= mine_at.date()):
                 continue
-            if not save_slot(other, mine_at):
-                continue
-            holder[mine_at] = other
         print(f"{i['id']}: {ev[1]} on {ev[0]}")
-        if save_slot(i, at):
-            holder[at] = i
+        if not save_slot(i, at):
+            continue
+        holder[at] = i
+        if other:
+            save_slot(other, mine_at)  # a failed save leaves both on one time; daily_limit still posts one, the next run fixes it
+            holder[mine_at] = other
+        else:
+            near.remove(at)
+            holder.pop(mine_at, None)
     first_day = today + dt.timedelta(days=1)  # a plain card never takes a time today
     free = (f for f in every if f.date() >= first_day and f not in holder)
     for i in sorted(todo, key=lambda i: i.get('createdAt') or ''):
-        at = occasions.pick(i, [f for f in near if f not in holder], today, window, weekdays)
+        try:
+            at = occasions.pick(i, [f for f in near if f not in holder], today, window, weekdays)
+        except Exception as e:
+            print(f"occasion slot skipped for {i['id']}: {e}")
+            at = None
         if at:
             near.remove(at)
         else:

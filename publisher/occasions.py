@@ -38,8 +38,9 @@ def tags(item):
     occ = data.get('occasion')
     if not isinstance(occ, dict):
         return None
-    keys = {str(k).strip().lower() for k in occ.get('keys') or [] if str(k).strip()}
-    days = {str(d).strip()[:3].lower() for d in occ.get('weekdays') or []} & set(DAYS)
+    as_list = lambda v: [v] if isinstance(v, str) else v if isinstance(v, list) else []
+    keys = {str(k).strip().lower() for k in as_list(occ.get('keys')) if str(k).strip()}
+    days = {str(d).strip()[:3].lower() for d in as_list(occ.get('weekdays'))} & set(DAYS)
     return (keys, days) if keys or days else None
 
 

@@ -30,9 +30,9 @@ ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itse
 ROLES = ['main', 'proven', 'pilot', 'paused']
 PRIORITY = 'Anaadi · Build priority'
 NEWS = f'{HTH} · News'
-WAKES = {'wakes': HTH}
+WAKES = {'wakes': HTH}  # a times setting the Inbox also starts publish runs at (How To Hero holds the publish link)
 OCCASION_DAYS = 7  # Chinni Slokalu: days ahead a sloka's festival may pull it (occasions.py)
-IST = dt.timezone(dt.timedelta(hours=5, minutes=30))  # a times setting the Inbox also starts publish runs at (How To Hero holds the publish link)
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 
 def S(key, section, label, type_, default, **kw):

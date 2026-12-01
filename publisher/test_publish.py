@@ -759,3 +759,19 @@ class Occasions(unittest.TestCase):
         self.assertEqual(got, {'q22': '2026-12-25T18:30', 'han': '2026-12-22T18:30'})
         self.updates = []
         self.assertEqual(self.run_at(items, '2026-12-16T21:00:00+05:30'), {})  # settled: nothing moves again
+
+    def test_two_festivals_on_one_day_do_not_swap_back_and_forth(self):
+        evs = self.EVS + [(self.dt.date(2026, 12, 20), 'ekadashi', 'Ekadashi')]
+        publish.occasions._EVENTS = sorted(evs)
+        items = [self.card(f'q{d}', slot=f'2026-12-{d}T18:30:00+05:30') for d in range(17, 26)]
+        items[3] = self.card('eka', slot='2026-12-20T18:30:00+05:30', keys=['ekadashi'])
+        items[-1] = self.card('gita', slot='2026-12-25T18:30:00+05:30', keys=['gita-jayanti'])
+        for _ in range(3):
+            self.updates = []
+            self.assertEqual(self.run_at(items, '2026-12-16T20:00:00+05:30'), {})
+
+    def test_bad_occasion_data_falls_back_to_the_queue(self):
+        got = self.run_at([self.card('q', slot='2026-12-17T18:30:00+05:30'),
+                           dict(self.card('bad'), data={'app': 'Chinni Slokalu', 'occasion': {'keys': 5, 'weekdays': None}})],
+                          '2026-12-16T20:00:00+05:30')
+        self.assertEqual(got, {'bad': '2026-12-18T18:30'})

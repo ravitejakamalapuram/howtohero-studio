@@ -8,13 +8,13 @@
 },
 {
 "date": "2026-11-30",
-"key": "karthika-somavaram",
-"name": "Karthika Somavaram"
-},
-{
-"date": "2026-12-01",
 "key": "kalabhairava-jayanti",
 "name": "Kalabhairava Jayanti"
+},
+{
+"date": "2026-11-30",
+"key": "karthika-somavaram",
+"name": "Karthika Somavaram"
 },
 {
 "date": "2026-12-04",
@@ -170,6 +170,16 @@
 "date": "2027-02-18",
 "key": "pradosham",
 "name": "Pradosham"
+},
+{
+"date": "2027-02-20",
+"key": "purnima",
+"name": "Magha Purnima"
+},
+{
+"date": "2027-02-23",
+"key": "sankashti-chaturthi",
+"name": "Sankashti Chaturthi"
 },
 {
 "date": "2027-03-03",
@@ -392,6 +402,11 @@
 "name": "Sankashti Chaturthi"
 },
 {
+"date": "2027-07-29",
+"key": "ekadashi",
+"name": "Ashadha Bahula Ekadashi"
+},
+{
 "date": "2027-07-31",
 "key": "masa-shivaratri",
 "name": "Masa Shivaratri (Ashadha)"
@@ -507,7 +522,7 @@
 "name": "Masa Shivaratri (Bhadrapada)"
 },
 {
-"date": "2027-10-01",
+"date": "2027-09-30",
 "key": "navaratri-start",
 "name": "Dasara Navaratri begins"
 },
@@ -745,6 +760,11 @@
 "date": "2028-01-14",
 "key": "bhogi",
 "name": "Bhogi"
+},
+{
+"date": "2028-01-14",
+"key": "sankashti-chaturthi",
+"name": "Sankashti Chaturthi"
 },
 {
 "date": "2028-01-15",
