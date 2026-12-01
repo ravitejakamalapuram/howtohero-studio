@@ -129,7 +129,8 @@ def declare(ctx):
                           min=1, max=30, unit='days'))
         card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.'))
         out[app] = card
-    flow, fb, ff = anaadi_flow(), (anaadi_flow().get('build') or {}), (anaadi_flow().get('fix') or {})
+    flow = anaadi_flow()
+    fb, ff = flow.get('build') or {}, flow.get('fix') or {}
     out[PRIORITY] = [
         S('buildPaused', 'Build run', 'Pause all Anaadi builds', 'bool', bool(fb.get('paused', True)),
           help='On: the Anaadi build run makes no episode and fixes nothing. Turn it off to let it build, after the art is ready.'),
