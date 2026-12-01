@@ -10,6 +10,8 @@ ctx: {'channels': channels.json, 'series': youtube.json channels, 'ig': instagra
 """
 import copy
 import datetime as dt
+import json
+import os
 
 HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -56,6 +58,16 @@ def lane_default(plan, series, p, field):
     """The slot names a lane uses, for the help text."""
     lane = plan['series'][series]['platforms'][p]
     return ', '.join(lane.get(field) or plan['series'][series].get(field) or []) or 'none'
+
+
+def anaadi_flow():
+    """The Anaadi build switches in .claude/skills/anaadi/flow.json: the defaults of the Build card."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.claude', 'skills', 'anaadi', 'flow.json')
+    try:
+        with open(path) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
 
 
 def declare(ctx):
@@ -117,7 +129,15 @@ def declare(ctx):
                           min=1, max=30, unit='days'))
         card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.'))
         out[app] = card
+    flow, fb, ff = anaadi_flow(), (anaadi_flow().get('build') or {}), (anaadi_flow().get('fix') or {})
     out[PRIORITY] = [
+        S('buildPaused', 'Build run', 'Pause all Anaadi builds', 'bool', bool(fb.get('paused', True)),
+          help='On: the Anaadi build run makes no episode and fixes nothing. Turn it off to let it build, after the art is ready.'),
+        S('buildMaxPerRun', 'Build run', 'Episodes built in one run', 'int', int(fb.get('maxPerRun', 1)), min=1, max=5, unit='episodes'),
+        S('buildBudgetMinutes', 'Build run', 'Time a run may take', 'int', int(fb.get('budgetMinutes', 120)), min=30, max=480, unit='min',
+          help='A run stops starting new work after this long.'),
+        S('maxFixes', 'Build run', 'Fix attempts per rejected item', 'int', int(ff.get('maxFixes', 3)), min=1, max=10, unit='tries'),
+        S('fixesPerRun', 'Build run', 'Rejected items fixed in one run', 'int', int(ff.get('maxPerRun', 1)), min=1, max=10, unit='items'),
         S('mainStockDays', 'Build', 'Main series: keep this many days built ahead', 'int', 14, min=1, max=60, unit='days',
           help='Mahagatha is built first whenever it has fewer days of episodes waiting (pending review, approved or scheduled).'),
         S('provenStockDays', 'Build', 'Proven side series: days built ahead', 'int', 9, min=1, max=60, unit='days'),
