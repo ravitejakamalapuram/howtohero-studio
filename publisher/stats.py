@@ -253,6 +253,17 @@ def check_connections(plan_map):
             bad += sync_connection(row, names)
         except Exception as e:  # one Inbox hiccup must not skip the other accounts
             print(f"connection {row.get('platform')}:{row.get('account') or 'main'} to-do NOT updated: {e}")
+    # Every account, healthy ones too, for the Inbox Today page's Accounts card; its Check now starts connections.yml.
+    accounts = [dict({k: r.get(k) for k in ('platform', 'account', 'status', 'title', 'url', 'expiresAt', 'error', 'note', 'reconnectUrl')},
+                     app=names.get((r['platform'], r.get('account') or '')) or (APP if not r.get('account') else r['account'])) for r in rows]
+    body = {'action': 'setConnections', 'accounts': accounts}
+    if os.environ.get('GITHUB_REPOSITORY'):
+        body['check'] = {'repo': os.environ['GITHUB_REPOSITORY'], 'workflow': 'connections.yml'}
+    try:
+        inbox(body)
+    except Exception as e:  # an Inbox without the Accounts card yet: the to-dos above still went out
+        print(f'Accounts card not updated: {e}')
+    print(f'connections: {len(rows) - bad} of {len(rows)} accounts fine')
     return bad
 
 
@@ -276,6 +287,12 @@ def plan():
         elif app not in out:
             print(f'{app}: skipped, no stats_from or post_to in the Inbox Channel config')
     return out
+
+
+def main_connections():
+    """Only the account check (connections.yml, the Inbox's Check now button)."""
+    check_connections(plan())
+    return 0
 
 
 def main():
@@ -328,4 +345,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main_connections() if '--connections' in sys.argv else main())
