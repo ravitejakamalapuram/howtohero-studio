@@ -261,7 +261,7 @@ def check_connections(plan_map):
         body['check'] = {'repo': os.environ['GITHUB_REPOSITORY'], 'workflow': 'connections.yml'}
     try:
         inbox(body)
-    except RuntimeError as e:  # an Inbox without the Accounts card yet: the to-dos above still went out
+    except Exception as e:  # an Inbox without the Accounts card yet: the to-dos above still went out
         print(f'Accounts card not updated: {e}')
     print(f'connections: {len(rows) - bad} of {len(rows)} accounts fine')
     return bad
