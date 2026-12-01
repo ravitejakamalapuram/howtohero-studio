@@ -254,8 +254,10 @@ def check_connections(plan_map):
         except Exception as e:  # one Inbox hiccup must not skip the other accounts
             print(f"connection {row.get('platform')}:{row.get('account') or 'main'} to-do NOT updated: {e}")
     # Every account, healthy ones too, for the Inbox Today page's Accounts card; its Check now starts connections.yml.
+    # a platform the stats run doesn't read (Threads) still belongs to the channel that owns that account
+    by_account = {acct: app for (_p, acct), app in names.items()}
     accounts = [dict({k: r.get(k) for k in ('platform', 'account', 'status', 'title', 'url', 'expiresAt', 'error', 'note', 'reconnectUrl')},
-                     app=names.get((r['platform'], r.get('account') or '')) or (APP if not r.get('account') else r['account'])) for r in rows]
+                     app=names.get((r['platform'], r.get('account') or '')) or by_account.get(r.get('account') or '') or (APP if not r.get('account') else r['account'])) for r in rows]
     body = {'action': 'setConnections', 'accounts': accounts}
     if os.environ.get('GITHUB_REPOSITORY'):
         body['check'] = {'repo': os.environ['GITHUB_REPOSITORY'], 'workflow': 'connections.yml'}
