@@ -13,6 +13,8 @@ import datetime as dt
 import json
 import os
 
+import occasions
+
 HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 PLAN_NOTE = 'Leave empty to keep the plan\'s own times (publisher/series.json).'
@@ -28,7 +30,9 @@ ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itse
 ROLES = ['main', 'proven', 'pilot', 'paused']
 PRIORITY = 'Anaadi · Build priority'
 NEWS = f'{HTH} · News'
-WAKES = {'wakes': HTH}  # a times setting the Inbox also starts publish runs at (How To Hero holds the publish link)
+WAKES = {'wakes': HTH}
+OCCASION_DAYS = 7  # Chinni Slokalu: days ahead a sloka's festival may pull it (occasions.py)
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))  # a times setting the Inbox also starts publish runs at (How To Hero holds the publish link)
 
 
 def S(key, section, label, type_, default, **kw):
@@ -110,6 +114,16 @@ def declare(ctx):
         out[CHINNI] = [
             S('postTimes', 'Schedule', 'Post times (every day)', 'times', times(CHINNI), **WAKES, help='When a video goes out; each time takes one video.'),
             info('build', 'Build', 'Build trigger and limits', 'System › Automation', 'Inbox, System › Automation: "Build-on-approve: least time between calls".'),
+            S('occasionDays', 'Strategy', 'Festival window', 'int', OCCASION_DAYS, min=0, max=14, unit='days',
+              help='A sloka whose festival or vrat (Ekadashi, Pradosham, Hanuman Jayanti, ...) falls within this many days goes out '
+                   'on that day, or the nearest free day before it; one waiting further back in the queue moves up. Never held '
+                   'longer than this for a festival. 0 turns it off.'),
+            S('occasionWeekdays', 'Strategy', 'Prefer the deity\'s weekday', 'bool', True,
+              help='With no festival in the window, a new sloka takes the first free day this week that is its deity\'s '
+                   '(Monday Shiva, Tuesday and Saturday Hanuman, Friday Lakshmi, ...), else the normal queue.'),
+            info('calendar', 'Strategy', 'Festival calendar', occasions.upcoming(dt.datetime.now(IST).date()),
+                 'publisher/festivals.json in howtohero-studio, a Telugu (Amanta, Hyderabad) calendar made by make_festivals.py. '
+                 'Each reel says which festivals and weekdays are its own (data.occasion on its card).'),
         ]
     for app, series, group in ANAADI:
         cfg = group_cfg(ctx, 'anaadi', group)
