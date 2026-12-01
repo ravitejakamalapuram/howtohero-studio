@@ -42,6 +42,7 @@ import urllib.error
 import urllib.request
 
 import lanes
+import occasions
 import pipelines
 
 WAIT_SECONDS = 15 * 60
@@ -201,30 +202,90 @@ def base_times(app):
     return inbox_times(app) or sorted(c.get('times') or [c.get('time') or DAILY_SLOT])
 
 
-def slot_unslotted(items):
+def save_slot(i, at):
+    """Writes a card's new slot to the Inbox; False when the Inbox refused (the next run tries again)."""
+    i['slot'] = at.isoformat()
+    try:
+        fresh = inbox({'action': 'get', 'id': i['id']})['item']
+        inbox({'action': 'update', 'id': i['id'], 'ifVersion': fresh['version'], 'set': {'slot': i['slot']}})
+    except (RuntimeError, OSError, KeyError) as e:  # never let slotting stop a post
+        print(f"not slotted {i['id']}: {e}")
+        return False
+    print(f"slotted {i['id']} for {i['slot']}")
+    return True
+
+
+def occasion_window():
+    """Days ahead a card's festival may pull it (Inbox Settings, the channel's "Festival window"); 0 is off."""
+    try:
+        return max(0, int(pipelines.OWN.get((APP, 'occasionDays'), pipelines.OCCASION_DAYS)))
+    except (TypeError, ValueError):
+        return pipelines.OCCASION_DAYS
+
+
+def slot_unslotted(items, now=None):
     """Give every approved non-news video that has no slot the next free time of its channel's daily times (IST), and
-    save it on the Inbox card, so it waits its turn like the rest instead of posting at the very next run."""
-    todo = [i for i in items if when(i) is None and not is_news(i)]
-    if not todo or POST_NOW or DRY:
+    save it on the Inbox card, so it waits its turn like the rest instead of posting at the very next run.
+    A card with data.occasion (occasions.py) takes its festival's day when one is within the window, else a free time on
+    its deity's weekday this week; a slotted card whose festival comes into the window moves up to that day, swapping
+    with the card that held it."""
+    if POST_NOW or DRY:
         return
-    taken = set()
+    now = (now or dt.datetime.now(IST)).astimezone(IST)
+    today, window = now.date(), occasion_window()
+    weekdays = bool(pipelines.OWN.get((APP, 'occasionWeekdays'), True))
+    todo = [i for i in items if when(i) is None and not is_news(i)]
+    try:
+        movers = [i for i in items if when(i) and not is_news(i) and not post_next(i) and not posted_at(i)
+                  and (ev := occasions.next_event(i, today, window)) and when(i).astimezone(IST).date() > ev[0]]
+    except Exception as e:  # an occasion problem must never stop a post: the queue stays as it is
+        print(f'occasion moves skipped: {e}')
+        movers = []
+    if not todo and not movers:
+        return
+    holder = {}
     for st in ('approved', 'pending'):
         for i in inbox({'action': 'list', 'status': st, 'type': 'video', 'limit': 1000})['items']:
             if when(i) and mine(i):  # each channel fills its own times
-                taken.add(when(i).astimezone(IST).replace(second=0, microsecond=0))
+                holder[when(i).astimezone(IST).replace(second=0, microsecond=0)] = i
     times = [dt.time.fromisoformat(t) for t in daily_times(APP)]
-    free = (dt.datetime.combine(dt.datetime.now(IST).date() + dt.timedelta(days=d), t, IST)
-            for d in range(1, 3660) for t in times)  # empty times first, so a new video does not wait behind the queue
-    for i in sorted(todo, key=lambda i: i.get('createdAt') or ''):
-        at = next(f for f in free if f not in taken)
-        i['slot'] = at.isoformat()
-        try:
-            fresh = inbox({'action': 'get', 'id': i['id']})['item']
-            inbox({'action': 'update', 'id': i['id'], 'ifVersion': fresh['version'], 'set': {'slot': i['slot']}})
-        except (RuntimeError, OSError, KeyError) as e:  # never let slotting stop a post; the next run tries again
-            print(f"not slotted {i['id']}: {e}")
+    every = [dt.datetime.combine(today + dt.timedelta(days=d), t, IST) for d in range(0, 3660) for t in times]
+    near = [f for f in every[:len(times) * (max(window, 7) + 2)] if f > now and f not in holder]
+    for i in movers:
+        ev = occasions.next_event(i, today, window)
+        mine_at = when(i).astimezone(IST).replace(second=0, microsecond=0)
+        at = next((f for f in near if f.date() == ev[0]), None) or next((f for f in reversed(near) if f.date() < ev[0]), None)
+        other = None
+        if not at:  # the festival's time is taken: swap, unless that card is there for a festival of its own by then
+            at = next((f for f in sorted(holder) if f.date() == ev[0] and f > now), None)
+            other = holder.get(at)
+            own = occasions.next_event(other, today, window) if other else None
+            if not other or other is i or (own and own[0] <= mine_at.date()):
+                continue
+        print(f"{i['id']}: {ev[1]} on {ev[0]}")
+        if not save_slot(i, at):
             continue
-        print(f"slotted {i['id']} for {i['slot']}")
+        holder[at] = i
+        if other:
+            save_slot(other, mine_at)  # a failed save leaves both on one time; daily_limit still posts one, the next run fixes it
+            holder[mine_at] = other
+        else:
+            near.remove(at)
+            holder.pop(mine_at, None)
+    first_day = today + dt.timedelta(days=1)  # a plain card never takes a time today
+    free = (f for f in every if f.date() >= first_day and f not in holder)
+    for i in sorted(todo, key=lambda i: i.get('createdAt') or ''):
+        try:
+            at = occasions.pick(i, [f for f in near if f not in holder], today, window, weekdays)
+        except Exception as e:
+            print(f"occasion slot skipped for {i['id']}: {e}")
+            at = None
+        if at:
+            near.remove(at)
+        else:
+            at = next(f for f in free if f not in holder)
+        if save_slot(i, at):
+            holder[at] = i
 
 
 def item_app(i):

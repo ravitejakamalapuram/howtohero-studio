@@ -687,3 +687,91 @@ class Carousel(unittest.TestCase):
         going = self.vid('old', '2026-11-30T14:00:00Z', carouselStartedAt='2026-11-28T07:40:00Z')
         self.assertEqual(publish.carousel_pick([going, new], self.WED + self.dt.timedelta(days=1))['id'], 'old')  # finishes on any day
         self.assertIsNone(publish.carousel_pick([dict(old, data=dict(old['data'], app='Chinni Slokalu'))], self.WED))
+
+
+class Occasions(unittest.TestCase):
+    """Chinni Slokalu: a sloka goes out on its festival when it is within the window, else on its deity's weekday."""
+    import datetime as dt
+    IST = publish.IST
+    EVS = [(dt.date(2026, 12, 20), 'gita-jayanti', 'Gita Jayanti'), (dt.date(2026, 12, 22), 'hanuman-vratam', 'Hanuman Vratam'),
+           (dt.date(2027, 10, 9), 'vijayadashami', 'Vijayadashami')]
+
+    def setUp(self):
+        self.listed, self.updates = [], []
+        self._inbox, publish.inbox = publish.inbox, self.fake
+        self._events, publish.occasions._EVENTS = publish.occasions._EVENTS, self.EVS
+        self._dry, self._now, self._app = publish.DRY, publish.POST_NOW, publish.APP
+        publish.DRY = publish.POST_NOW = False
+        publish.APP = 'Chinni Slokalu'
+        publish.pipelines.OWN.pop(('Chinni Slokalu', 'postTimes'), None)
+        publish._INBOX_TIMES['Chinni Slokalu'] = ['18:30']
+
+    def tearDown(self):
+        publish.inbox, publish.occasions._EVENTS = self._inbox, self._events
+        publish.DRY, publish.POST_NOW, publish.APP = self._dry, self._now, self._app
+        publish._INBOX_TIMES.pop('Chinni Slokalu', None)
+
+    def fake(self, body):
+        if body['action'] == 'list':
+            return {'items': self.listed if body['status'] == 'approved' else []}
+        if body['action'] == 'get':
+            return {'item': {'id': body['id'], 'version': 1}}
+        if body['action'] == 'update':
+            self.updates.append((body['id'], body['set']['slot'][:16]))
+        return {}
+
+    def card(self, id, slot=None, keys=(), days=(), created='2026-12-01T00:00:00Z'):
+        data = {'app': 'Chinni Slokalu'}
+        if keys or days:
+            data['occasion'] = {'keys': list(keys), 'weekdays': list(days)}
+        c = {'id': id, 'createdAt': created, 'driveId': 'x', 'data': data}
+        if slot:
+            c['slot'] = slot
+        return c
+
+    def run_at(self, items, now):
+        self.listed = items
+        publish.slot_unslotted(items, self.dt.datetime.fromisoformat(now))
+        return dict(self.updates)
+
+    def test_pick_festival_day_then_weekday_then_queue(self):
+        o = publish.occasions
+        free = [self.dt.datetime(2026, 12, d, 18, 30, tzinfo=self.IST) for d in range(14, 31)]
+        hanuman = self.card('h', keys=['hanuman-vratam'], days=['tue', 'sat'])
+        self.assertEqual(o.pick(hanuman, free, self.dt.date(2026, 12, 16), 7, evs=self.EVS).day, 22)  # the vratam itself
+        self.assertEqual(o.pick(hanuman, free, self.dt.date(2026, 12, 13), 7, evs=self.EVS).day, 15)  # too far: first Tuesday
+        self.assertEqual(o.pick(hanuman, free[:3] + free[4:], self.dt.date(2026, 12, 13), 7, weekdays=False, evs=self.EVS), None)
+        self.assertEqual(o.pick(hanuman, [f for f in free if f.day != 22], self.dt.date(2026, 12, 16), 7, evs=self.EVS).day, 21)
+        shami = self.card('s', keys=['vijayadashami'])
+        self.assertIsNone(o.pick(shami, free, self.dt.date(2026, 12, 13), 7, evs=self.EVS))  # never held ten months
+        self.assertIsNone(o.pick(self.card('plain'), free, self.dt.date(2026, 12, 13), 7, evs=self.EVS))
+        self.assertIsNone(o.pick(hanuman, free, self.dt.date(2026, 12, 16), 0, weekdays=False, evs=self.EVS))  # window 0 is off
+
+    def test_new_card_takes_its_festival_and_plain_card_the_queue(self):
+        got = self.run_at([self.card('q', slot='2026-12-17T18:30:00+05:30'), self.card('plain'),
+                           self.card('gita', keys=['gita-jayanti'])], '2026-12-16T20:00:00+05:30')
+        self.assertEqual(got, {'gita': '2026-12-20T18:30', 'plain': '2026-12-18T18:30'})
+
+    def test_waiting_card_moves_up_to_its_festival_by_swapping(self):
+        items = [self.card(f'q{d}', slot=f'2026-12-{d}T18:30:00+05:30') for d in range(17, 26)]
+        items[-1] = self.card('han', slot='2026-12-25T18:30:00+05:30', keys=['hanuman-vratam'])
+        got = self.run_at(items, '2026-12-16T20:00:00+05:30')
+        self.assertEqual(got, {'q22': '2026-12-25T18:30', 'han': '2026-12-22T18:30'})
+        self.updates = []
+        self.assertEqual(self.run_at(items, '2026-12-16T21:00:00+05:30'), {})  # settled: nothing moves again
+
+    def test_two_festivals_on_one_day_do_not_swap_back_and_forth(self):
+        evs = self.EVS + [(self.dt.date(2026, 12, 20), 'ekadashi', 'Ekadashi')]
+        publish.occasions._EVENTS = sorted(evs)
+        items = [self.card(f'q{d}', slot=f'2026-12-{d}T18:30:00+05:30') for d in range(17, 26)]
+        items[3] = self.card('eka', slot='2026-12-20T18:30:00+05:30', keys=['ekadashi'])
+        items[-1] = self.card('gita', slot='2026-12-25T18:30:00+05:30', keys=['gita-jayanti'])
+        for _ in range(3):
+            self.updates = []
+            self.assertEqual(self.run_at(items, '2026-12-16T20:00:00+05:30'), {})
+
+    def test_bad_occasion_data_falls_back_to_the_queue(self):
+        got = self.run_at([self.card('q', slot='2026-12-17T18:30:00+05:30'),
+                           dict(self.card('bad'), data={'app': 'Chinni Slokalu', 'occasion': {'keys': 5, 'weekdays': None}})],
+                          '2026-12-16T20:00:00+05:30')
+        self.assertEqual(got, {'bad': '2026-12-18T18:30'})
