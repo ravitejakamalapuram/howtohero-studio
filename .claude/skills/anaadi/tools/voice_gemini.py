@@ -1,35 +1,122 @@
 #!/usr/bin/env python3
-"""Record an episode's Telugu lines with an expressive storyteller voice (Gemini speech).
+"""Record Anaadi's Telugu lines with an expressive storyteller voice (Gemini speech).
 
-Usage: voice_gemini.py EPISODE_DIR [MODEL] [VOICE] [TEMPO]
-Reads script.json ([{id, te, mood}]) and writes wav/<id>.wav. "mood" is kept in the script as a
-note for the writer only: the voice gets the Telugu text alone, so put the feeling into the words
-and the punctuation. One request per line; a line that already has a
-wav is skipped, so a run that stops at the daily limit can be continued later.
-The free tier allows 10 requests a day for each model, so use ONE model for a whole
-episode (the voice differs a little between models) and do not waste takes.
-The key comes from GEMINI_API_KEY (the cloud session's proxy adds it by itself).
+Usage:
+  voice_gemini.py queue EPISODE_DIR POST_DATE [MODEL] [VOICE] [TEMPO]   add an episode, then record the queue
+  voice_gemini.py run                                                   record the queue
+  voice_gemini.py status                                                show the queue
+  voice_gemini.py EPISODE_DIR [MODEL] [VOICE] [TEMPO]                   one episode, outside the queue
+
+The queue (/mnt/project-files/anaadi/voice-queue.json, shared by every thread) is recorded in post-date
+order, earliest first, so episodes don't fight over the free daily takes. Whichever thread runs it records
+every queued episode, not only its own; a thread just checks its wav/ folder afterwards. One run at a time
+(a lock next to the queue).
+
+Reads script.json ([{id, te, mood}]) and writes wav/<id>.wav. "mood" is a note for the writer only: the
+voice gets the Telugu text alone, so put the feeling into the words and the punctuation. A line that already
+has a wav is skipped, so a run that stops at the daily limit is continued later.
+
+Keys: the first key is the one the cloud proxy adds by itself (GEMINI_API_KEY). More keys, from the owner's
+other Google accounts, go comma-separated in GEMINI_API_KEYS; they are sent as ?key=, which the proxy leaves
+alone. When a key reaches its daily limit the next one is used; spent keys are noted (by fingerprint, never
+the key) next to the queue until the next Pacific midnight, when Google resets the free quota.
+Every episode keeps ONE model and voice for all its lines; changing key does not change the voice.
 """
-import base64, json, os, subprocess, sys, time
+import base64, datetime, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
 
 API = 'https://generativelanguage.googleapis.com/v1beta/models/'
+QUEUE = os.environ.get('ANAADI_VOICE_QUEUE', '/mnt/project-files/anaadi/voice-queue.json')
+MODEL, VOICE = 'gemini-3.8-flash-tts', 'Charon'
 TEMPO = 0.9   # for gemini-3.8-flash-tts, whose plain reading is brisk (about 0.07 s a character); set 1.06 for
               # gemini-3.1-flash-tts-preview, which reads slower. Aim for about 0.08 s a character.
+PROXY = 'proxy'
+
+
+class AllKeysSpent(Exception):
+    pass
+
+
+def keys():
+    extra = [k.strip() for k in os.environ.get('GEMINI_API_KEYS', '').split(',') if k.strip()]
+    return [PROXY] + [k for k in dict.fromkeys(extra) if k != os.environ.get('GEMINI_API_KEY')]
+
+
+def fingerprint(key):
+    return PROXY if key == PROXY else hashlib.sha256(key.encode()).hexdigest()[:10]
+
+
+def pacific_day(now=None):
+    # Free quotas reset at midnight Pacific. UTC-8 is used all year: during daylight time a key is
+    # retried an hour late, which costs nothing.
+    return ((now or datetime.datetime.now(datetime.timezone.utc)) - datetime.timedelta(hours=8)).strftime('%Y-%m-%d')
+
+
+def _spent_path():
+    return os.path.join(os.path.dirname(QUEUE), 'voice-keys-spent.json')
+
+
+def spent_today():
+    try: d = json.load(open(_spent_path()))
+    except (OSError, ValueError): return set()
+    return set(d.get(pacific_day(), []))
+
+
+def mark_spent(key):
+    s = spent_today() | {fingerprint(key)}
+    os.makedirs(os.path.dirname(_spent_path()), exist_ok=True)
+    json.dump({pacific_day(): sorted(s)}, open(_spent_path(), 'w'))
+
+
+def post(model, body, key):
+    """One request. Returns (http status, parsed json)."""
+    url = f'{API}{model}:generateContent'
+    hdr = {'Content-Type': 'application/json'}
+    if key == PROXY: hdr['x-goog-api-key'] = os.environ.get('GEMINI_API_KEY', 'from-proxy')
+    else: url += '?key=' + key
+    req = urllib.request.Request(url, json.dumps(body).encode(), hdr)
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r: return r.status, json.load(r)
+    except urllib.error.HTTPError as e:
+        try: return e.code, json.load(e)
+        except ValueError: return e.code, {'error': {'code': e.code}}
+
+
+def is_daily_limit(status, d):
+    return status == 429 and 'PerDay' in json.dumps(d)
+
+
+def bad_key(status, d):
+    return status in (401, 403) or status == 400 and 'API_KEY_INVALID' in json.dumps(d)
+
+
+def speak(text, model, voice, sleep=time.sleep):
+    """Audio part of the answer, rotating keys on daily limits. Raises AllKeysSpent."""
+    body = {"contents": [{"parts": [{"text": text}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    for key in keys():
+        if fingerprint(key) in spent_today(): continue
+        for attempt in range(3):
+            status, d = post(model, body, key)
+            if status == 429 and not is_daily_limit(status, d) and attempt < 2:
+                sleep(65); continue                # per-minute limit: wait it out on the same key
+            break
+        if is_daily_limit(status, d) or bad_key(status, d):
+            print(f'  key {fingerprint(key)} {"spent for today" if status == 429 else "refused (%s)" % status}; next key',
+                  file=sys.stderr)
+            mark_spent(key); continue
+        if 'error' in d: sys.exit(f'{model} error {status}: {json.dumps(d)[:300]}')
+        try: return d['candidates'][0]['content']['parts'][0]['inlineData']
+        except (KeyError, IndexError):
+            print('  no audio in the answer:', json.dumps(d)[:300], file=sys.stderr); return None
+    raise AllKeysSpent(f'all {len(keys())} keys are spent for today; the queue continues after midnight Pacific (1:30 PM IST)')
+
 
 def take(l, out, model, voice):
     # Only the Telugu text is sent. Since 2026-11-22 these models read any instruction in the prompt aloud
     # ("Say warmly: ..." included) and refuse a system instruction, so the mood note is no longer sent.
-    body = {"contents": [{"parts": [{"text": l['te']}]}],
-            "generationConfig": {"responseModalities": ["AUDIO"],
-                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
-    open('/tmp/anaadi_req.json', 'w').write(json.dumps(body))
-    d = json.loads(subprocess.run(['curl', '-sS', '-X', 'POST', f'{API}{model}:generateContent', '-H',
-                   'x-goog-api-key: ' + os.environ.get('GEMINI_API_KEY', 'from-proxy'), '-H', 'Content-Type: application/json',
-                   '-d', '@/tmp/anaadi_req.json'], capture_output=True, text=True).stdout)
-    if 'error' in d: sys.exit(f"line {l['id']}: {model} refused ({d['error'].get('code')}): daily limit, continue after the reset or with another model")
-    try: p = d['candidates'][0]['content']['parts'][0]['inlineData']
-    except (KeyError, IndexError):
-        print('  no audio in the answer:', json.dumps(d)[:300], file=sys.stderr); return None
+    p = speak(l['te'], model, voice)
+    if not p: return None
     open(out + '.bin', 'wb').write(base64.b64decode(p['data']))
     pre = [] if 'wav' in p.get('mimeType', '') else ['-f', 's16le', '-ar', '24000', '-ac', '1']
     subprocess.run(['ffmpeg', '-v', 'error', '-y'] + pre + ['-i', out + '.bin', '-af',
@@ -39,13 +126,15 @@ def take(l, out, model, voice):
     return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out],
                                 capture_output=True, text=True).stdout)
 
-def main(ep, model='gemini-3.8-flash-tts', voice='Charon', tempo=None):
+
+def record(ep, model=MODEL, voice=VOICE, tempo=None):
+    """Record every missing line of one episode. Raises AllKeysSpent."""
     global TEMPO
-    if tempo: TEMPO = float(tempo)
+    TEMPO = float(tempo) if tempo else 0.9
     os.makedirs(ep + '/wav', exist_ok=True)
     for l in json.load(open(ep + '/script.json')):
         out = f"{ep}/wav/{l['id']}.wav"
-        if os.path.exists(out): print(l['id'], 'kept'); continue
+        if os.path.exists(out): continue
         limit = 3 + len(l['te']) * 0.17
         for n in range(2):                       # one retake at most: takes are scarce
             d = take(l, out, model, voice); time.sleep(8)
@@ -53,7 +142,79 @@ def main(ep, model='gemini-3.8-flash-tts', voice='Charon', tempo=None):
             print(f"  line {l['id']} take {n + 1} rejected: {d and round(d, 1)} s, limit {round(limit, 1)} s", file=sys.stderr)
             if os.path.exists(out): os.remove(out)
         else: sys.exit(f"line {l['id']}: two bad takes (too long or no audio)")
-        print(l['id'], round(d, 2), 's')
+        print(ep, l['id'], round(d, 2), 's')
+        touch_lock()
+
+
+# ---- shared queue ----
+
+def load_queue():
+    try: return json.load(open(QUEUE))
+    except (OSError, ValueError): return []
+
+
+def missing(ep):
+    try: lines = json.load(open(ep + '/script.json'))
+    except (OSError, ValueError): return -1
+    return sum(not os.path.exists(f"{ep}/wav/{l['id']}.wav") for l in lines)
+
+
+def add(ep, post_date, model=MODEL, voice=VOICE, tempo=None):
+    datetime.date.fromisoformat(post_date)    # YYYY-MM-DD, or it stops here
+    ep = os.path.abspath(ep).rstrip('/')
+    q = [e for e in load_queue() if e['ep'] != ep]
+    q.append({'ep': ep, 'postDate': post_date, 'model': model, 'voice': voice, 'tempo': tempo})
+    q.sort(key=lambda e: (e['postDate'], e['ep']))
+    os.makedirs(os.path.dirname(QUEUE), exist_ok=True)
+    json.dump(q, open(QUEUE, 'w'), indent=1, ensure_ascii=False)
+
+
+def order():
+    """Queued episodes that still miss lines, earliest post date first."""
+    return [e for e in sorted(load_queue(), key=lambda e: (e['postDate'], e['ep'])) if missing(e['ep']) > 0]
+
+
+def _lock():
+    return QUEUE + '.lock'
+
+
+def touch_lock():
+    if os.path.isdir(_lock()): os.utime(_lock())
+
+
+def take_lock(stale=1200):
+    try: os.mkdir(_lock()); return True
+    except FileExistsError:
+        if time.time() - os.path.getmtime(_lock()) > stale:     # a run that died; 20 min without a line
+            os.utime(_lock()); return True
+        return False
+
+
+def run():
+    if not take_lock(): sys.exit('another thread is recording the queue now; check your wav/ folder later')
+    try:
+        for e in order():
+            print(f"{e['postDate']} {e['ep']}: {missing(e['ep'])} lines to record")
+            record(e['ep'], e['model'], e['voice'], e.get('tempo'))
+    except AllKeysSpent as x:
+        status(); sys.exit(str(x))
+    finally:
+        os.rmdir(_lock())
+    status()
+
+
+def status():
+    for e in sorted(load_queue(), key=lambda e: (e['postDate'], e['ep'])):
+        n = missing(e['ep'])
+        print(e['postDate'], 'done' if n == 0 else 'no script.json' if n < 0 else f'{n} lines left', e['ep'])
+    print(f'keys: {len(keys())}, spent today: {len(spent_today() & {fingerprint(k) for k in keys()})}')
+
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    a = sys.argv[1:]
+    if a[:1] == ['queue']: add(*a[1:7]); run()
+    elif a[:1] == ['run']: run()
+    elif a[:1] == ['status']: status()
+    else:
+        try: record(*a[:4])
+        except AllKeysSpent as x: sys.exit(str(x))

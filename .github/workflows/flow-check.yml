@@ -18,5 +18,5 @@ jobs:
           node-version: 22
       - run: node flow.mjs check
       - run: node --test test/pickstyle.test.mjs test/pickparts.test.mjs test/schema.test.mjs
-      - run: python3 -B -m unittest test_build_episode.py
+      - run: python3 -B -m unittest test_build_episode.py test_voice_gemini.py
         working-directory: .claude/skills/anaadi/tools
