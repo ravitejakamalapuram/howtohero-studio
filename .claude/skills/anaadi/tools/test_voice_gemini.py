@@ -62,11 +62,15 @@ class Keys(Base):
         self.assertEqual(waits, [65])
         self.assertEqual(vg.spent_today(), set())
 
-    def test_an_invalid_key_is_skipped_but_a_bad_request_is_not(self):
+    def test_an_invalid_key_is_skipped_but_not_remembered_and_a_bad_request_stops(self):
         bad = (400, {'error': {'code': 400, 'details': [{'reason': 'API_KEY_INVALID'}]}})
         answers = iter([AUDIO])
         with mock.patch.object(vg, 'post', lambda m, b, k: bad if k == 'proxy' else next(answers)):
             self.assertIsNotNone(vg.speak('x', 'm', 'v'))
+        self.assertEqual(vg.spent_today(), set())
+        with mock.patch.object(vg, 'post', lambda m, b, k: (403, {'error': {'code': 403}})):
+            with self.assertRaises(SystemExit): vg.speak('x', 'm', 'v')   # every key refused: stop, spend nothing
+        self.assertEqual(vg.spent_today(), set())
         with mock.patch.object(vg, 'post', lambda m, b, k: (400, {'error': {'code': 400, 'message': 'too long'}})):
             with self.assertRaises(SystemExit): vg.speak('x', 'm', 'v')
 
@@ -99,6 +103,7 @@ class Queue(Base):
         def record(ep, *rest):
             seen.append(ep)
             if ep == b: raise vg.AllKeysSpent('spent')
+            open(ep + '/wav/0.wav', 'w').close()
         with mock.patch.object(vg, 'record', record), self.assertRaises(SystemExit):
             vg.run()
         self.assertEqual(seen, [a, b])
@@ -106,9 +111,31 @@ class Queue(Base):
 
     def test_a_second_run_waits_for_the_first(self):
         self.assertTrue(vg.take_lock())
-        with self.assertRaises(SystemExit): vg.run()
-        os.utime(vg._lock(), (0, 0))                    # first run died long ago
-        self.assertTrue(vg.take_lock())
+        with mock.patch.object(vg, 'TOKEN', 'other'):
+            with self.assertRaises(SystemExit): vg.run()
+            self.assertTrue(os.path.isdir(vg._lock()))     # the waiting run leaves the owner's lock alone
+            os.utime(vg._lock(), (0, 0))                    # the first run died long ago
+            self.assertTrue(vg.take_lock())
+        vg.release_lock()                                   # the dead run cannot remove the new owner's lock
+        self.assertTrue(os.path.isdir(vg._lock()))
+
+    def test_an_episode_added_during_a_run_is_recorded_and_a_bad_line_skips_its_episode(self):
+        a = self.episode('a', 1); b = self.episode('b', 1); c = self.episode('c', 1)
+        vg.add(a, '2026-12-10'); vg.add(b, '2026-12-11')
+        seen = []
+        def record(ep, *rest):
+            seen.append(ep)
+            if ep == a: raise vg.BadLine('bad')
+            if ep == b: vg.add(c, '2026-12-12')
+            open(ep + '/wav/0.wav', 'w').close()
+        with mock.patch.object(vg, 'record', record), self.assertRaises(SystemExit):
+            vg.run()
+        self.assertEqual(seen, [a, b, c])
+
+    def test_a_broken_queue_file_is_not_overwritten(self):
+        open(vg.QUEUE, 'w').write('[{"ep"')
+        with self.assertRaises(ValueError): vg.add(self.episode('a', 1), '2026-12-10')
+        self.assertEqual(open(vg.QUEUE).read(), '[{"ep"')
 
 
 if __name__ == '__main__':

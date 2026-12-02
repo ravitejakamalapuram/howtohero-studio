@@ -22,7 +22,7 @@ alone. When a key reaches its daily limit the next one is used; spent keys are n
 the key) next to the queue until the next Pacific midnight, when Google resets the free quota.
 Every episode keeps ONE model and voice for all its lines; changing key does not change the voice.
 """
-import base64, datetime, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
+import base64, datetime, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request, uuid
 
 API = 'https://generativelanguage.googleapis.com/v1beta/models/'
 QUEUE = os.environ.get('ANAADI_VOICE_QUEUE', '/mnt/project-files/anaadi/voice-queue.json')
@@ -34,6 +34,18 @@ PROXY = 'proxy'
 
 class AllKeysSpent(Exception):
     pass
+
+
+class BadLine(Exception):
+    pass
+
+
+def write_json(path, data):
+    # Readers on other containers must never see a half-written file: write aside, then swap in.
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f'{path}.{uuid.uuid4().hex}.tmp'
+    with open(tmp, 'w') as f: json.dump(data, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, path)
 
 
 def keys():
@@ -62,9 +74,7 @@ def spent_today():
 
 
 def mark_spent(key):
-    s = spent_today() | {fingerprint(key)}
-    os.makedirs(os.path.dirname(_spent_path()), exist_ok=True)
-    json.dump({pacific_day(): sorted(s)}, open(_spent_path(), 'w'))
+    write_json(_spent_path(), {pacific_day(): sorted(spent_today() | {fingerprint(key)})})
 
 
 def post(model, body, key):
@@ -94,21 +104,26 @@ def speak(text, model, voice, sleep=time.sleep):
     body = {"contents": [{"parts": [{"text": text}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    refused = 0
     for key in keys():
         if fingerprint(key) in spent_today(): continue
         for attempt in range(3):
+            touch_lock()
             status, d = post(model, body, key)
             if status == 429 and not is_daily_limit(status, d) and attempt < 2:
                 sleep(65); continue                # per-minute limit: wait it out on the same key
             break
-        if is_daily_limit(status, d) or bad_key(status, d):
-            print(f'  key {fingerprint(key)} {"spent for today" if status == 429 else "refused (%s)" % status}; next key',
-                  file=sys.stderr)
+        if is_daily_limit(status, d):
+            print(f'  key {fingerprint(key)} spent for today; next key', file=sys.stderr)
             mark_spent(key); continue
+        if bad_key(status, d):                     # not remembered: the next run tries it again
+            print(f'  key {fingerprint(key)} refused ({status}): {json.dumps(d)[:200]}; next key', file=sys.stderr)
+            refused += 1; continue
         if 'error' in d: sys.exit(f'{model} error {status}: {json.dumps(d)[:300]}')
         try: return d['candidates'][0]['content']['parts'][0]['inlineData']
         except (KeyError, IndexError):
             print('  no audio in the answer:', json.dumps(d)[:300], file=sys.stderr); return None
+    if refused: sys.exit(f'{refused} key(s) were refused (not a daily limit); check the keys and the model name')
     raise AllKeysSpent(f'all {len(keys())} keys are spent for today; the queue continues after midnight Pacific (1:30 PM IST)')
 
 
@@ -141,16 +156,15 @@ def record(ep, model=MODEL, voice=VOICE, tempo=None):
             if d and d <= limit: break
             print(f"  line {l['id']} take {n + 1} rejected: {d and round(d, 1)} s, limit {round(limit, 1)} s", file=sys.stderr)
             if os.path.exists(out): os.remove(out)
-        else: sys.exit(f"line {l['id']}: two bad takes (too long or no audio)")
+        else: raise BadLine(f"{ep} line {l['id']}: two bad takes (too long or no audio); shorten the line")
         print(ep, l['id'], round(d, 2), 's')
-        touch_lock()
 
 
 # ---- shared queue ----
 
 def load_queue():
     try: return json.load(open(QUEUE))
-    except (OSError, ValueError): return []
+    except FileNotFoundError: return []     # a broken file stops here instead of being overwritten
 
 
 def missing(ep):
@@ -165,8 +179,7 @@ def add(ep, post_date, model=MODEL, voice=VOICE, tempo=None):
     q = [e for e in load_queue() if e['ep'] != ep]
     q.append({'ep': ep, 'postDate': post_date, 'model': model, 'voice': voice, 'tempo': tempo})
     q.sort(key=lambda e: (e['postDate'], e['ep']))
-    os.makedirs(os.path.dirname(QUEUE), exist_ok=True)
-    json.dump(q, open(QUEUE, 'w'), indent=1, ensure_ascii=False)
+    write_json(QUEUE, q)
 
 
 def order():
@@ -178,29 +191,53 @@ def _lock():
     return QUEUE + '.lock'
 
 
+TOKEN = uuid.uuid4().hex
+
+
+def _ours():
+    try: return open(_lock() + '/owner').read() == TOKEN
+    except OSError: return False
+
+
 def touch_lock():
-    if os.path.isdir(_lock()): os.utime(_lock())
+    if _ours(): os.utime(_lock())
 
 
-def take_lock(stale=1200):
-    try: os.mkdir(_lock()); return True
-    except FileExistsError:
-        if time.time() - os.path.getmtime(_lock()) > stale:     # a run that died; 20 min without a line
-            os.utime(_lock()); return True
-        return False
+def take_lock(stale=1800):
+    # The lock is a folder holding this run's token; it is touched before every request.
+    if os.path.isdir(_lock()) and time.time() - os.path.getmtime(_lock()) > stale:
+        try: os.rename(_lock(), f'{_lock()}.dead.{TOKEN}')   # a run that died; only one taker wins the rename
+        except OSError: return False
+    try: os.mkdir(_lock())
+    except FileExistsError: return False
+    open(_lock() + '/owner', 'w').write(TOKEN)
+    return True
+
+
+def release_lock():
+    if _ours():
+        os.remove(_lock() + '/owner'); os.rmdir(_lock())
 
 
 def run():
-    if not take_lock(): sys.exit('another thread is recording the queue now; check your wav/ folder later')
+    if not take_lock():
+        sys.exit('another thread is recording the queue now and will record your episode too; check your wav/ folder later')
+    failed = set()
     try:
-        for e in order():
+        while True:          # read the queue again after each episode, so episodes added meanwhile are recorded
+            todo = [e for e in order() if e['ep'] not in failed]
+            if not todo: break
+            e = todo[0]
             print(f"{e['postDate']} {e['ep']}: {missing(e['ep'])} lines to record")
-            record(e['ep'], e['model'], e['voice'], e.get('tempo'))
+            try: record(e['ep'], e['model'], e['voice'], e.get('tempo'))
+            except BadLine as x: print(x, file=sys.stderr); failed.add(e['ep'])
+            if missing(e['ep']) > 0: failed.add(e['ep'])     # never loop on an episode that did not finish
     except AllKeysSpent as x:
         status(); sys.exit(str(x))
     finally:
-        os.rmdir(_lock())
+        release_lock()
     status()
+    if failed: sys.exit('stopped on a bad line in: ' + ', '.join(sorted(failed)))
 
 
 def status():
@@ -217,4 +254,4 @@ if __name__ == '__main__':
     elif a[:1] == ['status']: status()
     else:
         try: record(*a[:4])
-        except AllKeysSpent as x: sys.exit(str(x))
+        except (AllKeysSpent, BadLine) as x: sys.exit(str(x))
