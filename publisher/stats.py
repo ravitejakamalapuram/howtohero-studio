@@ -77,6 +77,21 @@ def aged(m, age, post):
     return m if changed else None
 
 
+def live_at(data, platform, post):
+    """When a post went live: the publisher's time for that platform (data.postedTimes), else YouTube's scheduled
+    publishAt, else the upload time the platform reports. Anaadi and The Last Signal upload to YouTube days ahead
+    with a future publishAt, so the upload time would count days in which nobody could watch."""
+    for v in ((data.get('postedTimes') or {}).get(platform), data.get('publishAt') if platform == 'youtube' else None,
+              (post or {}).get('at')):
+        try:
+            when = dt.datetime.fromisoformat(str(v).replace('Z', '+00:00')) if v else None
+        except ValueError:
+            continue
+        if when:
+            return when if when.tzinfo else when.replace(tzinfo=dt.timezone.utc)
+    return None
+
+
 def snapshot(posts):
     """Stores each posted video's numbers at day 2 and day 7 in data.metrics.<platform> (see aged), so the weekly
     learn.py compares every video at the same age. posts: {post url: that post from Social Media Publisher's stats}."""
@@ -90,10 +105,10 @@ def snapshot(posts):
         for platform, url in links:
             if url not in posts:
                 continue
-            try:
-                age = (now - dt.datetime.fromisoformat(str(posts[url].get('at')).replace('Z', '+00:00'))).days
-            except ValueError:
+            when = live_at(data, platform if platform != 'carousel' else 'instagram', posts[url])
+            if not when or when > now:  # not live yet: its views are not day-2 views
                 continue
+            age = (now - when).days
             m = aged(metrics.get(platform), age, posts[url])
             if m:
                 metrics[platform], changed = m, True
@@ -118,28 +133,25 @@ def breakout_cfg(settings):
 
 def breakouts(items, posts, now, cfg=BREAKOUT):
     """[(item, platform, views, usual)] for videos posted in the last cfg days whose views are at least ratio times their
-    channel's usual views on that platform and at least minViews. Usual = the median day-2 views (data.metrics.<platform>.d2)
-    of that channel's other videos posted in the last baseDays; a channel with fewer than minSamples of them is skipped,
+    channel's usual views on that platform and at least minViews. Usual = the median of today's views of that channel's
+    other videos that went live on that platform in the last baseDays (live time from live_at, so a scheduled upload
+    counts from when it went public). Older videos have had longer to gather views, so this errs toward fewer alerts; a channel with fewer than minSamples of them is skipped,
     since a median of two videos says nothing."""
-    def at(url):
-        try:
-            return dt.datetime.fromisoformat(str(posts[url].get('at')).replace('Z', '+00:00'))
-        except (KeyError, ValueError):
-            return None
     base, fresh = {}, []
     for item in items:
         data = item.get('data') if isinstance(item.get('data'), dict) else {}
         for platform, url in (data.get('posted') or {}).items():
-            when = at(url) if isinstance(url, str) else None
-            if not when:
+            if not isinstance(url, str) or url not in posts:
+                continue
+            when = live_at(data, platform, posts[url])
+            views = posts[url].get('views')
+            if not when or when > now or not isinstance(views, (int, float)):
                 continue
             age = (now - when).total_seconds() / 86400
             key = (item_app(item), platform)
-            d2 = ((data.get('metrics') or {}).get(platform) or {}).get('d2')
-            if age <= cfg['baseDays'] and isinstance(d2, (int, float)):
-                base.setdefault(key, []).append((item['id'], d2))
-            views = posts[url].get('views')
-            if age <= cfg['days'] and isinstance(views, (int, float)):
+            if age <= cfg['baseDays']:
+                base.setdefault(key, []).append((item['id'], views))
+            if age <= cfg['days']:
                 fresh.append((item, platform, views, key))
     out = []
     for item, platform, views, key in fresh:
