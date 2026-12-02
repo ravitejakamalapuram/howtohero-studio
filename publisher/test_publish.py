@@ -699,6 +699,8 @@ class CarouselMissingSlide(unittest.TestCase):
                                                      'postedAt': '2026-12-01T14:00:00Z'}}
         self.updates = []
         self.saved = {k: getattr(publish, k) for k in ('inbox', 'inbox_file', 'job_exists', 'public_link', 'DRY', 'CHANNELS')}
+        self._sleep, publish.time.sleep = publish.time.sleep, lambda s: None
+        self.saved_social = publish.social
         publish.DRY = False
         publish.CHANNELS = dict(publish.CHANNELS, **{publish.DEFAULT_APP: dict(
             publish.CHANNELS[publish.DEFAULT_APP], carousel={'days': ['Wed'], 'time': '13:00', 'until': '2026-12-27'})})
@@ -708,6 +710,7 @@ class CarouselMissingSlide(unittest.TestCase):
     def tearDown(self):
         for k, v in self.saved.items():
             setattr(publish, k, v)
+        publish.time.sleep = self._sleep
 
     def fake(self, body):
         if body['action'] == 'list':
@@ -727,9 +730,25 @@ class CarouselMissingSlide(unittest.TestCase):
         publish.inbox, publish.inbox_file = self.fake, gone
         self.assertEqual(publish.run_carousel(self.WED), 1)
         self.assertIn('slide 2', self.updates[-1]['carouselFailed'])
-        self.assertTrue(self.updates[-1]['carouselStartedAt'])
+        self.assertNotIn('carouselStartedAt', self.updates[-1])  # it does not use up the day: the next video may go
         self.assertEqual(publish.run_carousel(self.WED + self.dt.timedelta(hours=1)), 0)  # the next run stays green
         self.assertIsNone(publish.carousel_pick([self.item], self.WED + self.dt.timedelta(days=3)))
+
+    def test_a_slide_that_comes_back_on_the_second_try_posts(self):
+        tries = []
+        def flaky(item_id, path, drive_id=None):
+            tries.append(drive_id)
+            if tries.count(drive_id) == 1 and drive_id == 'b1bbbbbbbbbb':
+                raise RuntimeError("download: {'code': 'not_found'}")
+            open(path, 'wb').close()
+        publish.inbox, publish.inbox_file = self.fake, flaky
+        publish.social = lambda body: {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'https://ig/p'}}}
+        try:
+            self.assertEqual(publish.run_carousel(self.WED), 0)
+        finally:
+            publish.social = self.saved_social
+        self.assertEqual(self.updates[-1]['carouselUrl'], 'https://ig/p')
+        self.assertNotIn('carouselFailed', self.updates[-1])
 
     def test_other_download_errors_retry_next_run(self):
         def down(*a, **k):
