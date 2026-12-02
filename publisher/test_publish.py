@@ -105,29 +105,26 @@ class PostFor(unittest.TestCase):
             self.assertNotIn('thumbnail', post)
 
 
-class ReplyText(unittest.TestCase):
-    def test_quoted_note_posts_only_the_quote(self):
-        self.assertEqual(replies.reply_text('just say "🙏 Thank you"', 'draft'), '🙏 Thank you')
-        self.assertEqual(replies.reply_text('🙏 Thank you just say "🙏 Thank you "', 'draft'), '🙏 Thank you')
+class QuotedReply(unittest.TestCase):
+    def test_instruction_notes(self):
+        self.assertEqual(replies.quoted_reply('just say "🙏 Thank you"'), '🙏 Thank you')
+        self.assertEqual(replies.quoted_reply('🙏 Thank you just say "🙏 Thank you "'), '🙏 Thank you')
+        self.assertEqual(replies.quoted_reply("just say 'Thanks'"), 'Thanks')
+        self.assertEqual(replies.quoted_reply('reply: “జై శ్రీరామ్ 🙏”'), 'జై శ్రీరామ్ 🙏')
 
-    def test_plain_note_or_draft(self):
-        self.assertEqual(replies.reply_text('Jai Hanuman 🙏', 'draft'), 'Jai Hanuman 🙏')
-        self.assertEqual(replies.reply_text('', ' draft '), 'draft')
-        self.assertEqual(replies.reply_text('Glad you liked "Hanuman Chalisa" 🙏', 'd'), 'Glad you liked "Hanuman Chalisa" 🙏')
-
-    def test_other_instruction_forms(self):
-        self.assertEqual(replies.reply_text('Just Say "🙏"', 'd'), '🙏')
-        self.assertEqual(replies.reply_text("just say 'Thanks'", 'd'), 'Thanks')
-        self.assertEqual(replies.reply_text('reply: “జై శ్రీరామ్ 🙏”', 'd'), 'జై శ్రీరామ్ 🙏')
+    def test_other_notes(self):
+        self.assertEqual(replies.quoted_reply('too formal, make it warmer'), '')
+        self.assertEqual(replies.quoted_reply('Glad you liked "Hanuman Chalisa"'), '')
+        self.assertEqual(replies.quoted_reply(''), '')
 
 class ReplyPosted(unittest.TestCase):
     def test_a_reply_another_run_claimed_is_not_posted(self):
-        item = {'id': 'reply-yt-1', 'note': '', 'data': {'platform': 'youtube', 'commentId': '1', 'reply': 'Thanks'}}
+        item = {'id': 'reply-yt-1', 'status': 'approved', 'note': '', 'data': {'platform': 'youtube', 'commentId': '1', 'reply': 'Thanks'}}
         posted = []
 
         def fake_inbox(req):
             if req['action'] == 'list':
-                return {'items': [item]}
+                return {'items': [item] if req['status'] == 'approved' else []}
             raise RuntimeError('already_claimed: replies holds it')
         old = (replies.inbox, replies.social, replies.DRY)
         replies.inbox, replies.social, replies.DRY = fake_inbox, lambda req: posted.append(req), False
@@ -138,11 +135,11 @@ class ReplyPosted(unittest.TestCase):
         self.assertEqual(posted, [])
 
     def test_posted_is_the_platform_link_so_the_inbox_live_card_has_a_button(self):
-        item = {'id': 'reply-ig-1', 'note': '', 'data': {'platform': 'instagram', 'commentId': '1', 'reply': 'Thank you',
+        item = {'id': 'reply-ig-1', 'status': 'approved', 'note': '', 'data': {'platform': 'instagram', 'commentId': '1', 'reply': 'Thank you',
                                                       'url': 'https://www.instagram.com/reel/x/'}}
         sent = []
         old = (replies.inbox, replies.social, replies.DRY)
-        replies.inbox = lambda req: {'items': [item]} if req['action'] == 'list' else sent.append(req) or {}
+        replies.inbox = lambda req: {'items': [item] if req['status'] == 'approved' else []} if req['action'] == 'list' else sent.append(req) or {}
         replies.social = lambda req: {'reply': {'id': 'r9'}}
         replies.DRY = False
         try:
@@ -153,6 +150,31 @@ class ReplyPosted(unittest.TestCase):
         data = sent[1]['set']['data']
         self.assertEqual(data['posted'], {'instagram': 'https://www.instagram.com/reel/x/'})
         self.assertEqual((data['replied']['text'], data['replied']['replyId']), ('Thank you', 'r9'))
+
+
+    def run_with(self, items):
+        sent, social = [], []
+        old = (replies.inbox, replies.social, replies.DRY)
+        replies.inbox = lambda req: {'items': [i for i in items if i['status'] == req['status']]} if req['action'] == 'list' else sent.append(req) or {}
+        replies.social = lambda req: social.append(req) or {'reply': {'id': 'r9'}}
+        replies.DRY = False
+        try:
+            self.assertEqual(replies.post_approved(), 0)
+        finally:
+            replies.inbox, replies.social, replies.DRY = old
+        return social
+
+    def test_approved_posts_the_draft_even_with_a_note(self):
+        social = self.run_with([{'id': 'a', 'status': 'approved', 'note': 'looks good', 'data': {'platform': 'instagram', 'commentId': '1', 'reply': 'Draft 🙏'}}])
+        self.assertEqual([s['text'] for s in social], ['Draft 🙏'])
+
+    def test_rejected_with_a_quoted_reply_posts_it_after_deleting_the_wrong_one(self):
+        social = self.run_with([
+            {'id': 'b', 'status': 'rejected', 'note': 'just say "🙏 Thank you"', 'data': {'platform': 'instagram', 'commentId': '2', 'reply': 'x', 'replaceReplyId': 'old1'}},
+            {'id': 'c', 'status': 'rejected', 'note': 'no reply: spam', 'data': {'platform': 'instagram', 'commentId': '3', 'reply': 'x'}},
+            {'id': 'd', 'status': 'rejected', 'note': 'say "hi"', 'data': {'platform': 'instagram', 'commentId': '4', 'replied': {'text': 'hi'}}},
+        ])
+        self.assertEqual([(s['action'], s.get('replyId') or s.get('text')) for s in social], [('deleteReply', 'old1'), ('reply', '🙏 Thank you')])
 
 
 class ReplyAccounts(unittest.TestCase):
