@@ -1336,6 +1336,16 @@ def carousel_pick(items, now):
     return max(fresh, key=lambda i: stamp(i['data'].get('postedAt')) or now - dt.timedelta(days=999), default=None)
 
 
+def carousel_give_up(item, now, why):
+    """Marks a carousel that can never post as started and failed, so carousel_pick passes over it. 1 (this run is red)."""
+    fresh = inbox({'action': 'get', 'id': item['id']})['item']
+    data = dict(fresh.get('data') or {}, carouselFailed=why)
+    data.setdefault('carouselStartedAt', now.isoformat(timespec='seconds'))
+    inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': data}})
+    print(f'carousel FAILED: {why}')
+    return 1
+
+
 def run_carousel(now=None):
     """Posts one How To Hero carousel on Instagram on the days in channels.json "carousel" (the 4-week pilot of
     29 Nov 2026), made from a posted video's own frames (pipeline2/carousel.mjs, data.carousel = Drive ids in
@@ -1357,7 +1367,14 @@ def run_carousel(now=None):
         with tempfile.TemporaryDirectory() as d:
             for n, drive_id in enumerate(data['carousel'][:10], 1):
                 path = os.path.join(d, f'{n}.jpg')
-                inbox_file(item['id'], path, drive_id)
+                try:
+                    inbox_file(item['id'], path, drive_id)
+                except RuntimeError as e:
+                    if 'not_found' not in str(e):
+                        raise  # a passing Inbox or network problem: the next run tries again
+                    # a slide that is gone stays gone: give this carousel up once, so the runs after it stay green
+                    # and the next carousel day takes the next video
+                    return carousel_give_up(item, now, f'slide {n} is missing from Drive ({drive_id})')
                 urls.append(public_link(path, f"{item['id']}-carousel-{n}.jpg", 'image/jpeg'))
         meta = ((data.get('meta') or {}).get('instagram') or {}) if isinstance(data.get('meta'), dict) else {}
         caption = (meta.get('text') or data.get('ig') or fallback_text(item, data)).strip()
