@@ -176,10 +176,13 @@ def missing(ep):
 def add(ep, post_date, model=MODEL, voice=VOICE, tempo=None):
     datetime.date.fromisoformat(post_date)    # YYYY-MM-DD, or it stops here
     ep = os.path.abspath(ep).rstrip('/')
-    q = [e for e in load_queue() if e['ep'] != ep]
-    q.append({'ep': ep, 'postDate': post_date, 'model': model, 'voice': voice, 'tempo': tempo})
-    q.sort(key=lambda e: (e['postDate'], e['ep']))
-    write_json(QUEUE, q)
+    entry = {'ep': ep, 'postDate': post_date, 'model': model, 'voice': voice, 'tempo': tempo}
+    for _ in range(5):       # threads may add at the same moment: write, wait, and check our entry survived
+        q = [e for e in load_queue() if e['ep'] != ep] + [entry]
+        write_json(QUEUE, sorted(q, key=lambda e: (e['postDate'], e['ep'])))
+        time.sleep(1)
+        if entry in load_queue(): return
+    sys.exit('could not add the episode to the voice queue; run the command again')
 
 
 def order():

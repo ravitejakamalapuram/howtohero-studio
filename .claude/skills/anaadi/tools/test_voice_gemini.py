@@ -15,9 +15,10 @@ class Base(unittest.TestCase):
         vg.QUEUE = os.path.join(self.dir, 'voice-queue.json')
         self.env = mock.patch.dict(os.environ, {'GEMINI_API_KEYS': 'kA, kB', 'GEMINI_API_KEY': 'from-proxy'})
         self.env.start()
+        self.nap = mock.patch.object(vg.time, 'sleep', lambda s: None); self.nap.start()
 
     def tearDown(self):
-        self.env.stop()
+        self.env.stop(); self.nap.stop()
 
     def episode(self, name, n_lines, n_done=0):
         ep = os.path.join(self.dir, name)
@@ -92,6 +93,16 @@ class Queue(Base):
         q = vg.load_queue()
         self.assertEqual(len(q), 1)
         self.assertEqual((q[0]['postDate'], q[0]['model'], q[0]['voice']), ('2026-12-19', 'm2', 'Puck'))
+
+    def test_an_entry_dropped_by_another_thread_is_written_again(self):
+        a = self.episode('a', 1); b = self.episode('b', 1)
+        vg.add(a, '2026-12-10')
+        real = vg.write_json; first = []
+        def racing(path, q):
+            real(path, q)
+            if not first: first.append(1); real(path, [e for e in q if e['ep'] != b])   # another thread's stale write
+        with mock.patch.object(vg, 'write_json', racing): vg.add(b, '2026-12-11')
+        self.assertEqual([e['ep'] for e in vg.load_queue()], [a, b])
 
     def test_a_bad_date_is_refused(self):
         with self.assertRaises(ValueError): vg.add(self.episode('a', 1), '19 Dec')
