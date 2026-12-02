@@ -42,7 +42,7 @@ Rank the cards that pass by how likely a stranger is to stop scrolling and share
 
 ## The daily mix
 
-Numbers live in `flow.json` under `scout`:
+Numbers come from `python3 jobsettings.py` under `scout` (the owner sets them on the Inbox card "How To Hero · Jobs"; `flow.json` holds only the defaults):
 - `news`: `newsMin` to `newsMax` story cards, never padded with weak stories (`NEWS.md`).
 - `mix`: how many idea cards of each kind per run (for example 4 curiosity, 3 explainer, 3 fact). If a kind has no card that passes the bar, propose fewer; don't fill the gap with another kind.
 - `doc`: at most `docsPerWeek` documentary cards a week, only when fewer than `maxOpenDocs` `doc-` cards are pending or approved. Propose one only on the weekday in `docDay`.

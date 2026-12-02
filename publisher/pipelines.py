@@ -15,6 +15,14 @@ import os
 
 import occasions
 
+import sys as _sys
+_sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.claude', 'skills', 'how-to-hero-video'))
+try:
+    import jobsettings  # noqa: E402  the How To Hero job limits card (one list, shared with the jobs)
+except Exception as e:  # a moved skill folder must never stop a post
+    print(f'jobsettings not loaded: {e}')
+    jobsettings = None
+
 HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 PLAN_NOTE = 'Leave empty to keep the plan\'s own times (publisher/series.json).'
@@ -91,9 +99,15 @@ def declare(ctx):
           help='From the Instagram audit (28 Nov): more than one space video a day reads as repetitive. 0 holds them all.'),
         info('postsTo', 'Platforms', 'Posts to (in this order)', 'How To Hero page, Where it posts',
              'Inbox, the How To Hero channel page: "Where it posts". The publisher posts in that order.'),
-        info('build', 'Build', 'Build trigger and limits', 'System › Automation',
-             'Inbox, System › Automation: "Build-on-approve: least time between calls". Approving an idea or story starts a build.'),
+        info('build', 'Build', 'Build trigger and limits', 'System › Automation; "How To Hero · Jobs"',
+             'Inbox, System › Automation: "Build-on-approve: least time between calls". Approving an idea or story starts a build. '
+             'The build, fix and scout limits are on the "How To Hero · Jobs" card.'),
     ]
+    try:  # a broken flow.json drops only this card, never the posting cards
+        if jobsettings:
+            out[jobsettings.APP] = jobsettings.declare()
+    except Exception as e:
+        print(f'How To Hero job settings not declared: {e}')
     out[NEWS] = [
         S('newsTimes', 'Schedule', 'News: post at', 'times', list(ctx.get('news') or []), **WAKES,
           help='Approving a news video posts it right away; one held back by the rules below goes out at the next of these times.'),
@@ -114,6 +128,12 @@ def declare(ctx):
         out[CHINNI] = [
             S('postTimes', 'Schedule', 'Post times (every day)', 'times', times(CHINNI), **WAKES, help='When a video goes out; each time takes one video.'),
             info('build', 'Build', 'Build trigger and limits', 'System › Automation', 'Inbox, System › Automation: "Build-on-approve: least time between calls".'),
+            S('reelsPerRun', 'Build', 'Reels made in one run', 'int', 1, min=0, max=5, unit='reels',
+              help='The video job (chinni-slokalu jobs/video.md) makes at most this many. 0 pauses it.'),
+            S('maxPendingIdeas', 'Build', 'Scout: add no ideas while this many wait for you', 'int', 3, min=1, max=50, unit='ideas',
+              help='The scout job (jobs/scout.md) stops when this many sloka ideas are still pending your review.'),
+            S('buildAheadDays', 'Build', 'Build a festival\'s sloka first when the festival is within', 'int', 21, min=0, max=60, unit='days',
+              help='The video job builds the approved idea whose festival comes soonest in this window first, so it is ready in time. 0: oldest first.'),
             S('occasionDays', 'Strategy', 'Festival window', 'int', OCCASION_DAYS, min=0, max=14, unit='days',
               help='A sloka whose festival or vrat (Ekadashi, Pradosham, Hanuman Jayanti, ...) falls within this many days goes out '
                    'on that day, or the nearest free day before it; one waiting further back in the queue moves up. Never held '

@@ -229,6 +229,29 @@ class InstagramSeries(unittest.TestCase):
         role = next(x for x in cards['Anaadi · Mahagatha'] if x['key'] == 'role')
         self.assertEqual((role['default'], role['choices']), ('main', ['main', 'proven', 'pilot', 'paused']))
 
+    def test_job_limits_card_is_declared_from_flow_json(self):
+        cards = publish.pipelines.declare(publish.pipeline_ctx())
+        js = publish.pipelines.jobsettings
+        flow = js.load_flow()
+        card = {x['key']: x for x in cards[js.APP]}
+        self.assertEqual(card['maxQueueDays']['default'], flow['build']['maxQueueDays'])
+        self.assertEqual(card['fixesPerRun']['default'], flow['fix']['maxPerRun'])
+        self.assertEqual(card['mixCuriosity']['default'], flow['scout']['mix']['curiosity'])
+        self.assertLessEqual(len(card), 40)  # the Inbox takes at most 40 settings per app
+        for x in card.values():
+            if x['type'] == 'int':
+                self.assertTrue(x['min'] <= x['default'] <= x['max'], x['key'])
+        chinni = {x['key']: x.get('default') for x in cards['Chinni Slokalu']}
+        self.assertEqual((chinni['reelsPerRun'], chinni['maxPendingIdeas'], chinni['buildAheadDays']), (1, 3, 21))
+
+    def test_job_limits_owner_values_override_flow_json(self):
+        js = publish.pipelines.jobsettings
+        flow = js.merged({'maxQueueDays': 3, 'buildPaused': True, 'mixFact': 5, 'docDay': 'Monday', 'unknown': 9})
+        self.assertEqual((flow['build']['maxQueueDays'], flow['build']['paused']), (3, True))
+        self.assertEqual((flow['scout']['mix']['fact'], flow['scout']['docDay']), (5, 'Monday'))
+        self.assertNotIn('unknown', flow['build'])
+        self.assertEqual(js.merged({})['build'], js.load_flow()['build'])
+
     def test_lane_help_names_clock_times(self):
         cards = publish.pipelines.declare(publish.pipeline_ctx())
         help_ = lambda app, key: next(x for x in cards[app] if x['key'] == key)['help']
