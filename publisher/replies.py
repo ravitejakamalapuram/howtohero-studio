@@ -6,8 +6,8 @@ Runs at the start of every publish run (see .github/workflows/publish.yml), in t
 
 1. Posts approved replies. Each Inbox item of type "reply" that is approved goes out through Social Media Publisher,
    then is marked "posted". If the user wrote a note when approving, the note is posted instead of the draft,
-   so a reply can be edited on the way. A note that quotes text (say `just say "🙏 Thank you"`) is an instruction:
-   only the quoted text is posted (reply_text). Social Media Publisher returns the first reply when the same text is sent
+   so a reply can be edited on the way. An instruction note (`just say "🙏 Thank you"`)
+   posts only its quoted reply (reply_text). Social Media Publisher returns the first reply when the same text is sent
    to the same comment again, so a rerun never posts twice; each
    item is claimed first, so two runs at once (replies.yml and publish.yml) never post it twice either.
 2. Pulls new comments. Each viewer comment from the last MAX_AGE_DAYS that the channel hasn't answered becomes
@@ -41,12 +41,13 @@ def when(s):
     return dt.datetime.fromisoformat(s)
 
 
-QUOTED = re.compile(r'"([^"]+)"|“([^”]+)”')
+# "just say "X"", "reply 'X'": an instruction word, then the reply in quotes
+INSTRUCTION = re.compile(r"""\b(?:say|reply|write|post)\b\W*?(?:"([^"]*)"|“([^”]*)”|'([^']*)')""", re.I)
 
 def reply_text(note, draft):
-    """The text to post: the note's last quoted part, else the note, else the draft."""
+    """The text to post: the quoted reply of an instruction note, else the note, else the draft."""
     note = (note or '').strip()
-    quoted = [a or b for a, b in QUOTED.findall(note)]
+    quoted = [x for m in INSTRUCTION.findall(note) for x in m if x.strip()]
     return (quoted[-1].strip() if quoted else note) or (draft or '').strip()
 
 def post_approved():

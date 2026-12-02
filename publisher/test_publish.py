@@ -113,6 +113,12 @@ class ReplyText(unittest.TestCase):
     def test_plain_note_or_draft(self):
         self.assertEqual(replies.reply_text('Jai Hanuman 🙏', 'draft'), 'Jai Hanuman 🙏')
         self.assertEqual(replies.reply_text('', ' draft '), 'draft')
+        self.assertEqual(replies.reply_text('Glad you liked "Hanuman Chalisa" 🙏', 'd'), 'Glad you liked "Hanuman Chalisa" 🙏')
+
+    def test_other_instruction_forms(self):
+        self.assertEqual(replies.reply_text('Just Say "🙏"', 'd'), '🙏')
+        self.assertEqual(replies.reply_text("just say 'Thanks'", 'd'), 'Thanks')
+        self.assertEqual(replies.reply_text('reply: “జై శ్రీరామ్ 🙏”', 'd'), 'జై శ్రీరామ్ 🙏')
 
 class ReplyPosted(unittest.TestCase):
     def test_a_reply_another_run_claimed_is_not_posted(self):
