@@ -24,13 +24,13 @@ JOBS = [
     ('maxQueueDays', 'build.maxQueueDays', 'Build run', 'Build no new ideas while the queue is longer than', 'int', 1, 60, 'days',
      'Approved evergreen videos waiting to post, in days at the card\'s post times. Over this, the run builds only news. '
      'Ideas built far ahead wait months and miss newer rules.'),
-    ('maxPerRun', 'build.maxPerRun', 'Build run', 'Videos built in one run', 'int', 1, 50, 'videos', None),
-    ('budgetMinutes', 'build.budgetMinutes', 'Build run', 'Time a run may take', 'int', 30, 480, 'min',
+    ('maxPerRun', 'build.maxPerRun', 'Build run', 'Videos built in one run', 'int', 0, 50, 'videos', None),
+    ('budgetMinutes', 'build.budgetMinutes', 'Build run', 'Time a run may take', 'int', 10, 480, 'min',
      'A run starts no new video after this long.'),
     ('maxRebuildsPerRun', 'build.maxRebuildsPerRun', 'Build run', 'Queued videos rebuilt under the hook rules in one run', 'int', 0, 20, 'videos',
      '0 stops the rebuilds.'),
     ('maxVersionsPerRun', 'build.maxVersionsPerRun', 'Build run', 'Platform versions made in one run', 'int', 0, 30, 'videos', None),
-    ('maxFixes', 'fix.maxFixes', 'Fixes', 'Fix attempts per rejected item', 'int', 1, 10, 'tries',
+    ('maxFixes', 'fix.maxFixes', 'Fixes', 'Fix attempts per rejected item', 'int', 0, 10, 'tries',
      'An item rejected more times than this is left rejected.'),
     ('fixesPerRun', 'fix.maxPerRun', 'Fixes', 'Rejected items fixed in one run', 'int', 0, 10, 'items', None),
     ('newsMin', 'scout.newsMin', 'Scout', 'News cards a day: at least', 'int', 0, 20, 'cards',
@@ -77,7 +77,7 @@ def declare(flow=None):
         else:
             s['default'] = bool(d) if type_ == 'bool' else int(d if d is not None else 0)
         if type_ == 'int':
-            s.update(min=lo, max=max(hi, s['default']))
+            s.update(min=min(lo, s['default']), max=max(hi, s['default']))
         if unit:
             s['unit'] = unit
         if help_:
@@ -100,15 +100,23 @@ def merged(values, flow=None):
 
 
 def main():
-    try:
-        out = subprocess.run([os.path.join(HERE, 'inbox.sh'), 'call', '{"action":"settings"}'],
-                             capture_output=True, text=True, timeout=180, check=True).stdout
-        values = ((json.loads(out).get('apps') or {}).get(APP) or {}).get('values') or {}
-        if not values:
-            print(f'jobsettings: no "{APP}" card in the Inbox yet; using flow.json', file=sys.stderr)
-    except Exception as e:  # never print the reply: it may hold links
-        print(f'jobsettings: Inbox not reached ({type(e).__name__}); using flow.json', file=sys.stderr)
-        values = {}
+    values, err = None, None
+    for _ in range(2):
+        try:
+            out = subprocess.run([os.path.join(HERE, 'inbox.sh'), 'call', '{"action":"settings"}'],
+                                 capture_output=True, text=True, timeout=600, check=True).stdout
+            values = ((json.loads(out).get('apps') or {}).get(APP) or {}).get('values') or {}
+            break
+        except Exception as e:  # never print the reply: it may hold links
+            err = type(e).__name__
+    if values is None:
+        # Fail closed: the owner may have paused builds or lowered a limit on the card. The defaults are printed for
+        # reference, but the exit code tells the job to stop.
+        print(f'jobsettings: Inbox not reached twice ({err}); the owner\'s settings are unknown', file=sys.stderr)
+        print(json.dumps(merged({}), indent=1))
+        sys.exit(2)
+    if not values:
+        print(f'jobsettings: no "{APP}" card in the Inbox yet; using flow.json', file=sys.stderr)
     print(json.dumps(merged(values), indent=1))
 
 

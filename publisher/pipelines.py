@@ -17,7 +17,11 @@ import occasions
 
 import sys as _sys
 _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.claude', 'skills', 'how-to-hero-video'))
-import jobsettings  # noqa: E402  the How To Hero job limits card (one list, shared with the jobs)
+try:
+    import jobsettings  # noqa: E402  the How To Hero job limits card (one list, shared with the jobs)
+except Exception as e:  # a moved skill folder must never stop a post
+    print(f'jobsettings not loaded: {e}')
+    jobsettings = None
 
 HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -99,7 +103,11 @@ def declare(ctx):
              'Inbox, System › Automation: "Build-on-approve: least time between calls". Approving an idea or story starts a build. '
              'The build, fix and scout limits are on the "How To Hero · Jobs" card.'),
     ]
-    out[jobsettings.APP] = jobsettings.declare()
+    try:  # a broken flow.json drops only this card, never the posting cards
+        if jobsettings:
+            out[jobsettings.APP] = jobsettings.declare()
+    except Exception as e:
+        print(f'How To Hero job settings not declared: {e}')
     out[NEWS] = [
         S('newsTimes', 'Schedule', 'News: post at', 'times', list(ctx.get('news') or []), **WAKES,
           help='Approving a news video posts it right away; one held back by the rules below goes out at the next of these times.'),
