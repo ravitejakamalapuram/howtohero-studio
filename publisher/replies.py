@@ -47,6 +47,8 @@ INSTRUCTION = re.compile(r"""\b(?:say|reply|write|post)\b\W*?(?:"([^"]*)"|“([^
 
 def quoted_reply(note):
     """The reply a rejection note dictates (`just say "🙏 Thank you"`), or ''."""
+    if re.search(r"^\s*no reply|\b(?:don'?t|do not|never|not)\b", note or '', re.I):
+        return ''  # "don't say "sorry"" forbids a text, it doesn't dictate one
     quoted = [x for m in INSTRUCTION.findall(note or '') for x in m if x.strip()]
     return quoted[-1].strip() if quoted else ''
 
@@ -80,7 +82,7 @@ def post_approved():
             continue
         acct = {'account': d['account']} if d.get('account') else {}
         try:
-            if d.get('replaceReplyId'):  # a wrong reply posted earlier: take it back first
+            if d.get('replaceReplyId') and d.get('platform') in ('instagram', 'facebook'):  # a wrong earlier reply: take it back first
                 social(dict({'action': 'deleteReply', 'platform': d.get('platform', 'youtube'), 'replyId': d['replaceReplyId']}, **acct))
                 d = {k: v for k, v in d.items() if k != 'replaceReplyId'}
             r = social(dict({'action': 'reply', 'platform': d.get('platform', 'youtube'), 'commentId': d['commentId'], 'text': text}, **acct))['reply']

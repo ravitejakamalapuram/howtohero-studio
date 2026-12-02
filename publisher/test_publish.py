@@ -116,6 +116,8 @@ class QuotedReply(unittest.TestCase):
         self.assertEqual(replies.quoted_reply('too formal, make it warmer'), '')
         self.assertEqual(replies.quoted_reply('Glad you liked "Hanuman Chalisa"'), '')
         self.assertEqual(replies.quoted_reply(''), '')
+        self.assertEqual(replies.quoted_reply('don\'t say "sorry"'), '')
+        self.assertEqual(replies.quoted_reply('no reply: spam, say "x"'), '')
 
 class ReplyPosted(unittest.TestCase):
     def test_a_reply_another_run_claimed_is_not_posted(self):
