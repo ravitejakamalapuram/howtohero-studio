@@ -79,4 +79,10 @@ def upcoming(today, days=21, evs=None):
     """A short line of the calendar's next events, for the Settings card."""
     rows = [f'{d:%a %d %b} {name}' for d, _, name in (evs if evs is not None else events())
             if today <= d <= today + dt.timedelta(days=days)]
-    return '; '.join(rows[:8]) or 'none in the next three weeks'
+    # The Inbox refuses an info value over 200 characters, and with it the whole Settings card, so keep under that.
+    line = ''
+    for r in rows[:8]:
+        if len(line) + len(r) + 2 > 200:
+            break
+        line = f'{line}; {r}' if line else r
+    return line or 'none in the next three weeks'
