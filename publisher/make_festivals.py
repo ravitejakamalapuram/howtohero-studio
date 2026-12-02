@@ -137,6 +137,7 @@ def build(start, end):
         ('kalabhairava-jayanti', 'Kalabhairava Jayanti', 'Kartika', 23, 'midnight'),
         ('karthika-masam-start', 'Karthika Masam begins', 'Kartika', 1, 'sunrise'),
         ('karthika-purnima', 'Karthika Purnima', 'Kartika', 15, 'sunrise'),
+        ('vivah-panchami', 'Vivah Panchami (Sita Rama Kalyanam)', 'Margashirsha', 5, 'sunrise'),
         ('subrahmanya-shashti', 'Subrahmanya Shashti', 'Margashirsha', 6, 'sunrise'),
         ('gita-jayanti', 'Gita Jayanti (Mokshada Ekadashi)', 'Margashirsha', 11, 'sunrise'),
         ('hanuman-vratam', 'Hanuman Vratam', 'Margashirsha', 13, 'sunrise'),
