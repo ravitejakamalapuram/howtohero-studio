@@ -123,6 +123,19 @@ class Queue(Base):
         self.assertEqual(seen, [a, b])
         self.assertFalse(os.path.exists(vg._lock()))   # the lock is freed
 
+    def test_a_used_up_model_skips_to_episodes_on_another_model(self):
+        a = self.episode('a', 1); b = self.episode('b', 1); c = self.episode('c', 1)
+        vg.add(a, '2026-12-10'); vg.add(b, '2026-12-11', 'other-model'); vg.add(c, '2026-12-12')
+        seen = []
+        def record(ep, model, *rest):
+            seen.append(ep)
+            if model == vg.MODEL: raise vg.AllKeysSpent('spent')
+            open(ep + '/wav/0.wav', 'w').close()
+        with mock.patch.object(vg, 'record', record), self.assertRaises(SystemExit):
+            vg.run()
+        self.assertEqual(seen, [a, b])                  # c waits: its model is used up
+        self.assertEqual(vg.missing(b), 0)
+
     def test_a_second_run_waits_for_the_first(self):
         self.assertTrue(vg.take_lock())
         with mock.patch.object(vg, 'TOKEN', 'other'):

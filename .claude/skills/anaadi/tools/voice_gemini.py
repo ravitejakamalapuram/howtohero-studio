@@ -235,20 +235,21 @@ def release_lock():
 def run():
     if not take_lock():
         sys.exit('another thread is recording the queue now and will record your episode too; check your wav/ folder later')
-    failed = set()
+    failed, used_up, spent = set(), set(), None
     try:
         while True:          # read the queue again after each episode, so episodes added meanwhile are recorded
-            todo = [e for e in order() if e['ep'] not in failed]
+            todo = [e for e in order() if e['ep'] not in failed and e['model'] not in used_up]
             if not todo: break
             e = todo[0]
             print(f"{e['postDate']} {e['ep']}: {missing(e['ep'])} lines to record")
             try: record(e['ep'], e['model'], e['voice'], e.get('tempo'))
             except BadLine as x: print(x, file=sys.stderr); failed.add(e['ep'])
+            except AllKeysSpent as x: spent = x; used_up.add(e['model']); continue   # later episodes may use another model
             if missing(e['ep']) > 0: failed.add(e['ep'])     # never loop on an episode that did not finish
-    except AllKeysSpent as x:
-        status(); sys.exit(str(x))
     finally:
         release_lock()
+    if spent and any(missing(e['ep']) > 0 for e in load_queue()):
+        status(); sys.exit(str(spent))
     status()
     if failed: sys.exit('stopped on a bad line in: ' + ', '.join(sorted(failed)))
 
