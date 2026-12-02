@@ -231,6 +231,11 @@ class BreakoutScheduledUploads(unittest.TestCase):
     """2 Dec 2026 regression: Anaadi uploads YouTube Shorts days ahead with a future publishAt. The day-2 snapshot
     was read 2 days after the upload, before the video went public (d2 0 to 86), so every Anaadi post looked like
     a breakout against a usual of about 85."""
+
+    def test_carousel_counts_from_its_own_post_time(self):
+        data = {'postedTimes': {'instagram': '2026-11-25T00:00:00Z'}, 'carouselPostedAt': '2026-11-30T00:00:00Z'}
+        self.assertEqual(stats.live_at(data, 'carousel', {}).day, 30)
+
     import datetime as _dt
     NOW = _dt.datetime(2026, 12, 2, 1, 30, tzinfo=_dt.timezone.utc)
 

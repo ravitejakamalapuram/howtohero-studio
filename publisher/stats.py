@@ -81,8 +81,10 @@ def live_at(data, platform, post):
     """When a post went live: the publisher's time for that platform (data.postedTimes), else YouTube's scheduled
     publishAt, else the upload time the platform reports. Anaadi and The Last Signal upload to YouTube days ahead
     with a future publishAt, so the upload time would count days in which nobody could watch."""
-    for v in ((data.get('postedTimes') or {}).get(platform), data.get('publishAt') if platform == 'youtube' else None,
-              (post or {}).get('at')):
+    times = data.get('postedTimes') if isinstance(data.get('postedTimes'), dict) else {}
+    platform = str(platform).lower()
+    own = data.get('carouselPostedAt') if platform == 'carousel' else times.get(platform)  # the carousel posts after the Reel
+    for v in (own, data.get('publishAt') if platform == 'youtube' else None, (post or {}).get('at')):
         try:
             when = dt.datetime.fromisoformat(str(v).replace('Z', '+00:00')) if v else None
         except ValueError:
@@ -105,7 +107,7 @@ def snapshot(posts):
         for platform, url in links:
             if url not in posts:
                 continue
-            when = live_at(data, platform if platform != 'carousel' else 'instagram', posts[url])
+            when = live_at(data, platform, posts[url])
             if not when or when > now:  # not live yet: its views are not day-2 views
                 continue
             age = (now - when).days
