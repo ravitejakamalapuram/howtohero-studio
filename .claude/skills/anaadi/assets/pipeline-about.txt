@@ -1,4 +1,4 @@
-Anaadi tells Indian mythology in story order, one short episode a day on YouTube, in Telugu.
+Anaadi tells Indian mythology in story order, in Telugu, as short episodes in several series, plus long-form chants (Bhakti).
 
 0. Which series. Mahagatha is built first; side series follow their role on their settings card (proven, pilot, paused) and the numbers on "Anaadi · Build priority". A pilot makes a few episodes, posts on YouTube only, and comes back to you as a decision: keep, or pause.
 
@@ -7,6 +7,6 @@ Anaadi tells Indian mythology in story order, one short episode a day on YouTube
 3. Shots. Start frames are made from the approved sheets, then turned into clips with Gemini video.
 4. Build. Clips, voice, Telugu captions and source tags are put together into one 45 to 60 second video.
 5. Review. The finished episode arrives here as a video approval, numbered "Ep N".
-6. Post. Approved episodes are scheduled on YouTube by themselves, strictly in episode order, one a day at 19:30 IST, and added to the season playlist. Once live on YouTube, an episode of a non-pilot series also goes to Instagram, Facebook and Threads.
+6. Post. Approved episodes are scheduled on YouTube by themselves, strictly in episode order within each series, at that series' own time (Today lists them), and added to the season playlist. Once live on YouTube, an episode of a non-pilot series also goes to Instagram, Facebook and Threads.
 
-Episodes are built ahead as fast as the free Gemini limits allow; only posting is once a day.
+Episodes are built ahead as fast as the free Gemini limits allow; posting keeps to each series' times.
