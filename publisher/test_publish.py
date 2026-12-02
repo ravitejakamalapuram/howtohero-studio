@@ -775,3 +775,13 @@ class Occasions(unittest.TestCase):
                            dict(self.card('bad'), data={'app': 'Chinni Slokalu', 'occasion': {'keys': 5, 'weekdays': None}})],
                           '2026-12-16T20:00:00+05:30')
         self.assertEqual(got, {'bad': '2026-12-18T18:30'})
+
+
+
+class CalendarLineTest(unittest.TestCase):
+    def test_festival_calendar_line_fits_the_inbox_limit(self):
+        """The Inbox refuses an info value over 200 characters, and with it Chinni Slokalu's whole Settings card."""
+        import datetime as dt
+        import occasions
+        for d in range(0, 420, 3):
+            self.assertLessEqual(len(occasions.upcoming(dt.date(2026, 11, 25) + dt.timedelta(days=d))), 200)
