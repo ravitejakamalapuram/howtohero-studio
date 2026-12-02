@@ -846,6 +846,26 @@ class Occasions(unittest.TestCase):
                           '2026-12-16T20:00:00+05:30')
         self.assertEqual(got, {'bad': '2026-12-18T18:30'})
 
+    def owner(self, id, slot=None):
+        c = self.card(id, slot=slot)
+        c['data']['origin'] = 'owner'
+        return c
+
+    def test_owner_card_takes_the_first_scout_time_and_festivals_stay(self):
+        items = [self.card(f'q{d}', slot=f'2026-12-{d}T18:30:00+05:30') for d in range(17, 21)]
+        items[0] = self.card('han', slot='2026-12-17T18:30:00+05:30', keys=['hanuman-vratam'], days=['tue', 'sat'])
+        items.append(self.owner('mine'))
+        got = self.run_at(items, '2026-12-16T20:00:00+05:30')
+        self.assertEqual(got, {'mine': '2026-12-18T18:30', 'q18': '2026-12-21T18:30'})
+
+    def test_owner_card_does_not_jump_other_owner_cards(self):
+        items = [self.owner('o1', slot='2026-12-17T18:30:00+05:30'), self.card('q18', slot='2026-12-18T18:30:00+05:30'),
+                 self.owner('o2')]
+        self.assertEqual(self.run_at(items, '2026-12-16T20:00:00+05:30'), {'o2': '2026-12-18T18:30', 'q18': '2026-12-19T18:30'})
+
+    def test_owner_card_with_nothing_to_jump_takes_the_next_free_time(self):
+        self.assertEqual(self.run_at([self.owner('mine')], '2026-12-16T20:00:00+05:30'), {'mine': '2026-12-17T18:30'})
+
 
 
 class CalendarLineTest(unittest.TestCase):
