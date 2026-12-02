@@ -5,9 +5,10 @@ Runs at the start of every publish run (see .github/workflows/publish.yml), in t
 .github/workflows/replies.yml (step 1 only, --post-only) the moment a reply is approved.
 
 1. Posts approved replies. Each Inbox item of type "reply" that is approved goes out through Social Media Publisher,
-   then is marked "posted". If the user wrote a note when approving, the note is posted instead of the draft,
-   so a reply can be edited on the way. An instruction note (`just say "🙏 Thank you"`)
-   posts only its quoted reply (reply_text). Social Media Publisher returns the first reply when the same text is sent
+   then is marked "posted". An approved reply always posts the draft; a note on it is only a remark for Claude.
+   A rejected reply whose reason dictates the text in quotes (`just say "🙏 Thank you"`) posts that text; other
+   rejection reasons are redrafted by Claude (SKILL.md "Comment replies"). data.replaceReplyId deletes a wrong
+   earlier reply before posting. Social Media Publisher returns the first reply when the same text is sent
    to the same comment again, so a rerun never posts twice; each
    item is claimed first, so two runs at once (replies.yml and publish.yml) never post it twice either.
 2. Pulls new comments. Each viewer comment from the last MAX_AGE_DAYS that the channel hasn't answered becomes
@@ -44,17 +45,27 @@ def when(s):
 # "just say "X"", "reply 'X'": an instruction word, then the reply in quotes
 INSTRUCTION = re.compile(r"""\b(?:say|reply|write|post)\b\W*?(?:"([^"]*)"|“([^”]*)”|'([^']*)')""", re.I)
 
-def reply_text(note, draft):
-    """The text to post: the quoted reply of an instruction note, else the note, else the draft."""
-    note = (note or '').strip()
-    quoted = [x for m in INSTRUCTION.findall(note) for x in m if x.strip()]
-    return (quoted[-1].strip() if quoted else note) or (draft or '').strip()
+def quoted_reply(note):
+    """The reply a rejection note dictates (`just say "🙏 Thank you"`), or ''."""
+    if re.search(r"^\s*no reply|\b(?:don'?t|do not|never|not)\b", note or '', re.I):
+        return ''  # "don't say "sorry"" forbids a text, it doesn't dictate one
+    quoted = [x for m in INSTRUCTION.findall(note or '') for x in m if x.strip()]
+    return quoted[-1].strip() if quoted else ''
+
+def to_post():
+    """[(item, text)]: approved replies post their draft as is (a note is only a remark for Claude); a rejected
+    reply whose reason dictates the reply in quotes posts that text. Other rejections wait for Claude to redraft."""
+    out = [(it, (it.get('data') or {}).get('reply', '').strip()) for it in inbox({'action': 'list', 'type': 'reply', 'status': 'approved', 'limit': 100})['items']]
+    for it in inbox({'action': 'list', 'type': 'reply', 'status': 'rejected', 'limit': 1000})['items']:
+        d = it.get('data') if isinstance(it.get('data'), dict) else {}
+        if not d.get('replied') and not d.get('redrafted') and quoted_reply(it.get('note')):
+            out.append((it, quoted_reply(it.get('note'))))
+    return out
 
 def post_approved():
     failed = 0
-    for it in inbox({'action': 'list', 'type': 'reply', 'status': 'approved', 'limit': 100})['items']:
+    for it, text in to_post():
         d = it.get('data') if isinstance(it.get('data'), dict) else {}
-        text = reply_text(it.get('note'), d.get('reply'))
         if not text or not d.get('commentId'):
             print(f"skip {it['id']}: no reply text or comment id")
             continue
@@ -66,12 +77,15 @@ def post_approved():
         except RuntimeError as e:
             print(f"  skipped: {e}")
             continue
-        if got.get('status', 'approved') != 'approved':
+        if got.get('status', it['status']) != it['status']:
             print(f"  skipped: now {got.get('status')}")
             continue
+        acct = {'account': d['account']} if d.get('account') else {}
         try:
-            r = social(dict({'action': 'reply', 'platform': d.get('platform', 'youtube'), 'commentId': d['commentId'], 'text': text},
-                            **({'account': d['account']} if d.get('account') else {})))['reply']
+            if d.get('replaceReplyId') and d.get('platform') in ('instagram', 'facebook'):  # a wrong earlier reply: take it back first
+                social(dict({'action': 'deleteReply', 'platform': d.get('platform', 'youtube'), 'replyId': d['replaceReplyId']}, **acct))
+                d = {k: v for k, v in d.items() if k != 'replaceReplyId'}
+            r = social(dict({'action': 'reply', 'platform': d.get('platform', 'youtube'), 'commentId': d['commentId'], 'text': text}, **acct))['reply']
         except (RuntimeError, OSError) as e:
             failed += 1
             print(f"  FAILED: {e}")

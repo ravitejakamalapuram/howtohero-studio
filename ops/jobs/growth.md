@@ -123,7 +123,7 @@ The `id` is the second guard against duplicates: lowercase letters, digits and d
 
 ### 6. Draft comment replies
 
-Follow `.claude/skills/how-to-hero-video/SKILL.md` "Comment replies" for every `reply` item in status `building`, whatever its channel. The drafts go to the user for approval; never post one. They are not to-dos and do not count toward the caps.
+Follow `.claude/skills/how-to-hero-video/SKILL.md` "Comment replies" for every `reply` item in status `building`, whatever its channel, and to redraft rejected replies. New drafts go to the user for approval; never post one. They are not to-dos and do not count toward the caps.
 
 ### 7. Final reply
 
