@@ -6,7 +6,8 @@ Runs at the start of every publish run (see .github/workflows/publish.yml), in t
 
 1. Posts approved replies. Each Inbox item of type "reply" that is approved goes out through Social Media Publisher,
    then is marked "posted". If the user wrote a note when approving, the note is posted instead of the draft,
-   so a reply can be edited on the way. Social Media Publisher returns the first reply when the same text is sent
+   so a reply can be edited on the way. A note that quotes text (say `just say "🙏 Thank you"`) is an instruction:
+   only the quoted text is posted (reply_text). Social Media Publisher returns the first reply when the same text is sent
    to the same comment again, so a rerun never posts twice; each
    item is claimed first, so two runs at once (replies.yml and publish.yml) never post it twice either.
 2. Pulls new comments. Each viewer comment from the last MAX_AGE_DAYS that the channel hasn't answered becomes
@@ -40,11 +41,19 @@ def when(s):
     return dt.datetime.fromisoformat(s)
 
 
+QUOTED = re.compile(r'"([^"]+)"|“([^”]+)”')
+
+def reply_text(note, draft):
+    """The text to post: the note's last quoted part, else the note, else the draft."""
+    note = (note or '').strip()
+    quoted = [a or b for a, b in QUOTED.findall(note)]
+    return (quoted[-1].strip() if quoted else note) or (draft or '').strip()
+
 def post_approved():
     failed = 0
     for it in inbox({'action': 'list', 'type': 'reply', 'status': 'approved', 'limit': 100})['items']:
         d = it.get('data') if isinstance(it.get('data'), dict) else {}
-        text = (it.get('note') or '').strip() or (d.get('reply') or '').strip()
+        text = reply_text(it.get('note'), d.get('reply'))
         if not text or not d.get('commentId'):
             print(f"skip {it['id']}: no reply text or comment id")
             continue

@@ -105,6 +105,15 @@ class PostFor(unittest.TestCase):
             self.assertNotIn('thumbnail', post)
 
 
+class ReplyText(unittest.TestCase):
+    def test_quoted_note_posts_only_the_quote(self):
+        self.assertEqual(replies.reply_text('just say "🙏 Thank you"', 'draft'), '🙏 Thank you')
+        self.assertEqual(replies.reply_text('🙏 Thank you just say "🙏 Thank you "', 'draft'), '🙏 Thank you')
+
+    def test_plain_note_or_draft(self):
+        self.assertEqual(replies.reply_text('Jai Hanuman 🙏', 'draft'), 'Jai Hanuman 🙏')
+        self.assertEqual(replies.reply_text('', ' draft '), 'draft')
+
 class ReplyPosted(unittest.TestCase):
     def test_a_reply_another_run_claimed_is_not_posted(self):
         item = {'id': 'reply-yt-1', 'note': '', 'data': {'platform': 'youtube', 'commentId': '1', 'reply': 'Thanks'}}
