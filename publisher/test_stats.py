@@ -63,7 +63,7 @@ class Breakouts(unittest.TestCase):
         data = {'app': app, 'posted': {platform: url}}
         if d2 is not None:
             data['metrics'] = {platform: {'d2': d2}}
-        return {'id': i, 'title': i, 'data': data}, {url: {'at': at, 'views': views}}
+        return {'id': i, 'title': i, 'data': data}, {url: {'at': at, 'views': views or d2 or 0}}
 
     def channel(self, rows):
         items, posts = [], {}
@@ -225,3 +225,51 @@ class BreakoutIdsKeepPlatform(unittest.TestCase):
         self.assertTrue(ids[0].endswith('-instagram') and ids[1].endswith('-youtube'))
         self.assertTrue(all(len(i) <= 100 for i in ids))
         self.assertIn('5,000 views', sent[0]['summary'])
+
+
+class BreakoutScheduledUploads(unittest.TestCase):
+    """2 Dec 2026 regression: Anaadi uploads YouTube Shorts days ahead with a future publishAt. The day-2 snapshot
+    was read 2 days after the upload, before the video went public (d2 0 to 86), so every Anaadi post looked like
+    a breakout against a usual of about 85."""
+
+    def test_carousel_counts_from_its_own_post_time(self):
+        data = {'postedTimes': {'instagram': '2026-11-25T00:00:00Z'}, 'carouselPostedAt': '2026-11-30T00:00:00Z'}
+        self.assertEqual(stats.live_at(data, 'carousel', {}).day, 30)
+
+    import datetime as _dt
+    NOW = _dt.datetime(2026, 12, 2, 1, 30, tzinfo=_dt.timezone.utc)
+
+    def ep(self, n, live, views, uploaded='2026-11-20T10:00:00Z', d2=0):
+        url = f'https://y/{n}'
+        return ({'id': f'ep-{n}', 'title': f'Ep {n}', 'data': {'app': 'Anaadi', 'posted': {'youtube': url},
+                 'publishAt': live, 'metrics': {'youtube': {'d2': d2}}}},
+                {url: {'at': uploaded, 'views': views}})
+
+    def run_on(self, rows):
+        items, posts = [], {}
+        for r in rows:
+            item, post = self.ep(*r)
+            items.append(item)
+            posts.update(post)
+        return [(i['id'], round(u)) for i, _, _, u in stats.breakouts(items, posts, self.NOW)]
+
+    def test_a_normal_episode_is_not_a_breakout_against_scheduled_uploads(self):
+        rows = [(5, '2026-11-24T19:30:00+05:30', 696, '2026-11-20T10:00:00Z', 86),
+                (6, '2026-11-25T19:30:00+05:30', 900, '2026-11-20T10:00:00Z', 85),
+                (7, '2026-11-26T19:30:00+05:30', 1100), (8, '2026-11-27T19:30:00+05:30', 1300),
+                (9, '2026-11-28T19:30:00+05:30', 1500), (10, '2026-11-29T19:30:00+05:30', 2730),
+                (11, '2026-11-30T19:30:00+05:30', 2000)]
+        self.assertEqual(self.run_on(rows), [])
+
+    def test_a_real_hit_still_counts_and_an_unreleased_upload_is_ignored(self):
+        rows = [(n, f'2026-11-2{n}T19:30:00+05:30', 1000 + n * 100) for n in range(1, 7)]
+        rows += [(20, '2026-12-01T12:30:00+05:30', 36030),        # went live yesterday: a hit
+                 (21, '2026-12-04T12:30:00+05:30', 0)]           # scheduled, not live yet
+        self.assertEqual(self.run_on(rows), [('ep-20', 1350)])
+
+    def test_the_day_2_snapshot_counts_from_the_live_time(self):
+        data = {'publishAt': '2026-11-29T19:30:00+05:30'}
+        self.assertEqual(stats.live_at(data, 'youtube', {'at': '2026-11-27T10:00:00Z'}).isoformat(), '2026-11-29T19:30:00+05:30')
+        self.assertEqual(stats.live_at({'postedTimes': {'instagram': '2026-11-30T15:40:31+00:00'}, **data}, 'instagram',
+                                       {'at': 'x'}).isoformat(), '2026-11-30T15:40:31+00:00')
+        self.assertEqual(stats.live_at({}, 'facebook', {'at': '2026-11-30T10:00:00Z'}).isoformat(), '2026-11-30T10:00:00+00:00')

@@ -74,7 +74,7 @@
       "min": 2,
       "max": 50,
       "unit": "times",
-      "help": "A video posted in the last 3 days with this many times its channel's usual day-2 views (median of the last 28 days) gets a to-do, and the morning manager run drafts 3 follow-ups."
+      "help": "A video posted in the last 3 days with this many times its channel's usual views (median of its other videos from the last 28 days) gets a to-do, and the morning manager run drafts 3 follow-ups."
     },
     {
       "key": "breakoutMinViews",
