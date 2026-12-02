@@ -284,8 +284,33 @@ def slot_unslotted(items, now=None):
             near.remove(at)
         else:
             at = next(f for f in free if f not in holder)
+            # The owner's own idea goes ahead of the scout's: it takes the first time from tomorrow held by a scout card
+            # with no festival, and that card takes this one. Festival cards, other owner cards and "Post next" stay put.
+            ahead = next((f for f in sorted(holder) if first_day <= f.date() and f < at and swappable(holder[f])), None) \
+                if is_owner(i) else None
+            if ahead:
+                # The scout card moves first: if that save fails nothing changed and this card takes the free time; if
+                # the owner's save fails, its card stays unslotted and the next run gives it the freed time.
+                other = holder[ahead]
+                if save_slot(other, at):
+                    holder[at] = other
+                    del holder[ahead]
+                    at = ahead
         if save_slot(i, at):
             holder[at] = i
+
+
+def is_owner(i):
+    """True for a card the owner asked for in person (data.origin "owner"); every other card is the scout's."""
+    data = i.get('data') if isinstance(i.get('data'), dict) else {}
+    return data.get('origin') == 'owner'
+
+
+def swappable(i):
+    """A waiting scout card an owner card may take the time of: not the owner's, no festival, not marked "Post next",
+    not news and not posted anywhere yet."""
+    data = i.get('data') if isinstance(i.get('data'), dict) else {}
+    return not is_owner(i) and not data.get('occasion') and not post_next(i) and not is_news(i) and not posted_at(i)
 
 
 def item_app(i):
