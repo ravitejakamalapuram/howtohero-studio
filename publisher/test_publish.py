@@ -689,6 +689,76 @@ class Carousel(unittest.TestCase):
         self.assertIsNone(publish.carousel_pick([dict(old, data=dict(old['data'], app='Chinni Slokalu'))], self.WED))
 
 
+class CarouselMissingSlide(unittest.TestCase):
+    """A slide gone from Drive gives the carousel up once instead of failing every run."""
+    import datetime as dt
+    WED = dt.datetime(2026, 12, 2, 8, 0, tzinfo=dt.timezone.utc)
+
+    def setUp(self):
+        self.item = {'id': 'v', 'version': 3, 'data': {'carousel': ['a1aaaaaaaaaa', 'b1bbbbbbbbbb'], 'posted': {'instagram': 'u'},
+                                                     'postedAt': '2026-12-01T14:00:00Z'}}
+        self.updates = []
+        self.saved = {k: getattr(publish, k) for k in ('inbox', 'inbox_file', 'job_exists', 'public_link', 'DRY', 'CHANNELS')}
+        self._sleep, publish.time.sleep = publish.time.sleep, lambda s: None
+        self.saved_social = publish.social
+        publish.DRY = False
+        publish.CHANNELS = dict(publish.CHANNELS, **{publish.DEFAULT_APP: dict(
+            publish.CHANNELS[publish.DEFAULT_APP], carousel={'days': ['Wed'], 'time': '13:00', 'until': '2026-12-27'})})
+        publish.job_exists = lambda key: False
+        publish.public_link = lambda *a: 'https://x/' + a[1]
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            setattr(publish, k, v)
+        publish.time.sleep = self._sleep
+
+    def fake(self, body):
+        if body['action'] == 'list':
+            return {'items': [self.item]}
+        if body['action'] == 'get':
+            return {'item': self.item}
+        if body['action'] == 'update':
+            self.updates.append(body['set']['data'])
+            self.item = dict(self.item, data=body['set']['data'])
+        return {}
+
+    def test_missing_slide_marks_it_failed_and_it_is_not_picked_again(self):
+        def gone(item_id, path, drive_id=None):
+            if drive_id == 'b1bbbbbbbbbb':
+                raise RuntimeError("download: {'code': 'not_found', 'message': 'No Drive file b1bbbbbbbbbb'}")
+            open(path, 'wb').close()
+        publish.inbox, publish.inbox_file = self.fake, gone
+        self.assertEqual(publish.run_carousel(self.WED), 1)
+        self.assertIn('slide 2', self.updates[-1]['carouselFailed'])
+        self.assertNotIn('carouselStartedAt', self.updates[-1])  # it does not use up the day: the next video may go
+        self.assertEqual(publish.run_carousel(self.WED + self.dt.timedelta(hours=1)), 0)  # the next run stays green
+        self.assertIsNone(publish.carousel_pick([self.item], self.WED + self.dt.timedelta(days=3)))
+
+    def test_a_slide_that_comes_back_on_the_second_try_posts(self):
+        tries = []
+        def flaky(item_id, path, drive_id=None):
+            tries.append(drive_id)
+            if tries.count(drive_id) == 1 and drive_id == 'b1bbbbbbbbbb':
+                raise RuntimeError("download: {'code': 'not_found'}")
+            open(path, 'wb').close()
+        publish.inbox, publish.inbox_file = self.fake, flaky
+        publish.social = lambda body: {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'https://ig/p'}}}
+        try:
+            self.assertEqual(publish.run_carousel(self.WED), 0)
+        finally:
+            publish.social = self.saved_social
+        self.assertEqual(self.updates[-1]['carouselUrl'], 'https://ig/p')
+        self.assertNotIn('carouselFailed', self.updates[-1])
+
+    def test_other_download_errors_retry_next_run(self):
+        def down(*a, **k):
+            raise RuntimeError('download: timed out')
+        publish.inbox, publish.inbox_file = self.fake, down
+        with self.assertRaises(RuntimeError):
+            publish.run_carousel(self.WED)
+        self.assertEqual(self.updates, [])
+
+
 class Occasions(unittest.TestCase):
     """Chinni Slokalu: a sloka goes out on its festival when it is within the window, else on its deity's weekday."""
     import datetime as dt

@@ -1,5 +1,7 @@
 // node carousel.mjs <page.json | v1 timing.json | v1 videos/<id>.json> <video.mp4> <out dir>
-// Makes an Instagram carousel from a finished Short: up to 7 JPGs, 1080x1350 (4:5), <out dir>/slide-1.jpg ...
+// Makes an Instagram carousel from a finished Short: up to 7 JPGs, 1080x1350 (4:5), <out dir>/<out dir name>-slide-1.jpg ...
+// The names carry the out dir's name (out/<id>-carousel) because inbox.sh upload replaces any Drive file of the same name: a plain
+// slide-1.jpg would trash the slides of every earlier carousel.
 //   1      the hook frame (beat 1 fully drawn, with its headline) and "SWIPE"
 //   2..6   up to 5 beats, the payoff always last: the beat's drawing under its spoken line
 //   last   the end card and "FULL VIDEO ON OUR PROFILE"
@@ -81,7 +83,7 @@ for (const [i, s] of slides.entries()) {
     const t = document.getElementById('t'); let px = 60; // shrink a long line until it fits the band
     while (t && t.scrollHeight > t.clientHeight && px > 30) { px -= 2; t.style.fontSize = px + 'px'; }
   });
-  const f = path.join(outDir, `slide-${i + 1}.jpg`);
+  const f = path.join(outDir, `${path.basename(path.resolve(outDir))}-slide-${i + 1}.jpg`);
   await pg.screenshot({ path: f, type: 'jpeg', quality: 88 });
   if (fs.statSync(f).size > 8 * 1024 * 1024) { console.error(`${f} is over Instagram's 8 MB`); process.exit(1); }
   out.push(f);

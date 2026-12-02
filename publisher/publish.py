@@ -1332,8 +1332,18 @@ def carousel_pick(items, now):
     if not cfg or not carousel_window(cfg, now) or any(
             (stamp(i['data'].get('carouselStartedAt')) or now - dt.timedelta(days=9)).astimezone(IST).date() == today for i in mine_):
         return None
-    fresh = [i for i in mine_ if not i['data'].get('carouselStartedAt') and (i['data'].get('posted') or {}).get('instagram')]
+    fresh = [i for i in mine_ if not i['data'].get('carouselStartedAt') and not i['data'].get('carouselFailed')
+             and (i['data'].get('posted') or {}).get('instagram')]
     return max(fresh, key=lambda i: stamp(i['data'].get('postedAt')) or now - dt.timedelta(days=999), default=None)
+
+
+def carousel_give_up(item, why):
+    """Marks a carousel that can never post as failed, so carousel_pick passes over it. 1 (this run is red)."""
+    fresh = inbox({'action': 'get', 'id': item['id']})['item']
+    data = dict(fresh.get('data') or {}, carouselFailed=why)
+    inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': data}})
+    print(f'carousel FAILED: {why}')
+    return 1
 
 
 def run_carousel(now=None):
@@ -1357,7 +1367,19 @@ def run_carousel(now=None):
         with tempfile.TemporaryDirectory() as d:
             for n, drive_id in enumerate(data['carousel'][:10], 1):
                 path = os.path.join(d, f'{n}.jpg')
-                inbox_file(item['id'], path, drive_id)
+                for attempt in (1, 2):  # the Inbox reports a passing Drive error as not_found too: ask twice
+                    try:
+                        inbox_file(item['id'], path, drive_id)
+                        break
+                    except RuntimeError as e:
+                        if 'not_found' not in str(e):
+                            raise  # a passing Inbox or network problem: the next run tries again
+                        if attempt == 1:
+                            time.sleep(30)
+                            continue
+                        # a slide that is gone stays gone: give this carousel up so the runs after it stay green,
+                        # and take the next video's carousel in this run instead
+                        return carousel_give_up(item, f'slide {n} is missing from Drive ({drive_id})') | run_carousel(now)
                 urls.append(public_link(path, f"{item['id']}-carousel-{n}.jpg", 'image/jpeg'))
         meta = ((data.get('meta') or {}).get('instagram') or {}) if isinstance(data.get('meta'), dict) else {}
         caption = (meta.get('text') or data.get('ig') or fallback_text(item, data)).strip()
