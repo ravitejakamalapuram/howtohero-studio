@@ -41,14 +41,17 @@ class Keys(Base):
         with mock.patch.object(vg, 'post', post):
             self.assertIsNotNone(vg.speak('x', 'm', 'v'))
         self.assertEqual(calls, ['proxy', 'kA'])
-        self.assertEqual(vg.spent_today(), {'proxy'})
+        self.assertEqual(vg.spent_today(), {'proxy/m'})
         with mock.patch.object(vg, 'post', lambda m, b, k: calls.append(k) or AUDIO):
             vg.speak('x', 'm', 'v')
         self.assertEqual(calls[-1], 'kA')        # the spent proxy key is not asked again today
+        with mock.patch.object(vg, 'post', lambda m, b, k: calls.append(k) or AUDIO):
+            vg.speak('x', 'other-model', 'v')
+        self.assertEqual(calls[-1], 'proxy')     # ...but it still has takes on another model
 
     def test_spent_keys_are_stored_by_fingerprint_not_the_key(self):
         with mock.patch.object(vg, 'post', lambda m, b, k: DAILY if k == 'kA' else AUDIO):
-            vg.mark_spent('kA')
+            vg.mark_spent('kA', 'm')
         self.assertNotIn('kA', open(vg._spent_path()).read())
 
     def test_all_keys_spent_raises(self):

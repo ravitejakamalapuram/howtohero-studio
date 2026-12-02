@@ -73,8 +73,18 @@ def spent_today():
     return set(d.get(pacific_day(), []))
 
 
-def mark_spent(key):
-    write_json(_spent_path(), {pacific_day(): sorted(spent_today() | {fingerprint(key)})})
+def slot(key, model):
+    # Free daily limits are per key AND per model, so a key spent on one model still has the other's takes.
+    return f'{fingerprint(key)}/{model}'
+
+
+def is_spent(key, model):
+    s = spent_today()
+    return slot(key, model) in s or model == MODEL and fingerprint(key) in s   # bare entries: before 3 Dec 2026
+
+
+def mark_spent(key, model):
+    write_json(_spent_path(), {pacific_day(): sorted(spent_today() | {slot(key, model)})})
 
 
 def post(model, body, key):
@@ -106,7 +116,7 @@ def speak(text, model, voice, sleep=time.sleep):
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
     refused = 0
     for key in keys():
-        if fingerprint(key) in spent_today(): continue
+        if is_spent(key, model): continue
         for attempt in range(3):
             touch_lock()
             status, d = post(model, body, key)
@@ -114,8 +124,8 @@ def speak(text, model, voice, sleep=time.sleep):
                 sleep(65); continue                # per-minute limit: wait it out on the same key
             break
         if is_daily_limit(status, d):
-            print(f'  key {fingerprint(key)} spent for today; next key', file=sys.stderr)
-            mark_spent(key); continue
+            print(f'  key {fingerprint(key)} spent for today on {model}; next key', file=sys.stderr)
+            mark_spent(key, model); continue
         if bad_key(status, d):                     # not remembered: the next run tries it again
             print(f'  key {fingerprint(key)} refused ({status}): {json.dumps(d)[:200]}; next key', file=sys.stderr)
             refused += 1; continue
@@ -247,7 +257,8 @@ def status():
     for e in sorted(load_queue(), key=lambda e: (e['postDate'], e['ep'])):
         n = missing(e['ep'])
         print(e['postDate'], 'done' if n == 0 else 'no script.json' if n < 0 else f'{n} lines left', e['ep'])
-    print(f'keys: {len(keys())}, spent today: {len(spent_today() & {fingerprint(k) for k in keys()})}')
+    for m in sorted({MODEL} | {e['model'] for e in load_queue()}):
+        print(f'{m}: {sum(not is_spent(k, m) for k in keys())} of {len(keys())} keys left today')
 
 
 if __name__ == '__main__':
