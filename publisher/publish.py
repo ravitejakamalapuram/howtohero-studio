@@ -289,12 +289,13 @@ def slot_unslotted(items, now=None):
             ahead = next((f for f in sorted(holder) if first_day <= f.date() and f < at and swappable(holder[f])), None) \
                 if is_owner(i) else None
             if ahead:
+                # The scout card moves first: if that save fails nothing changed and this card takes the free time; if
+                # the owner's save fails, its card stays unslotted and the next run gives it the freed time.
                 other = holder[ahead]
-                if save_slot(i, ahead):
-                    holder[ahead] = i
-                    if save_slot(other, at):
-                        holder[at] = other
-                continue
+                if save_slot(other, at):
+                    holder[at] = other
+                    del holder[ahead]
+                    at = ahead
         if save_slot(i, at):
             holder[at] = i
 
