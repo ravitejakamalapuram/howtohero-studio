@@ -12,6 +12,8 @@ set -euo pipefail
 
 call() {
   local body out
+  # a card the publisher could never post (unknown series group) is refused here, not found out later
+  python3 "$(dirname "${BASH_SOURCE[0]}")/card_check.py" "$1" || return 2
   body=$(python3 -c 'import json,os,sys; d=json.loads(sys.argv[1]); d["token"]=os.environ["INBOX_TOKEN"]
 if d.get("action")=="add": d["data"]={"app":"How To Hero","icon":"🦸",**(d.get("data") or {})}
 print(json.dumps(d))' "$1")

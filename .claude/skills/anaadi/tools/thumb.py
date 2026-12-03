@@ -45,7 +45,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
 .t em{font-style:normal;color:#ffc93c}`;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1920}});
 await p.setContent(`<style>${css}</style><div class=${o.top?'toptext':''}><div class=bg></div><div class=top></div><div class=bot></div>
-<div class=chip><span>అనాది · భాగం ${o.ep}</span></div></div><div class=t style="${o.top?'top:300px;bottom:auto':''}">${o.lines.map(line).join('<br>')}</div>`);
+<div class=chip><span>${o.ep && /^[0-9]+$/.test(o.ep) ? "అనాది · భాగం "+o.ep : "అనాది"+(o.ep ? " · "+o.ep : "")}</span></div></div><div class=t style="${o.top?'top:300px;bottom:auto':''}">${o.lines.map(line).join('<br>')}</div>`);
 await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(150);
 await p.screenshot({path:o.out,type:'jpeg',quality:88});await b.close();})();
 """
