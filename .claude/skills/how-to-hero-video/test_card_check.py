@@ -27,6 +27,11 @@ class CardCheck(unittest.TestCase):
         self.assertEqual(problem({'action': 'add', 'type': 'idea', 'data': {'channel': 'anaadi', 'group': 'x'}}, CH), '')
         self.assertEqual(problem({'action': 'list', 'type': 'video'}, CH), '')
 
+    def test_a_hand_posted_card_may_use_any_group(self):
+        data = {'channel': 'anaadi', 'group': 'reel-shiv-manas'}
+        self.assertIn('handPost', problem({'action': 'add', 'type': 'video', 'data': data}, CH))
+        self.assertEqual(problem({'action': 'add', 'type': 'video', 'data': dict(data, handPost=True)}, CH), '')
+
     def test_it_reads_the_real_channels(self):
         self.assertIn('anaadi', channels())
 

@@ -1049,6 +1049,21 @@ class CarouselMissingSlide(unittest.TestCase):
         self.assertEqual(self.updates, [])
 
 
+class CardRules(unittest.TestCase):
+    """The Inbox refuses a serialized channel's card with an unknown group; hand-posted cards are left alone."""
+
+    def test_rules_name_every_series_group_and_the_two_ways_out(self):
+        rules = publish.card_rules()
+        anaadi = publish.SERIES['anaadi']
+        self.assertEqual(rules[anaadi['app']], [{'type': 'video', 'field': 'group', 'oneOf': publish.series_groups('anaadi'),
+                                                 'unless': ['youtubeAt', 'handPost']}])
+
+    def test_a_hand_posted_card_is_never_the_publisher_s(self):
+        card = {'id': 'r', 'data': {'app': publish.DEFAULT_APP, 'handPost': True}}
+        self.assertFalse(publish.mine(card))
+        self.assertTrue(publish.mine({'id': 'v', 'data': {'app': publish.DEFAULT_APP}}))
+
+
 class Occasions(unittest.TestCase):
     """Chinni Slokalu: a sloka goes out on its festival when it is within the window, else on its deity's weekday."""
     import datetime as dt

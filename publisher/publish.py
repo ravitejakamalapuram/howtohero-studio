@@ -156,6 +156,24 @@ def apply_settings():
     return SETTINGS
 
 
+def card_rules():
+    """The rules the Inbox enforces on every card write: a serialized channel's video cards use one of its groups,
+    unless they are a one-off special (data.youtubeAt) or posted by hand (data.handPost)."""
+    return {cfg['app']: [{'type': 'video', 'field': 'group', 'oneOf': series_groups(name), 'unless': ['youtubeAt', 'handPost']}]
+            for name, cfg in SERIES.items() if cfg.get('app')}
+
+
+def declare_card_rules():
+    """Sends card_rules() to the Inbox. Never stops a post: an older Inbox answers unknown_action."""
+    if DRY:
+        return
+    for app, rules in card_rules().items():
+        try:
+            inbox({'action': 'declareCardRules', 'app': app, 'rules': rules})
+        except Exception as e:
+            print(f'card rules for {app}: {e}')
+
+
 def social(body):
     return call(os.environ['SOCIAL_URL'], os.environ['SOCIAL_TOKEN'], body)
 
@@ -325,9 +343,14 @@ def item_app(i):
     data = i.get('data') if isinstance(i.get('data'), dict) else {}
     return str(data.get('app') or '').strip() or DEFAULT_APP
 
+def hand_post(i):
+    """True for a card the owner posts by hand (data.handPost), e.g. a Reel that needs Instagram's in-app audio."""
+    return bool((i.get('data') or {}).get('handPost')) if isinstance(i.get('data'), dict) else False
+
+
 def mine(i):
     """True for a card of the channel being posted now; serialized channels go through run_series instead."""
-    return item_app(i) == APP and not series_name(i)
+    return item_app(i) == APP and not series_name(i) and not hand_post(i)
 
 def is_news(i):
     return i.get('source') == 'news' or str(i['id']).startswith('news-')
@@ -985,7 +1008,8 @@ def run_series(name, group=''):
              if series_name(i) == channel]
     if group == SERIES[channel].get('group', ''):  # once per channel: a mistyped data.group would never post
         for i in every:
-            if i['status'] == 'approved' and group_of(i, channel) is None and not DRY and not (i.get('data') or {}).get('youtubeAt'):
+            if (i['status'] == 'approved' and group_of(i, channel) is None and not DRY and not hand_post(i)
+                    and not (i.get('data') or {}).get('youtubeAt')):
                 alert(f"alert-{i['id']}-group", f"{channel}: unknown group on \"{i.get('title')}\"",
                       f"data.group is \"{i['data'].get('group')}\"; use one of {', '.join(series_groups(channel))}. It will not post until fixed.", i)
     items = [i for i in every if group_of(i, channel) == group and episode_of(i)]
@@ -1601,6 +1625,7 @@ def run():
         apply_settings()
     except Exception as e:  # a settings problem never stops a post: the defaults stay
         print(f'settings not applied: {e}')
+    declare_card_rules()
     try:
         sync_links()
     except (RuntimeError, OSError, KeyError) as e:  # never let this stop a post
