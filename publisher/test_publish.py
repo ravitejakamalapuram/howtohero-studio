@@ -751,6 +751,52 @@ class Carousel(unittest.TestCase):
         self.assertIsNone(publish.carousel_pick([dict(old, data=dict(old['data'], app='Chinni Slokalu'))], self.WED))
 
 
+class PlannedCarousel(unittest.TestCase):
+    """An approved one-off carousel (any channel) posts once its carouselAt has come, on its own account."""
+    import datetime as dt
+    AT = '2026-12-10T12:30:00+05:30'
+
+    def plan(self, id_, at=AT, **data):
+        return {'id': id_, 'version': 1, 'data': dict({'carousel': ['a', 'b'], 'carouselAt': at, 'igAccount': 'anaadi',
+                                                       'ig': 'caption'}, **data)}
+
+    def test_pick_only_due_and_not_posted_and_a_started_one_first(self):
+        due = self.dt.datetime(2026, 12, 10, 7, 0, tzinfo=self.dt.timezone.utc)
+        a, b = self.plan('a'), self.plan('b', '2026-12-11T12:30:00+05:30')
+        self.assertIsNone(publish.planned_carousel_pick([a, b], due - self.dt.timedelta(minutes=1)))
+        self.assertEqual(publish.planned_carousel_pick([b, a], due)['id'], 'a')
+        self.assertIsNone(publish.planned_carousel_pick([self.plan('a', carouselPostedAt='x'), b], due))
+        self.assertIsNone(publish.planned_carousel_pick([self.plan('a', carousel=['a']), b], due))  # needs 2 slides
+        self.assertIsNone(publish.planned_carousel_pick([{'id': 'v', 'data': {'carousel': ['a', 'b']}}], due))  # no time
+        self.assertEqual(publish.planned_carousel_pick([a, self.plan('b', carouselStartedAt='x')], due)['id'], 'b')
+
+    def test_run_posts_it_on_its_account_before_the_pilot(self):
+        item, posts, updates = self.plan('p'), [], []
+        saved = {k: getattr(publish, k) for k in ('inbox', 'inbox_file', 'job_exists', 'public_link', 'DRY', 'social')}
+        def fake(body):
+            if body['action'] == 'list':
+                return {'items': [item] if body.get('type') == 'file' else []}
+            if body['action'] == 'get':
+                return {'item': dict(item, data=updates[-1] if updates else item['data'])}
+            if body['action'] == 'update':
+                updates.append(body['set']['data'])
+            return {}
+        def social(body):
+            posts.append(body)
+            return {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'https://ig/p'}}}
+        try:
+            publish.DRY, publish.inbox, publish.social = False, fake, social
+            publish.inbox_file = lambda i, path, d=None: open(path, 'wb').close()
+            publish.job_exists, publish.public_link = (lambda k: False), (lambda *a: 'https://x/' + a[1])
+            self.assertEqual(publish.run_carousel(self.dt.datetime(2026, 12, 10, 7, 5, tzinfo=self.dt.timezone.utc)), 0)
+        finally:
+            for k, v in saved.items():
+                setattr(publish, k, v)
+        self.assertEqual(posts[0]['account'], 'anaadi')
+        self.assertEqual(posts[0]['images'], ['https://x/p-carousel-1.jpg', 'https://x/p-carousel-2.jpg'])
+        self.assertEqual(updates[-1]['carouselUrl'], 'https://ig/p')
+
+
 class CarouselMissingSlide(unittest.TestCase):
     """A slide gone from Drive gives the carousel up once instead of failing every run."""
     import datetime as dt

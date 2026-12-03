@@ -1362,6 +1362,17 @@ def carousel_pick(items, now):
     return max(fresh, key=lambda i: stamp(i['data'].get('postedAt')) or now - dt.timedelta(days=999), default=None)
 
 
+def planned_carousel_pick(items, now):
+    """An approved one-off carousel whose time has come: any channel's item with slides (data.carousel, Drive ids in
+    slide order) and data.carouselAt (ISO time). One already started finishes first; else the earliest due."""
+    mine_ = [i for i in items if isinstance(i.get('data'), dict) and len(i['data'].get('carousel') or []) >= 2
+             and stamp(i['data'].get('carouselAt')) and not i['data'].get('carouselPostedAt')
+             and not i['data'].get('carouselFailed')]
+    started = [i for i in mine_ if i['data'].get('carouselStartedAt')]
+    due = [i for i in mine_ if stamp(i['data']['carouselAt']) <= now]
+    return (started or sorted(due, key=lambda i: stamp(i['data']['carouselAt'])) or [None])[0]
+
+
 def carousel_give_up(item, why):
     """Marks a carousel that can never post as failed, so carousel_pick passes over it. 1 (this run is red)."""
     fresh = inbox({'action': 'get', 'id': item['id']})['item']
@@ -1372,12 +1383,15 @@ def carousel_give_up(item, why):
 
 
 def run_carousel(now=None):
-    """Posts one How To Hero carousel on Instagram on the days in channels.json "carousel" (the 4-week pilot of
-    29 Nov 2026), made from a posted video's own frames (pipeline2/carousel.mjs, data.carousel = Drive ids in
-    slide order). 1 if it failed."""
+    """Posts one Instagram carousel: first an approved one-off carousel whose data.carouselAt has come (any channel,
+    account data.igAccount, caption data.ig; an approved 'file' item), else How To Hero's on the days in
+    channels.json "carousel" (the 4-week pilot of 29 Nov 2026), made from a posted video's own frames
+    (pipeline2/carousel.mjs, data.carousel = Drive ids in slide order). 1 if it failed."""
     now = now or dt.datetime.now(dt.timezone.utc)
-    items = inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
-    item = carousel_pick(items, now)
+    item = planned_carousel_pick(inbox({'action': 'list', 'status': 'approved', 'type': 'file', 'limit': 1000})['items'], now)
+    if not item:
+        items = inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
+        item = carousel_pick(items, now)
     if not item:
         return 0
     data, key = dict(item['data']), f"{item['id']}-carousel"
@@ -1385,8 +1399,8 @@ def run_carousel(now=None):
     if DRY:
         return 0
     post = {'action': 'publish', 'platform': 'instagram', 'key': key}
-    if ACCOUNTS.get('instagram'):
-        post['account'] = ACCOUNTS['instagram']
+    if data.get('igAccount') or ACCOUNTS.get('instagram'):  # a planned carousel names its channel's account
+        post['account'] = data.get('igAccount') or ACCOUNTS['instagram']
     if not job_exists(key):  # a job from an earlier run carries on with the links it has
         urls = []
         with tempfile.TemporaryDirectory() as d:
