@@ -317,6 +317,60 @@ class AnaadiBuildSwitches(unittest.TestCase):
         self.assertEqual((card['maxFixes'], card['fixesPerRun']), (flow['fix']['maxFixes'], flow['fix']['maxPerRun']))
 
 
+
+class PlannedYouTube(unittest.TestCase):
+    """An approved one-off special of a serialized channel is scheduled on YouTube at its own data.youtubeAt."""
+    import datetime as dt
+    NOW = dt.datetime(2026, 12, 3, 8, 0, tzinfo=dt.timezone.utc)
+
+    def card(self, id_, at='2026-12-19T06:00:00+05:30', **data):
+        return {'id': id_, 'version': 2, 'title': 'T', 'driveId': 'v-' + id_,
+                'data': dict({'channel': 'anaadi', 'group': 'navagraha', 'youtubeAt': at, 'thumb': 'th',
+                              'meta': {'youtube': {'title': 'YT title', 'text': 'desc'}}}, **data)}
+
+    def test_pick(self):
+        a, b = self.card('a'), self.card('b', '2026-12-19T18:00:00+05:30')
+        self.assertEqual([i['id'] for i in publish.planned_youtube_pick([b, a], self.NOW)], ['a', 'b'])
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', posted={'youtube': 'u'})], self.NOW), [])
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', channel='nope')], self.NOW), [])
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', youtubeAt=None)], self.NOW), [])
+        self.assertEqual(publish.planned_youtube_pick([dict(self.card('a'), driveId='')], self.NOW), [])
+
+    def run_with(self, items):
+        posts, updates = [], []
+        saved = {k: getattr(publish, k) for k in ('inbox', 'social', 'DRY')}
+        def fake(body):
+            if body['action'] == 'list':
+                return {'items': items}
+            if body['action'] == 'get':
+                return {'item': next(i for i in items if i['id'] == body['id'])}
+            updates.append((body['id'], body['set']))
+            return {}
+        def social(body):
+            posts.append(body)
+            return {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'https://yt/' + body['key']}}}
+        try:
+            publish.DRY, publish.inbox, publish.social = False, fake, social
+            code = publish.run_planned_youtube(self.NOW)
+        finally:
+            for k, v in saved.items():
+                setattr(publish, k, v)
+        return code, posts, updates
+
+    def test_schedules_on_the_channel_account_with_its_own_time(self):
+        code, posts, updates = self.run_with([self.card('a')])
+        self.assertEqual(code, 0)
+        p = posts[0]
+        self.assertEqual((p['account'], p['privacy'], p['publishAt'], p['title']), ('anaadi', 'private', '2026-12-19T06:00:00+05:30', 'YT title'))
+        self.assertEqual((p['video'], p['thumbnail'], p['language']), ({'driveFileId': 'v-a'}, {'driveFileId': 'th'}, 'te'))
+        self.assertEqual(updates[-1][1]['status'], 'posted')
+        self.assertEqual(updates[-1][1]['data']['posted']['youtube'], 'https://yt/a-youtube')
+
+    def test_a_passed_time_is_not_posted(self):
+        code, posts, updates = self.run_with([self.card('a', '2026-12-03T13:40:00+05:30')])
+        self.assertEqual((code, posts), (1, []))
+        self.assertIn('youtubeAt', updates[-1][1]['note'])
+
 if __name__ == '__main__':
     unittest.main()
 

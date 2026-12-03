@@ -978,7 +978,7 @@ def run_series(name, group=''):
              if series_name(i) == channel]
     if group == SERIES[channel].get('group', ''):  # once per channel: a mistyped data.group would never post
         for i in every:
-            if i['status'] == 'approved' and group_of(i, channel) is None and not DRY:
+            if i['status'] == 'approved' and group_of(i, channel) is None and not DRY and not (i.get('data') or {}).get('youtubeAt'):
                 alert(f"alert-{i['id']}-group", f"{channel}: unknown group on \"{i.get('title')}\"",
                       f"data.group is \"{i['data'].get('group')}\"; use one of {', '.join(series_groups(channel))}. It will not post until fixed.", i)
     items = [i for i in every if group_of(i, channel) == group and episode_of(i)]
@@ -1039,6 +1039,69 @@ def run_series(name, group=''):
     if job['status'] == 'failed' and job.get('id'):
         social({'action': 'retry', 'id': job['id']})  # the next run picks the same job up again
     return 1 if job['status'] == 'failed' else 0
+
+
+def planned_youtube_pick(items, now):
+    """Approved one-off videos of a serialized channel (data.channel) with their own YouTube time, data.youtubeAt,
+    that are not on YouTube yet, earliest first. They are outside every series, so no lane ever picks them."""
+    return sorted([i for i in items if isinstance(i.get('data'), dict) and i.get('driveId')
+                   and i['data'].get('channel') in SERIES and stamp(i['data'].get('youtubeAt'))
+                   and not (i['data'].get('posted') or {}).get('youtube')], key=lambda i: stamp(i['data']['youtubeAt']))
+
+
+def run_planned_youtube(now=None):
+    """Uploads each approved one-off video (a special outside the series, e.g. a long-form) to its channel's YouTube
+    account as soon as it is approved, scheduled with YouTube's own publish time data.youtubeAt, using the channel's
+    upload settings from platforms/youtube.json. A time already too close is not posted: the card gets a note.
+    Returns 1 on a failed upload."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    failed = 0
+    for item in planned_youtube_pick(inbox({'action': 'list', 'status': 'approved', 'type': 'video', 'limit': 1000})['items'], now):
+        data = dict(item['data']); cfg = SERIES[data['channel']]
+        at = stamp(data['youtubeAt'])
+        if at < now + dt.timedelta(minutes=20):  # YouTube needs a time at least 15 minutes ahead
+            print(f"{item['id']}: youtubeAt {data['youtubeAt']} has passed; not posted")
+            if not DRY:
+                inbox({'action': 'update', 'id': item['id'], 'ifVersion': item['version'],
+                       'set': {'note': 'Publisher: its YouTube time (data.youtubeAt) has passed; set a new one'}})
+            failed = 1
+            continue
+        meta = (data.get('meta') or {}).get('youtube') or {}
+        post = {'action': 'publish', 'platform': 'youtube', 'account': cfg['account'], 'key': f"{item['id']}-youtube",
+                'video': {'driveFileId': item['driveId']},
+                'title': fit(meta.get('title') or item.get('title') or '', limit('youtube', 'titleMax'), f"{item['id']} YouTube title"),
+                'description': cross_link(fit(meta.get('text') or fallback_text(item, data), limit('youtube', 'descriptionMaxBytes'),
+                                              f"{item['id']} YouTube description", 'bytes'), cfg.get('crossLink')),
+                'privacy': 'private', 'publishAt': at.isoformat(), 'categoryId': cfg['categoryId'],
+                'language': cfg['language'], 'aiGenerated': cfg['aiGenerated'], 'madeForKids': False}
+        if data.get('thumb'):
+            post['thumbnail'] = {'driveFileId': data['thumb']}
+        if isinstance(data.get('playlist'), str) and data['playlist'].strip():
+            post['playlists'] = [data['playlist'].strip()]
+        print(f"planned: uploading {item['id']}, goes live {at.isoformat()}")
+        if DRY:
+            continue
+        job = social(post)['job']
+        deadline = time.time() + WAIT_SECONDS
+        while job['status'] in ('queued', 'running') and time.time() < deadline:
+            time.sleep(20)
+            job = social({'action': 'get', 'id': job['id']})['job']
+        fresh = inbox({'action': 'get', 'id': item['id']})['item']
+        if job['status'] == 'done':
+            url = (job.get('result') or {}).get('url')
+            posted = dict(data.get('posted') or {}, youtube=url)
+            inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {
+                'status': 'posted', 'data': dict(data, posted=posted, publishAt=at.isoformat(), postedAt=at.isoformat(),
+                                                 postedTimes=dict(data.get('postedTimes') or {}, youtube=at.isoformat()))}})
+            print(f'planned: scheduled {url}')
+            continue
+        inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'],
+               'set': {'note': f"Publisher: YouTube {job['status']}: {job.get('error') or 'still running'}"}})
+        if job['status'] == 'failed':
+            if job.get('id'):
+                social({'action': 'retry', 'id': job['id']})  # the next run picks the same job up again
+            failed = 1
+    return failed
 
 
 IG_SERIES_WAIT = 5 * 60  # keeps the whole run inside the workflow's 60 minutes
@@ -1487,6 +1550,12 @@ def run():
             failed |= run_channel(app)
         except (RuntimeError, OSError, KeyError, ValueError, TypeError) as e:  # one channel's problem never stops another's post
             print(f'{app}: {e}')
+            failed = 1
+    if not ITEM_ID:
+        try:  # one-off specials of a serialized channel, scheduled on YouTube as soon as they are approved
+            failed |= run_planned_youtube()
+        except (RuntimeError, OSError, KeyError, ValueError, TypeError) as e:
+            print(f'planned youtube: {e}')
             failed = 1
     if not ITEM_ID:
         try:  # after the channels, so a carousel never delays a video
