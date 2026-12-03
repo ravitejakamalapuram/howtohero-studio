@@ -30,7 +30,7 @@ export function flowErrors(flow) {
   const known = (o, keys, at) => Object.keys(o).filter(k => !keys.includes(k)).forEach(k => e.push(`${at}.${k} is not a known setting (${keys.join(', ')})`));
   if (!obj(flow, 'flow.json')) return e;
   if (flow.pipeline !== undefined && !['v1', 'v2'].includes(flow.pipeline)) e.push('flow.pipeline must be "v1" (the original look) or "v2" (pipeline2)');
-  known(flow, ['_about', 'channel', 'pipeline', 'scout', 'fix', 'build', 'parts', 'style', 'voice', 'sound', 'photos'], 'flow');
+  known(flow, ['_about', 'channel', 'pipeline', 'scout', 'fix', 'build', 'parts', 'style', 'voice', 'sound', 'photos', 'experiment'], 'flow');
   if (typeof flow.channel !== 'string' || !/^[a-z0-9-]+$/.test(flow.channel)) e.push('channel must be a short id like "how-to-hero"');
   if (obj(flow.scout, 'scout')) {
     for (const k of ['newsMin', 'newsMax', 'newsWindowHours', 'newsWindowWeekendHours', 'weekFallbackDays', 'maxPendingIdeas', 'maxIdeaBacklog', 'ideasWhenBacklogged', 'docsPerWeek', 'maxOpenDocs']) num(flow.scout[k], `scout.${k}`);
@@ -65,6 +65,13 @@ export function flowErrors(flow) {
       if (!Object.values(s.kits).some(k => k && k.status === 'core')) e.push('style.kits needs at least one "core" kit');
     }
     if (obj(s.seriesLock, 'style.seriesLock')) for (const [ser, slug] of Object.entries(s.seriesLock)) if (!slugs.includes(slug)) e.push(`style.seriesLock.${ser}: unknown kit "${slug}"`);
+  }
+  if (flow.experiment !== undefined && obj(flow.experiment, 'experiment')) {
+    const x = flow.experiment;
+    known(x, ['_about', 'id', 'start', 'until', 'quota', 'gemini'], 'experiment');
+    for (const k of ['start', 'until']) if (!/^\d{4}-\d{2}-\d{2}$/.test(x[k] || '')) e.push(`experiment.${k} must be a date like 2026-12-04`);
+    num(x.quota, 'experiment.quota', 1, 50);
+    if (obj(x.gemini, 'experiment.gemini')) { for (const k of ['model', 'voice']) if (typeof x.gemini[k] !== 'string' || !x.gemini[k]) e.push(`experiment.gemini.${k} must be named`); num(x.gemini.tempo, 'experiment.gemini.tempo', 0.5, 2); }
   }
   if (obj(flow.voice, 'voice')) {
     const v = flow.voice;
