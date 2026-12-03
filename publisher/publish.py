@@ -1532,7 +1532,7 @@ def run_carousel_(now=None):
         return 0
     post = {'action': 'publish', 'platform': 'instagram', 'key': key}
     # a planned carousel names its account; the pilot takes the default channel's, never the stale ACCOUNTS
-    account = data.get('igAccount') if data.get('carouselAt') else post_to().get('instagram')
+    account = data.get('igAccount') or post_to().get('instagram')
     if account:
         post['account'] = account
     if not job_exists(key):  # a job from an earlier run carries on with the links it has
