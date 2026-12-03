@@ -1183,7 +1183,8 @@ def run_ig_series(name):
     now = dt.datetime.now(dt.timezone.utc)
     every = [i for i in inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
              if series_name(i) == name]
-    done = [dt.datetime.fromisoformat(i['data']['igPostedAt']) for i in every if (i.get('data') or {}).get('igPostedAt')]
+    done = [dt.datetime.fromisoformat(i['data']['igPostedAt']) for i in every if (i.get('data') or {}).get('igPostedAt')
+            and group_of(i, name) is not None]  # a one-off special's post never uses up a series slot
     try:  # pilot series post to YouTube only until the owner promotes them
         skip = pipelines.pilot_groups(pipelines.patch_plan(lanes.load()), name)
     except Exception as e:
