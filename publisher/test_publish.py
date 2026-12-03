@@ -337,6 +337,7 @@ class PlannedYouTube(unittest.TestCase):
         self.assertEqual(publish.planned_youtube_pick([dict(self.card('a'), driveId='')]), [])
         # a card in a real series group belongs to the series lanes, never to this path
         self.assertEqual(publish.planned_youtube_pick([self.card('a', group='saga'), self.card('c', group=None)]), [])
+        self.assertEqual([i['id'] for i in publish.planned_youtube_pick([self.card('a', publishFails=3), b])], ['b'])  # gave up
 
     def run_with(self, items, started=False, post_to=None, status='done'):
         posts, updates = [], []
@@ -379,10 +380,10 @@ class PlannedYouTube(unittest.TestCase):
         self.assertEqual(self.run_with([self.card('a')], post_to={'instagram': ''})[1], [])
 
     def test_a_passed_time_is_not_posted_unless_already_started(self):
-        code, posts, updates = self.run_with([self.card('a', '2026-12-03T13:40:00+05:30')])
+        code, posts, updates = self.run_with([self.card('a', '2026-12-03T14:00:00+05:30')])
         self.assertEqual((code, posts), (0, []))
         self.assertIn('youtubeAt', updates[-1][1]['note'])
-        code, posts, updates = self.run_with([self.card('a', '2026-12-03T13:40:00+05:30')], started=True)
+        code, posts, updates = self.run_with([self.card('a', '2026-12-03T14:00:00+05:30')], started=True)
         self.assertEqual((code, len(posts)), (0, 1))
         self.assertEqual(updates[-1][1]['status'], 'posted')
 

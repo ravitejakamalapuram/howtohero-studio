@@ -1046,7 +1046,7 @@ def planned_youtube_pick(items):
     is one no series of its channel has (group_of None), so run_series, run_ig_series and the lanes never take it,
     and that is not on YouTube yet."""
     return sorted([i for i in items if i.get('driveId') and series_name(i) and stamp(i['data'].get('youtubeAt'))
-                   and group_of(i, series_name(i)) is None
+                   and group_of(i, series_name(i)) is None and int(i['data'].get('publishFails') or 0) < MAX_RUNS
                    and not (i['data'].get('posted') or {}).get('youtube')], key=lambda i: stamp(i['data']['youtubeAt']))
 
 
@@ -1065,7 +1065,7 @@ def run_planned_youtube(now=None):
             continue
         at = stamp(data['youtubeAt'])
         started = job_exists(key)  # a job from an earlier run keeps its own time: only follow it up
-        if not started and at < now + dt.timedelta(minutes=20):  # YouTube needs a time at least 15 minutes ahead
+        if not started and at < now + dt.timedelta(hours=1):  # YouTube needs a future time, also after a long upload
             print(f"{item['id']}: youtubeAt {data['youtubeAt']} has passed; not posted")
             if not DRY and 'youtubeAt' not in (item.get('note') or ''):
                 inbox({'action': 'update', 'id': item['id'], 'ifVersion': item['version'],
@@ -1095,15 +1095,17 @@ def run_planned_youtube(now=None):
         if job['status'] == 'done':
             res = job.get('result') or {}
             at = stamp(res.get('publishAt')) or at
-            posted = dict(data.get('posted') or {}, youtube=res.get('url'))
+            cur = dict(fresh.get('data') or {})  # edits made during the upload are kept
+            posted = dict(cur.get('posted') or {}, youtube=res.get('url'))
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {
-                'status': 'posted', 'data': dict(data, posted=posted, publishAt=at.isoformat(), postedAt=at.isoformat(),
-                                                 postedTimes=dict(data.get('postedTimes') or {}, youtube=at.isoformat()))}})
+                'status': 'posted', 'data': dict(cur, posted=posted, publishAt=at.isoformat(), postedAt=at.isoformat(),
+                                                 postedTimes=dict(cur.get('postedTimes') or {}, youtube=at.isoformat()))}})
             print(f"planned: scheduled {res.get('url')}")
             return 0
-        fails = int(data.get('publishFails', 0)) + (job['status'] == 'failed')
+        cur = dict(fresh.get('data') or {})
+        fails = int(cur.get('publishFails') or 0) + (job['status'] == 'failed')  # MAX_RUNS fails: alerted, then skipped
         inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {
-            'data': dict(data, publishFails=fails), 'note': f"Publisher: YouTube {job['status']}: {job.get('error') or 'still running'}"}})
+            'data': dict(cur, publishFails=fails), 'note': f"Publisher: YouTube {job['status']}: {job.get('error') or 'still running'}"}})
         if fails >= MAX_RUNS:
             alert(f"alert-{item['id']}-youtube-{fails}", f"{channel}: \"{item.get('title')}\" will not upload",
                   f"YouTube failed {fails} runs in a row: {job.get('error')}.", item)
