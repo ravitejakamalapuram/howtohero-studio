@@ -16,6 +16,10 @@ class PartRules(unittest.TestCase):
         self.assertEqual(next_label('సీజన్ 2 భాగం 6'), 'సీజన్ 2 భాగం 7')
         self.assertTrue(part_errors(dict(PART, part='x'), LINES))
 
+    def test_a_part_with_a_comment_keyword_asks_for_that_comment(self):
+        part = dict(PART, part=dict(PART['part'], commentKeyword='నచికేత'))
+        self.assertEqual(cta(part), "భాగం 7 కావాలంటే comment లో 'నచికేత' అని రాయండి")
+
     def test_a_part_without_stakes_or_cliffhanger_is_refused(self):
         errs = part_errors({'episode': PART['episode']}, LINES)
         self.assertTrue(any('part.stakes' in e for e in errs) and any('part.cliffhanger' in e for e in errs))

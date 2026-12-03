@@ -96,9 +96,15 @@ def part_errors(cfg, lines):
 
 
 def cta(cfg):
-    """The end card's one ask, saying why to follow: the next Part, or a Numbers reel's episode.followFor."""
+    """The end card's one ask, saying why to follow: the next Part, or a Numbers reel's episode.followFor.
+    A Part with part.commentKeyword asks for that comment instead, and publisher/dms.py DMs each commenter the next
+    Part's link once it is live (owner pilot, 3 Dec 2026)."""
     epi = cfg.get('episode') or {}
     nxt = next_label(epi.get('label'))
+    part = cfg.get('part') if isinstance(cfg.get('part'), dict) else {}
+    kw = str(part.get('commentKeyword', '')).strip()
+    if kw and nxt and cfg.get('kind') != 'numbers':
+        return f"{nxt} కావాలంటే comment లో '{kw}' అని రాయండి"
     if cfg.get('kind') == 'numbers' or not nxt:
         why = str(epi.get('followFor', '')).strip()
         return f'{why} కోసం Follow అవ్వండి' if why else 'Follow అవ్వండి'
