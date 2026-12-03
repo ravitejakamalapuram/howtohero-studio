@@ -1053,15 +1053,19 @@ class CardRules(unittest.TestCase):
     """The Inbox refuses a serialized channel's card with an unknown group; hand-posted cards are left alone."""
 
     def test_rules_name_every_series_group_and_the_two_ways_out(self):
-        rules = publish.card_rules()
-        anaadi = publish.SERIES['anaadi']
-        self.assertEqual(rules[anaadi['app']], [{'type': 'video', 'field': 'group', 'oneOf': publish.series_groups('anaadi'),
-                                                 'unless': ['youtubeAt', 'handPost']}])
+        rules = {r['where']['channel']: r for r in publish.card_rules()}
+        self.assertEqual(set(rules), set(publish.SERIES))
+        self.assertEqual(rules['anaadi']['oneOf'], publish.series_groups('anaadi'))
+        self.assertEqual(rules['anaadi']['unless'], ['youtubeAt', 'handPost'])
 
     def test_a_hand_posted_card_is_never_the_publisher_s(self):
-        card = {'id': 'r', 'data': {'app': publish.DEFAULT_APP, 'handPost': True}}
-        self.assertFalse(publish.mine(card))
+        self.assertFalse(publish.mine({'id': 'r', 'data': {'app': publish.DEFAULT_APP, 'handPost': True}}))
         self.assertTrue(publish.mine({'id': 'v', 'data': {'app': publish.DEFAULT_APP}}))
+        reel = {'id': 'r', 'driveId': 'f', 'status': 'approved',
+                'data': {'channel': 'anaadi', 'group': 'saga', 'episode': 9, 'youtubeAt': '2026-12-09T18:00:00+05:30', 'handPost': True}}
+        self.assertIsNone(publish.series_name(reel))
+        self.assertEqual(publish.planned_youtube_pick([reel]), [])
+        self.assertEqual(publish.series_name(dict(reel, data=dict(reel['data'], handPost='false'))), 'anaadi')
 
 
 class Occasions(unittest.TestCase):

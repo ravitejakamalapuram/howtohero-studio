@@ -53,7 +53,7 @@ def problem(body, chans):
         if sure_video and not str(data.get('episode', '')).strip().isdigit():
             return f'data.episode "{data.get("episode")}" is not a number; a {channel} series episode needs one to post.'
         return ''
-    if data.get('youtubeAt') or data.get('handPost'):
+    if data.get('youtubeAt') or data.get('handPost') is True:
         return ''
     return (f'data.group "{data.get("group")}" is not a {channel} series ({", ".join(groups)}), so it would never post. '
             'Use one of those, make it a one-off special (add data.youtubeAt, an ISO time), or, for a post the owner '
