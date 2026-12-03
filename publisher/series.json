@@ -46,7 +46,7 @@
       }
     },
     "Anaadi: Pooja Vidhanam": {
-      "channel": "anaadi", "role": "pilot", "group": "vidhi", "order": "strict", "lead": "youtube",
+      "channel": "anaadi", "role": "proven", "group": "vidhi", "order": "strict", "lead": "youtube",
       "platforms": {
         "youtube": {"account": "anaadi"},
         "instagram": {"account": "anaadi"},
