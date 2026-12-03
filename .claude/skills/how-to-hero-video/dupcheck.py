@@ -74,11 +74,19 @@ def load(path):
     if path:
         reply = json.load(open(path))
     else:
-        out = subprocess.run([os.path.join(HERE, "inbox.sh"), "call", '{"action":"list","limit":1000}'],
-                             capture_output=True, text=True)
-        if out.returncode != 0:
-            fail("the Inbox list call failed")
-        reply = json.loads(out.stdout)
+        items, total = [], None
+        while total is None or len(items) < total:  # the Inbox caps a list at 1000, so page with offset
+            out = subprocess.run([os.path.join(HERE, "inbox.sh"), "call",
+                                  json.dumps({"action": "list", "limit": 1000, "offset": len(items)})],
+                                 capture_output=True, text=True)
+            if out.returncode != 0:
+                fail("the Inbox list call failed")
+            page = json.loads(out.stdout)
+            total = page.get("total", 0)
+            if not page.get("items"):
+                break
+            items += page["items"]
+        reply = {"total": total, "items": items}
     if reply.get("total", 0) > len(reply.get("items", [])):
         fail("the Inbox returned only part of the list")
     return reply["items"]
