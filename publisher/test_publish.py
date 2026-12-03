@@ -230,6 +230,8 @@ class InstagramSeries(unittest.TestCase):
     def test_card_caption_wins(self):
         data = {'meta': {'instagram': {'text': 'Own caption'}, 'youtube': {'title': 'x', 'text': 'y'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nFollow @anaadikatha')
+        ask = {'meta': {'instagram': {'text': "Own caption\n\nభాగం 2 కావాలంటే comment లో 'నచికేత' అని రాయండి"}}, 'commentAsk': {'keyword': ['నచికేత']}}
+        self.assertNotIn('Follow', publish.ig_series_caption({'id': 'v', 'title': 't'}, ask, self.CFG))
         data = {'meta': {'instagram': {'text': 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి')
 
