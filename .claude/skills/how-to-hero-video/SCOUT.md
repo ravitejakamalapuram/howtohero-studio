@@ -37,6 +37,13 @@ Count the backlog: `inbox.sh call '{"action":"list","type":"idea","status":"pend
 
 A documentary card (only when `IDEAS.md` allows one today) uses `"id":"doc-<slug>"`, `"kind":"doc"`, `"series":"DOC"`.
 
+## 2a. Experiment cards (only while `flow.json` has an `experiment` block)
+
+The owner picked a format experiment on 3 Dec 2026 (`IDEAS.md` "Experiment kinds"). Until each arm has `experiment.quota` cards, or after `experiment.until`, these come before the normal ideas and don't count toward the backlog rules or `scout.mix`:
+1. Count the cards of each arm: `{"action":"list","type":"idea","limit":1000}` plus `{"action":"list","type":"video","limit":1000}`, with `data.experiment` "E1" or "E3", in any status but `rejected`.
+2. For each of E1 (`kind` `story`) and E3 (`kind` `sendable`) still short, propose up to 2 cards this run (dupcheck as usual), added as in step 2 with `"origin":"owner"` (the owner asked for the experiment, so the build run takes them first and the publisher slots them ahead of the queue) and `"experiment":"E1"` or `"E3"` in `data`.
+E2 needs no cards: the build run makes it from the queue (`SKILL.md` step 0d).
+
 ## 3. Advisor, then add
 
 Write every drafted card (news first, then ideas: title, summary and `data` as drafted) and its `dupcheck.py` output to `/tmp/cards.txt`, and run `python3 advisor.py cards /tmp/cards.txt` once (see `SKILL.md` "Advisor", including its fallback on exit code 3). Drop each card it marks DROP, apply each FIX, and use its BEST order for the `rank`. Then add the news cards, then the ideas, with the `add` calls above.

@@ -119,6 +119,48 @@ def carousel_line(datas):
             f"Keep carousels after 27 Dec only if saves are clearly higher (about 8 pairs needed).")
 
 
+def experiment_line(datas, exp):
+    """The format experiment (owner pick 3 Dec 2026, flow.json "experiment"): each arm (data.experiment E1/E2/E3)
+    against the control, the other How To Hero videos that were not news and posted from the same start date.
+    Medians of Instagram's 3-second skip rate and average watch time, and shares plus saves per 1,000 views summed
+    over the group. An arm wins when its skip rate is at least 8 points lower or its watch time at least 4 s longer,
+    and its shares plus saves are not lower. None when flow.json has no experiment."""
+    if not exp:
+        return None
+    start = exp.get('start', '')
+    groups = {}
+    for d in datas:
+        arm = d.get('experiment')
+        if not arm and ((d.get('postedAt') or '') < start or d.get('kind') == 'news' or d.get('series') == 'NEWS'):
+            continue
+        w = watch(d, 'instagram')
+        if w.get('views'):
+            groups.setdefault(arm or 'control', []).append(w)
+    if not groups:
+        return f"Experiment {exp.get('id')}: no videos with day-7 Instagram numbers yet."
+    def stats(ws):
+        skip = [w['skipRate'] for w in ws if w.get('skipRate') is not None]
+        avg = [w['avgWatchTime'] / 1000 for w in ws if w.get('avgWatchTime') is not None]
+        views = sum(w['views'] for w in ws)
+        acts = sum((w.get('shares') or 0) + (w.get('saves') or 0) for w in ws)
+        return (statistics.median(skip) if skip else None, statistics.median(avg) if avg else None, 1000 * acts / views)
+    ctl = stats(groups['control']) if groups.get('control') else None
+    parts = []
+    for arm in ['control'] + sorted(k for k in groups if k != 'control'):
+        if arm not in groups:
+            continue
+        sk, av, sh = stats(groups[arm])
+        txt = (f"{arm} ({len(groups[arm])}): skip {'n/a' if sk is None else f'{sk:.0f}%'}, "
+               f"watch {'n/a' if av is None else f'{av:.1f} s'}, shares+saves {sh:.1f}/1k")
+        if arm != 'control' and ctl and None not in (sk, av, ctl[0], ctl[1]):
+            win = (ctl[0] - sk >= 8 or av - ctl[1] >= 4) and sh >= ctl[2]
+            txt += ' WINS' if win else ''
+        parts.append(txt)
+    need = exp.get('quota', 7)
+    return (f"Experiment {exp.get('id')} (need {need} per arm): " + '; '.join(parts) +
+            '. An arm wins at 8 points lower skip or 4 s longer watch, with shares+saves not lower.')
+
+
 # (report label, what is measured, the parts it is reported for, True when higher is better, number format)
 WATCHED = [('Left in the first 3 s on Instagram (skip rate)', skipped, ('hookPattern', 'opening'), False, '{:.3g}'),
            ('Stayed to watch on YouTube', stayed, ('hookPattern', 'opening'), True, '{:.0f}%'),
@@ -210,6 +252,9 @@ def main():
     pilot = carousel_line([d for d, _, _ in rows])
     if pilot:
         lines.append(pilot)
+    exp_line = experiment_line([d for d, _, _ in rows], flow.get('experiment'))
+    if exp_line:
+        lines.append(exp_line)
     lines.append(monetisation())
     lines.append(instagram())
     new = {s: w for s, w in proposal(flow, t).items() if w != flow['style']['kits'][s]['weight']}
