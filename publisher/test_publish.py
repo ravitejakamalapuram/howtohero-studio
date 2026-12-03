@@ -317,6 +317,82 @@ class AnaadiBuildSwitches(unittest.TestCase):
         self.assertEqual((card['maxFixes'], card['fixesPerRun']), (flow['fix']['maxFixes'], flow['fix']['maxPerRun']))
 
 
+
+class PlannedYouTube(unittest.TestCase):
+    """An approved one-off special of a serialized channel is scheduled on YouTube at its own data.youtubeAt."""
+    import datetime as dt
+    NOW = dt.datetime(2026, 12, 3, 8, 0, tzinfo=dt.timezone.utc)
+
+    def card(self, id_, at='2026-12-19T06:00:00+05:30', **data):
+        return {'id': id_, 'version': 2, 'title': 'T', 'driveId': 'v-' + id_,
+                'data': dict({'channel': 'anaadi', 'group': 'navagraha', 'episode': 1, 'youtubeAt': at, 'thumb': 'th',
+                              'meta': {'youtube': {'title': 'YT title', 'text': 'desc'}}}, **data)}
+
+    def test_pick(self):
+        a, b = self.card('a'), self.card('b', '2026-12-19T18:00:00+05:30')
+        self.assertEqual([i['id'] for i in publish.planned_youtube_pick([b, a])], ['a', 'b'])
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', posted={'youtube': 'u'})]), [])
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', channel='nope')]), [])
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', youtubeAt=None)]), [])
+        self.assertEqual(publish.planned_youtube_pick([dict(self.card('a'), driveId='')]), [])
+        # a card in a real series group belongs to the series lanes, never to this path
+        self.assertEqual(publish.planned_youtube_pick([self.card('a', group='saga'), self.card('c', group=None)]), [])
+        self.assertEqual([i['id'] for i in publish.planned_youtube_pick([self.card('a', publishFails=3), b])], ['b'])  # gave up
+
+    def run_with(self, items, started=False, post_to=None, status='done'):
+        posts, updates = [], []
+        saved = {k: getattr(publish, k) for k in ('inbox', 'social', 'DRY', 'job_exists', 'IG_SERIES_WAIT')}
+        saved_pt = dict(publish._SERIES_POST_TO)
+        def fake(body):
+            if body['action'] == 'list':
+                return {'items': items}
+            if body['action'] == 'get':
+                return {'item': next(i for i in items if i['id'] == body['id'])}
+            if body['action'] == 'update':
+                updates.append((body['id'], body['set']))
+            return {}
+        def social(body):
+            posts.append(body)
+            return {'job': {'id': 'j', 'status': status, 'error': 'boom' if status == 'failed' else None,
+                            'result': {'url': 'https://yt/' + str(body.get('key'))}}}
+        try:
+            publish.DRY, publish.inbox, publish.social, publish.IG_SERIES_WAIT = False, fake, social, 0
+            publish.job_exists = lambda k: started
+            publish._SERIES_POST_TO['anaadi'] = post_to
+            code = publish.run_planned_youtube(self.NOW)
+        finally:
+            for k, v in saved.items():
+                setattr(publish, k, v)
+            publish._SERIES_POST_TO.clear(); publish._SERIES_POST_TO.update(saved_pt)
+        return code, posts, updates
+
+    def test_schedules_one_per_run_on_the_channel_account_with_its_own_time(self):
+        code, posts, updates = self.run_with([self.card('a'), self.card('b', '2026-12-19T18:00:00+05:30')])
+        self.assertEqual((code, len(posts)), (0, 1))
+        p = posts[0]
+        self.assertEqual((p['account'], p['privacy'], p['publishAt'], p['title']), ('anaadi', 'private', '2026-12-19T06:00:00+05:30', 'YT title'))
+        self.assertEqual((p['video'], p['thumbnail'], p['language']), ({'driveFileId': 'v-a'}, {'driveFileId': 'th'}, 'te'))
+        self.assertEqual(updates[-1][1]['status'], 'posted')
+        self.assertEqual(updates[-1][1]['data']['posted']['youtube'], 'https://yt/a-youtube')
+
+    def test_follows_posts_to(self):
+        self.assertEqual(self.run_with([self.card('a')], post_to={'youtube': 'other'})[1][0]['account'], 'other')
+        self.assertEqual(self.run_with([self.card('a')], post_to={'instagram': ''})[1], [])
+
+    def test_a_passed_time_is_not_posted_unless_already_started(self):
+        code, posts, updates = self.run_with([self.card('a', '2026-12-03T14:00:00+05:30')])
+        self.assertEqual((code, posts), (0, []))
+        self.assertIn('youtubeAt', updates[-1][1]['note'])
+        code, posts, updates = self.run_with([self.card('a', '2026-12-03T14:00:00+05:30')], started=True)
+        self.assertEqual((code, len(posts)), (0, 1))
+        self.assertEqual(updates[-1][1]['status'], 'posted')
+
+    def test_failure_counts_runs(self):
+        code, posts, updates = self.run_with([self.card('a')], status='failed')
+        self.assertEqual(code, 1)
+        self.assertEqual(updates[0][1]['data']['publishFails'], 1)
+        self.assertEqual(posts[-1], {'action': 'retry', 'id': 'j'})
+
 if __name__ == '__main__':
     unittest.main()
 
