@@ -1501,6 +1501,17 @@ def carousel_give_up(item, why):
 
 
 def run_carousel(now=None):
+    """run_carousel_ as the default channel: APP and ACCOUNTS still hold whichever channel run_channel posted last,
+    and the pilot is How To Hero's (its account, its follow line in a fallback caption)."""
+    global APP
+    app, APP = APP, DEFAULT_APP
+    try:
+        return run_carousel_(now)
+    finally:
+        APP = app
+
+
+def run_carousel_(now=None):
     """Posts one Instagram carousel: first an approved one-off carousel whose data.carouselAt has come (any channel,
     account data.igAccount, caption data.ig; an approved 'file' item), else How To Hero's on the days in
     channels.json "carousel" (the 4-week pilot of 29 Nov 2026), made from a posted video's own frames
@@ -1515,13 +1526,15 @@ def run_carousel(now=None):
     data, key = dict(item['data']), f"{item['id']}-carousel"
     started_at = stamp(data.get('carouselStartedAt'))
     if data.get('carouselAt') and started_at and now - started_at > dt.timedelta(hours=12):  # a planned one that keeps failing
-        return carousel_give_up(item, 'not posted 12 hours after it started') | run_carousel(now)
+        return carousel_give_up(item, 'not posted 12 hours after it started') | run_carousel_(now)
     print(f"--- carousel: {item['id']} ({len(data['carousel'])} slides)")
     if DRY:
         return 0
     post = {'action': 'publish', 'platform': 'instagram', 'key': key}
-    if data.get('igAccount') or ACCOUNTS.get('instagram'):  # a planned carousel names its channel's account
-        post['account'] = data.get('igAccount') or ACCOUNTS['instagram']
+    # a planned carousel names its account; the pilot takes the default channel's, never the stale ACCOUNTS
+    account = data.get('igAccount') if data.get('carouselAt') else post_to().get('instagram')
+    if account:
+        post['account'] = account
     if not job_exists(key):  # a job from an earlier run carries on with the links it has
         urls = []
         with tempfile.TemporaryDirectory() as d:
@@ -1539,7 +1552,7 @@ def run_carousel(now=None):
                             continue
                         # a slide that is gone stays gone: give this carousel up so the runs after it stay green,
                         # and take the next video's carousel in this run instead
-                        return carousel_give_up(item, f'slide {n} is missing from Drive ({drive_id})') | run_carousel(now)
+                        return carousel_give_up(item, f'slide {n} is missing from Drive ({drive_id})') | run_carousel_(now)
                 urls.append(public_link(path, f"{item['id']}-carousel-{n}.jpg", 'image/jpeg'))
         meta = ((data.get('meta') or {}).get('instagram') or {}) if isinstance(data.get('meta'), dict) else {}
         caption = (meta.get('text') or data.get('ig') or fallback_text(item, data)).strip()

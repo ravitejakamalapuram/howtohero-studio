@@ -1008,6 +1008,22 @@ class CarouselMissingSlide(unittest.TestCase):
         self.assertEqual(self.updates[-1]['carouselUrl'], 'https://ig/p')
         self.assertNotIn('carouselFailed', self.updates[-1])
 
+    def test_pilot_posts_on_the_default_account_not_the_last_channel_s(self):
+        posts = []
+        publish.inbox, publish.inbox_file = self.fake, lambda i, path, d=None: open(path, 'wb').close()
+        publish.social = lambda body: posts.append(body) or {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'u'}}}
+        saved_accounts, saved_app = dict(publish.ACCOUNTS), publish.APP
+        publish.ACCOUNTS.clear()
+        publish.ACCOUNTS['instagram'], publish.APP = 'anaadi', 'anaadi'  # as left by the last run_channel
+        try:
+            self.assertEqual(publish.run_carousel(self.WED), 0)
+        finally:
+            publish.social, publish.APP = self.saved_social, saved_app
+            publish.ACCOUNTS.clear()
+            publish.ACCOUNTS.update(saved_accounts)
+        self.assertNotIn('account', posts[0])
+        self.assertEqual(publish.APP, saved_app)
+
     def test_other_download_errors_retry_next_run(self):
         def down(*a, **k):
             raise RuntimeError('download: timed out')
