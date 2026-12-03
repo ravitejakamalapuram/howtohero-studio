@@ -32,7 +32,7 @@ Keep out: anything that needs footage of real people, gore, medical advice, poli
 
 Only while `flow.json` has an `experiment` block; see `SCOUT.md` "2a. Experiment cards". Every card also passes the quality bar below.
 
-- `story` (arm E1, `maxSeconds` 65): a person, a problem, what was at risk, the turn, the payoff. Model: our two best Reels, "Edison Lost the Power War to a Transformer" (1,320 views) and "One Guessed Word Broke Enigma" (1,212). The hook names the conflict or the stakes, never the topic ("Edison bet his company on DC. He lost to a box of wire."). One named person or team the viewer follows from start to end; the stakes are concrete (a company, a war, lives, a mission). History of engineering and science, any country.
+- `stakes` (arm E1, `maxSeconds` 65): a person, a problem, what was at risk, the turn, the payoff. Model: our two best Reels, "Edison Lost the Power War to a Transformer" (1,320 views) and "One Guessed Word Broke Enigma" (1,212). The hook names the conflict or the stakes, never the topic ("Edison bet his company on DC. He lost to a box of wire."). One named person or team the viewer follows from start to end; the stakes are concrete (a company, a war, lives, a mission). History of engineering and science, any country.
 - `sendable` (arm E3, `maxSeconds` 30): one surprising claim about something the viewer owns or does every day, then the sourced answer, built to be sent to a friend ("You've been charging your phone wrong", "Why the microwave leaves cold spots", "Your pressure cooker whistle is not a timer"). Myth vs fact or a common mistake; the fix or the answer must be usable today. 4 to 6 spoken beats, no background section, and the last line sets up a replay or a send (a question the friend should answer), never a spoken call to action. About one in three may be India-specific (`geo` "india").
 
 ## The quality bar (every kind)
@@ -67,6 +67,6 @@ Numbers come from `python3 jobsettings.py` under `scout` (the owner sets them on
 - `fact`: 4 to 6 spoken beats; the first line is the fact, then the one piece of evidence, then the payoff. No background section.
 - `curiosity`: tell it as a story: the common assumption first, then the evidence scene by scene (who found it, where, when), then the payoff. Name the study or researcher on screen as a small caption, and list every source in `ig`.
 - `news`: `NEWS.md` "Build a story".
-- `story` (E1): beats in order: the person and the stakes, the problem, the attempt, the turn (the one idea that decided it), the payoff for today. Every beat's drawing shows the person or the object at stake. Same v1 look and Kokoro voice, so only the format differs.
+- `stakes` (E1): beats in order: the person and the stakes, the problem, the attempt, the turn (the one idea that decided it), the payoff for today. Every beat's drawing shows the person or the object at stake. Same v1 look and Kokoro voice, so only the format differs.
 - `sendable` (E3): 4 to 6 beats: the claim, why people believe it, the evidence, the answer or fix, the reason it matters. Under 30 s; drop anything that is not the answer.
 - `doc`: not built by the build run (SKILL.md "Documentaries").

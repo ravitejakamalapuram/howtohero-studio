@@ -164,10 +164,10 @@
   },
   "pipeline": "v1",
   "experiment": {
-    "_about": "Format experiment the owner picked on 3 Dec 2026: E1 story with a person and stakes (idea kind story), E2 the same kind of video with an expressive Gemini voice (rebuilt from the queue), E3 a 20-30 s send-to-a-friend myth or mistake (idea kind sendable). quota videos per arm; scout and build stop adding arms once each has quota cards or after until. The control is every other non-news How To Hero video posted from start. learn.py reports it weekly. Remove this block when the owner has decided.",
+    "_about": "Format experiment the owner picked on 3 Dec 2026: E1 story with a person and stakes (idea kind stakes), E2 the same kind of video with an expressive Gemini voice (rebuilt from the queue), E3 a 20-30 s send-to-a-friend myth or mistake (idea kind sendable). quota videos per arm; scout and build stop adding arms once each has quota cards or after until. The control is every other non-news How To Hero video posted from start. learn.py reports it weekly. Remove this block when the owner has decided.",
     "id": "hth-format-2026-12",
     "start": "2026-12-04",
-    "until": "2026-12-31",
+    "until": "2026-12-17",
     "quota": 7,
     "gemini": { "model": "gemini-3.8-flash-tts", "voice": "Puck", "tempo": 1.0 }
   }

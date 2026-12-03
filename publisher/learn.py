@@ -121,7 +121,7 @@ def carousel_line(datas):
 
 def experiment_line(datas, exp):
     """The format experiment (owner pick 3 Dec 2026, flow.json "experiment"): each arm (data.experiment E1/E2/E3)
-    against the control, the other How To Hero videos that were not news and posted from the same start date.
+    against the control, the other How To Hero videos that were not news and posted from start to until.
     Medians of Instagram's 3-second skip rate and average watch time, and shares plus saves per 1,000 views summed
     over the group. An arm wins when its skip rate is at least 8 points lower or its watch time at least 4 s longer,
     and its shares plus saves are not lower. None when flow.json has no experiment."""
@@ -131,7 +131,8 @@ def experiment_line(datas, exp):
     groups = {}
     for d in datas:
         arm = d.get('experiment')
-        if not arm and ((d.get('postedAt') or '') < start or d.get('kind') == 'news' or d.get('series') == 'NEWS'):
+        posted = d.get('postedAt') or ''
+        if not arm and (posted < start or posted[:10] > exp.get('until', '9999') or d.get('kind') == 'news' or d.get('series') == 'NEWS'):
             continue
         w = watch(d, 'instagram')
         if w.get('views'):

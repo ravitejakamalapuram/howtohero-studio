@@ -7,7 +7,7 @@ Git owns this job. The routine only says "clone the repo and follow this file".
 | Where it runs | A Claude scheduled routine ("How To Hero daily build run"), cloud container with the full-access environment |
 | When | Every day 11:03 Asia/Kolkata (`CRON_TZ=Asia/Kolkata 3 11 * * *`), after the morning Telegram approvals |
 | Model | Sonnet (about $0.8 for 2 videos) |
-| Environment | `INBOX_URL`, `INBOX_TOKEN`; optional `HTH_ADVISOR_KEY`. Network: npm, PyPI, GitHub, Hugging Face (Kokoro), Edge TTS, Drive upload (see `SETUP.md`) |
+| Environment | `INBOX_URL`, `INBOX_TOKEN`; optional `HTH_ADVISOR_KEY`. Network: npm, PyPI, GitHub, Hugging Face (Kokoro), Edge TTS, Drive upload (see `SETUP.md`); `generativelanguage.googleapis.com` for the Gemini voice of the format experiment (`flow.json` `experiment`, SKILL.md step 0d; the full-access environment adds `GEMINI_API_KEY` by itself, optional extra keys in `GEMINI_API_KEYS`) |
 | Needs | A real Linux box: Node 22, Python 3, ffmpeg, Chromium, Noto fonts. Run `ops/bootstrap.sh` first |
 
 ## The routine prompt (paste this, nothing else)

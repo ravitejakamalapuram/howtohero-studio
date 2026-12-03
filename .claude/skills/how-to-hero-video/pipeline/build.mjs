@@ -30,7 +30,9 @@ const dur = (f) => +execFileSync("ffprobe", ["-v", "error", "-show_entries", "fo
 function speak(text, file, speed) {
   const key = file.replace(".wav", ".key"), k = GEMINI ? [text, "gemini", GEMINI.model, GEMINI.voice, GEMINI.tempo].join("|") : [text, VOICE, speed.toFixed(3)].join("|");
   if (fs.existsSync(file) && fs.existsSync(key) && fs.readFileSync(key, "utf8") === k) return;
-  if (GEMINI) execFileSync("python3", [path.join(ROOT, "voice_gemini_line.py"), tts(text), file, GEMINI.model, GEMINI.voice, String(GEMINI.tempo)], { stdio: "inherit" });
+  // exit 3 = every Gemini key is spent for today: pass it on so the build run leaves the video for the next run
+  if (GEMINI) try { execFileSync("python3", [path.join(ROOT, "voice_gemini_line.py"), tts(text), file, GEMINI.model, GEMINI.voice, String(GEMINI.tempo)], { stdio: "inherit" }); }
+    catch (e) { process.exit(e.status === 3 ? 3 : 1); }
   else execFileSync("npx", ["hyperframes", "tts", tts(text), "-v", VOICE, "-s", speed.toFixed(3), "-o", file], { stdio: "pipe" });
   fs.writeFileSync(key, k);
 }
@@ -49,7 +51,9 @@ const lines = V.beats.map((b, i) => { const o = { start: +t.toFixed(3), dur: +ds
 const DOC = V.format === "doc", CAP = DOC ? (V.maxSeconds || 360) - 0.1 : (V.maxSeconds || 60) + 1.9;
 const fmt = DOC ? { doc: true, W: 1920, H: 1080, SAFE: { x0: 100, x1: 1820, y0: 50, y1: 1040, cx: 960 }, BX: 120, BY: 70, BW: 1680, BH: 780 }
   : { doc: false, W: 1080, H: 1920, SAFE: { x0: 60, x1: 940, y0: 420, y1: 1500, cx: 500 }, BX: 60, BY: 440, BW: 880, BH: 760 };
-const end = +Math.min(CAP, Math.max(DOC ? 30 : (V.target ? 55 : 0), lines[N - 1].end + TAIL)).toFixed(2);
+// a Gemini read is never stretched, so it gets no 55 s floor, and one that runs past the cap fails instead of being cut
+if (GEMINI && lines[N - 1].end + TAIL > CAP) { console.error(`Gemini read ends at ${(lines[N - 1].end + TAIL).toFixed(1)} s, over the ${CAP.toFixed(1)} s cap: shorten the lines`); process.exit(1); }
+const end = +Math.min(CAP, Math.max(DOC ? 30 : (V.target && !GEMINI ? 55 : 0), lines[N - 1].end + TAIL)).toFixed(2);
 const beats = lines.map((l, i) => ({ a: i ? +(l.start - 0.15).toFixed(3) : 0, b: i < N - 1 ? +(lines[i + 1].start - 0.15).toFixed(3) : end }));
 
 // hook size: as large as fits 2 lines inside x 60..940 (max 112), never below 90 (tighten tracking slightly if needed)

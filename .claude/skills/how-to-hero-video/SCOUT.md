@@ -39,9 +39,9 @@ A documentary card (only when `IDEAS.md` allows one today) uses `"id":"doc-<slug
 
 ## 2a. Experiment cards (only while `flow.json` has an `experiment` block)
 
-The owner picked a format experiment on 3 Dec 2026 (`IDEAS.md` "Experiment kinds"). Until each arm has `experiment.quota` cards, or after `experiment.until`, these come before the normal ideas and don't count toward the backlog rules or `scout.mix`:
+The owner picked a format experiment on 3 Dec 2026 (`IDEAS.md` "Experiment kinds"). While an arm has fewer than `experiment.quota` cards and today is before `experiment.until`, these come before the normal ideas and don't count toward the backlog rules or `scout.mix`:
 1. Count the cards of each arm: `{"action":"list","type":"idea","limit":1000}` plus `{"action":"list","type":"video","limit":1000}`, with `data.experiment` "E1" or "E3", in any status but `rejected`.
-2. For each of E1 (`kind` `story`) and E3 (`kind` `sendable`) still short, propose up to 2 cards this run (dupcheck as usual), added as in step 2 with `"origin":"owner"` (the owner asked for the experiment, so the build run takes them first and the publisher slots them ahead of the queue) and `"experiment":"E1"` or `"E3"` in `data`.
+2. For each of E1 (`kind` `stakes`) and E3 (`kind` `sendable`) still short, propose up to 4 cards this run (the experiment posts 3 a day until 17 Dec, so the arms must fill fast) (dupcheck as usual), added as in step 2 with `"origin":"owner"` (the owner asked for the experiment, so the build run takes them first and the publisher slots them ahead of the queue) and `"experiment":"E1"` or `"E3"` in `data`.
 E2 needs no cards: the build run makes it from the queue (`SKILL.md` step 0d).
 
 ## 3. Advisor, then add
