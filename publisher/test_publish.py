@@ -768,6 +768,7 @@ class PlannedCarousel(unittest.TestCase):
         self.assertIsNone(publish.planned_carousel_pick([self.plan('a', carouselPostedAt='x'), b], due))
         self.assertIsNone(publish.planned_carousel_pick([self.plan('a', carousel=['a']), b], due))  # needs 2 slides
         self.assertIsNone(publish.planned_carousel_pick([{'id': 'v', 'data': {'carousel': ['a', 'b']}}], due))  # no time
+        self.assertIsNone(publish.planned_carousel_pick([self.plan('a', igAccount=''), self.plan('c', carousel=3)], due))
         self.assertEqual(publish.planned_carousel_pick([a, self.plan('b', carouselStartedAt='x')], due)['id'], 'b')
 
     def test_run_posts_it_on_its_account_before_the_pilot(self):

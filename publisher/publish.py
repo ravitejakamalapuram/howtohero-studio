@@ -1364,8 +1364,10 @@ def carousel_pick(items, now):
 
 def planned_carousel_pick(items, now):
     """An approved one-off carousel whose time has come: any channel's item with slides (data.carousel, Drive ids in
-    slide order) and data.carouselAt (ISO time). One already started finishes first; else the earliest due."""
-    mine_ = [i for i in items if isinstance(i.get('data'), dict) and len(i['data'].get('carousel') or []) >= 2
+    slide order), data.carouselAt (ISO time) and data.igAccount. One already started finishes first; else the earliest due."""
+    mine_ = [i for i in items if isinstance(i.get('data'), dict) and isinstance(i['data'].get('carousel'), list)
+             and len(i['data']['carousel']) >= 2 and all(isinstance(x, str) for x in i['data']['carousel'])
+             and isinstance(i['data'].get('igAccount'), str) and i['data']['igAccount']  # never the last channel's account
              and stamp(i['data'].get('carouselAt')) and not i['data'].get('carouselPostedAt')
              and not i['data'].get('carouselFailed')]
     started = [i for i in mine_ if i['data'].get('carouselStartedAt')]
@@ -1395,6 +1397,9 @@ def run_carousel(now=None):
     if not item:
         return 0
     data, key = dict(item['data']), f"{item['id']}-carousel"
+    started_at = stamp(data.get('carouselStartedAt'))
+    if data.get('carouselAt') and started_at and now - started_at > dt.timedelta(hours=12):  # a planned one that keeps failing
+        return carousel_give_up(item, 'not posted 12 hours after it started') | run_carousel(now)
     print(f"--- carousel: {item['id']} ({len(data['carousel'])} slides)")
     if DRY:
         return 0
