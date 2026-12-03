@@ -17,13 +17,14 @@ Needs INBOX_URL, INBOX_TOKEN, SOCIAL_URL and SOCIAL_TOKEN. --dry-run prints what
 """
 import datetime as dt
 import sys
+import unicodedata
 
 from publish import inbox, social, DRY, episode_of
 
 PLATFORMS = ['instagram', 'facebook']
 WINDOW_DAYS = 7  # Meta: a private reply only within 7 days of the comment
 KEEP_DAYS = 30  # how long after the next part goes live late comments still get their DM
-MAX_PER_RUN = 150
+MAX_PER_RUN = 60  # each send is one Apps Script call; keeps the step well inside its 10 minutes
 DEFAULT_DM = '🙏 {title} is live: {url}'
 
 
@@ -34,15 +35,22 @@ def when(s):
     return dt.datetime.fromisoformat(s)
 
 
+def letters(text):
+    """Only the letters, marks and digits, lower case: "Nachiketa 🙏!!" -> "nachiketa", Telugu vowel signs kept."""
+    return ''.join(ch for ch in (text or '').casefold() if unicodedata.category(ch)[0] in 'LMN')
+
+
 def keywords(item):
     ask = (item.get('data') or {}).get('commentAsk') or {}
     k = ask.get('keyword') or []
-    return [w.strip().casefold() for w in ([k] if isinstance(k, str) else k) if len(w.strip()) >= 3]
+    return [letters(w) for w in ([k] if isinstance(k, str) else k) if len(letters(w)) >= 3]
 
 
 def matches(text, words):
-    t = (text or '').casefold()
-    return any(w in t for w in words)
+    """True when the comment is just the keyword, once or repeated ("Govinda Govinda 🙏"). A comment that only
+    mentions it ("Who was Nachiketa's father?") is a question, not an ask: it gets a reply card, not a DM."""
+    t = letters(text)
+    return bool(t) and any(len(t) % len(w) == 0 and t == w * (len(t) // len(w)) for w in words)
 
 
 def next_part(item, items):
@@ -59,11 +67,31 @@ def asking(items):
     return [i for i in items if keywords(i)]
 
 
-def is_ask_comment(items, platform, video_id, text):
-    """True for a keyword comment on an asking post: dms.py answers it, so it needs no Inbox reply card."""
+def is_ask_comment(items, platform, video_id, text, now=None):
+    """True for a keyword comment on an asking post that dms.py will answer, so it needs no Inbox reply card."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    if platform not in PLATFORMS:
+        return False
     for i in asking(items):
-        if str(((i.get('data') or {}).get('postedIds') or {}).get(platform)) == str(video_id) and matches(text, keywords(i)):
+        if str(((i.get('data') or {}).get('postedIds') or {}).get(platform)) != str(video_id) or not matches(text, keywords(i)):
+            continue
+        nxt = next_part(i, items)
+        live = ((nxt or {}).get('data') or {}).get('postedTimes', {}).get(platform) if nxt else None
+        return not (live and now - when(live) > dt.timedelta(days=KEEP_DAYS))
+    return False
+
+
+def save(item, state):
+    """Writes data.commentDms; a version conflict gets one more try. False when it could not be saved."""
+    for _ in range(2):
+        try:
+            fresh = inbox({'action': 'get', 'id': item['id']})['item']
+            inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'],
+                   'set': {'data': dict(fresh['data'], commentDms=state)}})
             return True
+        except (RuntimeError, OSError) as e:
+            err = e
+    print(f"{item['id']}: DM counts not saved: {err}")
     return False
 
 
@@ -82,23 +110,26 @@ def run(now=None):
             live = (nd.get('postedTimes') or {}).get(p)
             if not vid or not url or not live or now - when(live) > dt.timedelta(days=KEEP_DAYS):
                 continue
-            account = (d.get('accounts') or {}).get(p) or d.get('channel')
+            account = (d.get('postedAccounts') or {}).get(p, d.get('channel') or '')  # the account that posted it
             st = dict(state.get(p) or {'sent': 0, 'expired': 0, 'failed': 0})
-            cursor = when(st['cursor']) if st.get('cursor') else None
+            cursor, seen = (when(st['cursor']) if st.get('cursor') else None), set(st.get('cursorIds') or [])
             try:
-                got = social(dict({'action': 'comments', 'platform': p, 'videoId': vid, 'limit': 1000},
-                                  **({'account': account} if account else {})))['comments']
+                res = social(dict({'action': 'comments', 'platform': p, 'videoId': vid, 'limit': 1000},
+                                  **({'account': account} if account else {})))
             except (RuntimeError, OSError) as e:
                 print(f"{item['id']} {p}: comments skipped: {e}")
                 failed = 1
                 continue
-            todo = sorted((c for c in got if matches(c.get('text'), keywords(item)) and (cursor is None or when(c['at']) >= cursor)),
-                          key=lambda c: c['at'])
-            text = (d['commentAsk'].get('dm') or DEFAULT_DM).format(title=nxt.get('title') or f'Part {episode_of(nxt)}', url=url)
-            done = 0
-            for c in todo:
-                if done >= MAX_PER_RUN:
-                    break
+            if res.get('truncated'):
+                print(f"{item['id']} {p}: more than 1,000 comments; some askers may be missed")
+                failed = 1
+            todo = sorted((c for c in res['comments'] if matches(c.get('text'), keywords(item))
+                           and (cursor is None or when(c['at']) >= cursor) and c['id'] not in seen), key=lambda c: c['at'])
+            try:
+                text = (d['commentAsk'].get('dm') or DEFAULT_DM).format(title=nxt.get('title') or f'Part {episode_of(nxt)}', url=url)
+            except (KeyError, IndexError, ValueError):
+                text = DEFAULT_DM.format(title=nxt.get('title') or f'Part {episode_of(nxt)}', url=url)
+            for c in todo[:MAX_PER_RUN]:
                 if now - when(c['at']) > dt.timedelta(days=WINDOW_DAYS):
                     st['expired'] += 1
                 elif DRY:
@@ -108,19 +139,20 @@ def run(now=None):
                         r = social(dict({'action': 'privateReply', 'platform': p, 'commentId': c['id'], 'text': text},
                                         **({'account': account} if account else {})))
                         st['sent'] += 0 if r['privateReply'].get('existing') else 1
-                    except (RuntimeError, OSError) as e:
-                        print(f"{item['id']} {p}: DM to {c['id']} failed: {e}")
+                    except (RuntimeError, OSError) as e:  # stop here; the next run starts again from this comment
+                        print(f"{item['id']} {p}: DM to {c['id']} failed, retried next run: {e}")
                         st['failed'] += 1
                         failed = 1
-                st['cursor'] = c['at']
-                done += 1
+                        break
+                seen = seen if st.get('cursor') == c['at'] else set()
+                seen.add(c['id'])
+                st['cursor'], st['cursorIds'] = c['at'], sorted(seen)
             st['checkedAt'] = now.isoformat(timespec='seconds')
             state[p] = st
             print(f"{item['id']} {p}: {st['sent']} sent, {st['expired']} too old, {st['failed']} failed so far")
-        if not DRY and state != (d.get('commentDms') or {}):
-            fresh = inbox({'action': 'get', 'id': item['id']})['item']
-            inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'],
-                   'set': {'data': dict(fresh['data'], commentDms=state)}})
+            if not DRY and state != (d.get('commentDms') or {}) and not save(item, state):  # saved per platform
+                failed = 1
+            d = dict(d, commentDms=dict(state))
     return failed
 
 

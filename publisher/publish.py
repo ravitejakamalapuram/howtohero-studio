@@ -1249,6 +1249,7 @@ def ig_series_post(name, item, cfg, now, what, waits=''):
         inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {
             'data': dict(data, posted=dict(data.get('posted') or {}, instagram=url), igPostedAt=now.isoformat(),
                                 postedIds=dict(data.get('postedIds') or {}, instagram=post_id(job)),
+                                postedAccounts=dict(data.get('postedAccounts') or {}, instagram=cfg['account']),
                                 postedTimes=dict(data.get('postedTimes') or {}, instagram=now.isoformat()))}})
         print(f'{name} instagram: posted {url}')
         return 0
@@ -1394,7 +1395,8 @@ def run_engine(now=None):
             url, stamp = (job.get('result') or {}).get('url'), dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': dict(
                 fdata, posted=dict(fdata.get('posted') or {}, **{p: url}), postedTimes=dict(fdata.get('postedTimes') or {}, **{p: stamp}),
-                postedIds=dict(fdata.get('postedIds') or {}, **{p: post_id(job)}))}})
+                postedIds=dict(fdata.get('postedIds') or {}, **{p: post_id(job)}),
+                postedAccounts=dict(fdata.get('postedAccounts') or {}, **{p: account or ''}))}})
             print(f"{row['series']} {p}: posted {url}")
             continue
         print(f"{row['series']} {p}: {job['status']}: {job.get('error') or 'still running, the next run carries on'}")
@@ -1710,6 +1712,7 @@ def run_channel(app):
     posted = dict(data.get('posted') or {})
     posted.update({p: j['result'].get('url') for p, j in jobs.items() if j['status'] == 'done'})
     posted_ids = dict(data.get('postedIds') or {}, **{p: post_id(j) for p, j in jobs.items() if j['status'] == 'done'})
+    posted_accounts = dict(data.get('postedAccounts') or {}, **{p: ACCOUNTS.get(p, '') for p, j in jobs.items() if j['status'] == 'done'})
     failed = {p: j['error'] for p, j in jobs.items() if j['status'] == 'failed'}
     waiting = [p for p, j in jobs.items() if j['status'] in ('queued', 'running')]
     for p, u in posted.items():
@@ -1725,7 +1728,7 @@ def run_channel(app):
     still_failed = {p: e for p, e in dict(data.get('failed') or {}, **failed).items() if p not in posted}
     # Platforms this run did not post to: the Inbox card shows them as yellow "not posted yet" chips.
     later = {p: why for p, why in dict(NOT_YET if APP == DEFAULT_APP else {}, **no_version).items() if p not in posted and p not in still_failed}
-    new_data = dict(data, posted=posted, postedIds=posted_ids, failed=still_failed, pending=later, publishFails=fails)
+    new_data = dict(data, posted=posted, postedIds=posted_ids, postedAccounts=posted_accounts, failed=still_failed, pending=later, publishFails=fails)
     new_data.pop('publishRetries', None)
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     # When each platform got it (the series engine paces every platform by its own last post)

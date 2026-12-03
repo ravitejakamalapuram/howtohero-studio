@@ -58,8 +58,27 @@ class CommentDms(unittest.TestCase):
         self.assertEqual(self.sent[0]['account'], 'anaadi')
         st = self.cards['p1']['data']['commentDms']['instagram']
         self.assertEqual((st['sent'], st['expired'], st['failed']), (2, 1, 0))
-        dms.run(NOW)  # the cursor skips what was handled; only the newest comment is looked at again
-        self.assertEqual([b['commentId'] for b in self.sent], ['c1', 'c2', 'c2'])
+        dms.run(NOW)  # the cursor skips what was handled
+        self.assertEqual([b['commentId'] for b in self.sent], ['c1', 'c2'])
+        self.assertEqual(self.cards['p1']['data']['commentDms']['instagram']['expired'], 1)
+
+    def test_a_failed_dm_is_tried_again_next_run(self):
+        real = dms.social
+        def flaky(body):
+            if body['action'] == 'privateReply' and body['commentId'] == 'c2' and not getattr(self, 'ok', False):
+                raise RuntimeError('Meta 500')
+            return real(body)
+        dms.social = flaky
+        self.assertEqual(dms.run(NOW), 1)
+        self.ok = True
+        dms.run(NOW)
+        self.assertEqual([b['commentId'] for b in self.sent], ['c1', 'c2'])
+
+    def test_a_question_that_mentions_the_keyword_is_not_an_ask(self):
+        self.comments.append({'id': 'c5', 'author': 'e', 'text': "Who was Nachiketa's father?", 'at': '2026-12-15T13:00:00+0000'})
+        self.comments.append({'id': 'c6', 'author': 'f', 'text': 'Nachiketa Nachiketa 🙏🙏', 'at': '2026-12-15T14:00:00+0000'})
+        dms.run(NOW)
+        self.assertEqual([b['commentId'] for b in self.sent], ['c1', 'c2', 'c6'])
 
     def test_nothing_is_sent_before_the_next_part_is_live(self):
         self.part2['data'].pop('posted')
@@ -68,8 +87,12 @@ class CommentDms(unittest.TestCase):
 
     def test_keyword_comments_on_an_asking_post_need_no_reply_card(self):
         items = [self.part1, self.part2]
-        self.assertTrue(dms.is_ask_comment(items, 'instagram', 'm1', 'NACHIKETA!'))
-        self.assertFalse(dms.is_ask_comment(items, 'instagram', 'm1', 'Who is Yama?'))
+        self.assertTrue(dms.is_ask_comment(items, 'instagram', 'm1', 'NACHIKETA!', NOW))
+        self.assertFalse(dms.is_ask_comment(items, 'instagram', 'm1', 'Who is Yama?', NOW))
+        self.assertFalse(dms.is_ask_comment(items, 'instagram', 'm1', 'Was Nachiketa scared?', NOW))
+        self.assertFalse(dms.is_ask_comment(items, 'youtube', 'm1', 'Nachiketa', NOW))
+        later = NOW + dms.dt.timedelta(days=40)  # past KEEP_DAYS dms no longer answers, so a reply card is made
+        self.assertFalse(dms.is_ask_comment(items, 'instagram', 'm1', 'Nachiketa', later))
         self.assertFalse(dms.is_ask_comment(items, 'instagram', 'other', 'Nachiketa'))
 
 
