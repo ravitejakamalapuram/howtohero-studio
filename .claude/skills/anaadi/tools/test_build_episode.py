@@ -32,7 +32,7 @@ class PartRules(unittest.TestCase):
     def test_a_numbers_reel_needs_no_stakes_and_asks_only_for_a_follow(self):
         num = {'kind': 'numbers', 'episode': {'label': 'సంఖ్యలు', 'title': 'బ్రహ్మకు ఒక్క రోజు'}}
         self.assertEqual(part_errors(num, LINES), [])
-        self.assertEqual(cta(num), 'Follow అవ్వండి')
+        self.assertEqual(cta(num), 'మరిన్ని కథల కోసం Follow అవ్వండి')
 
 
 if __name__ == '__main__':

@@ -96,7 +96,7 @@ def part_errors(cfg, lines):
 def cta(cfg):
     """The end card's one ask: follow for the next Part, or just follow for a Numbers reel."""
     nxt = next_label((cfg.get('episode') or {}).get('label'))
-    return 'Follow అవ్వండి' if cfg.get('kind') == 'numbers' or not nxt else f'{nxt} కోసం Follow అవ్వండి'
+    return 'మరిన్ని కథల కోసం Follow అవ్వండి' if cfg.get('kind') == 'numbers' or not nxt else f'{nxt} కోసం Follow అవ్వండి'
 
 
 def render_overlays(tmp, caps, tags, brand, epi):
