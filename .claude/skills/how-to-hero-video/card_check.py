@@ -2,7 +2,9 @@
 """Refuses an Inbox card that the publisher could never post, before inbox.sh sends it.
 
 A card of a serialized channel (data.channel in platforms/youtube.json "channels", e.g. anaadi) must have a
-data.group one of its series uses, or be a one-off special with data.youtubeAt (anaadi SKILL.md). Otherwise the
+data.group one of its series uses, be a one-off special with data.youtubeAt, or be posted by hand (data.handPost)
+(anaadi SKILL.md). The Inbox enforces the same rule itself (declareCardRules, sent by the publisher), so this is only
+an early, clearer message. Otherwise the
 publisher only finds out later and raises an "unknown group" to-do (owner, 3 Dec 2026: it happened twice).
 Usage: card_check.py '<inbox.sh call json>'  -> exit 0, or exit 2 with the reason on stderr.
 """
@@ -51,10 +53,11 @@ def problem(body, chans):
         if sure_video and not str(data.get('episode', '')).strip().isdigit():
             return f'data.episode "{data.get("episode")}" is not a number; a {channel} series episode needs one to post.'
         return ''
-    if data.get('youtubeAt'):
+    if data.get('youtubeAt') or data.get('handPost') is True:
         return ''
     return (f'data.group "{data.get("group")}" is not a {channel} series ({", ".join(groups)}), so it would never post. '
-            'Use one of those, or make it a one-off special: keep the group and add data.youtubeAt (ISO time).')
+            'Use one of those, make it a one-off special (add data.youtubeAt, an ISO time), or, for a post the owner '
+            'makes by hand, add data.handPost true.')
 
 
 if __name__ == '__main__':

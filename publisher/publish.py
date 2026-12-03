@@ -156,6 +156,27 @@ def apply_settings():
     return SETTINGS
 
 
+CARD_RULES_APP = 'Studio publisher'  # the declarer, the same name as its settings
+
+
+def card_rules():
+    """The rules the Inbox enforces on every card write: a serialized channel's video cards (data.channel, as
+    series_name reads it) use one of its groups, unless they are a one-off special (data.youtubeAt) or posted by
+    hand (data.handPost)."""
+    return [{'type': 'video', 'where': {'channel': name}, 'field': 'group', 'oneOf': series_groups(name),
+             'unless': ['youtubeAt', 'handPost']} for name in SERIES]
+
+
+def declare_card_rules():
+    """Sends card_rules() to the Inbox. Never stops a post: an older Inbox answers unknown_action."""
+    if DRY:
+        return
+    try:
+        inbox({'action': 'declareCardRules', 'app': CARD_RULES_APP, 'rules': card_rules()})
+    except Exception as e:
+        print(f'card rules: {e}')
+
+
 def social(body):
     return call(os.environ['SOCIAL_URL'], os.environ['SOCIAL_TOKEN'], body)
 
@@ -325,9 +346,14 @@ def item_app(i):
     data = i.get('data') if isinstance(i.get('data'), dict) else {}
     return str(data.get('app') or '').strip() or DEFAULT_APP
 
+def hand_post(i):
+    """True for a card the owner posts by hand (data.handPost), e.g. a Reel that needs Instagram's in-app audio."""
+    return isinstance(i.get('data'), dict) and i['data'].get('handPost') is True
+
+
 def mine(i):
     """True for a card of the channel being posted now; serialized channels go through run_series instead."""
-    return item_app(i) == APP and not series_name(i)
+    return item_app(i) == APP and not series_name(i) and not hand_post(i)
 
 def is_news(i):
     return i.get('source') == 'news' or str(i['id']).startswith('news-')
@@ -942,10 +968,11 @@ def sync_links():
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': item['version'], 'set': {'data': dict(data, links=links)}})
 
 def series_name(item):
-    """The serialized channel an item belongs to (platforms/youtube.json "channels"), or None for How To Hero."""
+    """The serialized channel an item belongs to (platforms/youtube.json "channels"), or None for How To Hero and for
+    a card the owner posts by hand (data.handPost), which no series, special or lane may take."""
     data = item.get('data') if isinstance(item.get('data'), dict) else {}
     name = str(data.get('channel') or '').strip().lower()
-    return name if name in SERIES else None
+    return name if name in SERIES and not hand_post(item) else None
 
 
 def series_groups(name):
@@ -1601,6 +1628,7 @@ def run():
         apply_settings()
     except Exception as e:  # a settings problem never stops a post: the defaults stay
         print(f'settings not applied: {e}')
+    declare_card_rules()
     try:
         sync_links()
     except (RuntimeError, OSError, KeyError) as e:  # never let this stop a post
