@@ -30,9 +30,13 @@ class PartRules(unittest.TestCase):
         self.assertTrue(any('episode.label' in e for e in part_errors(dict(PART, episode={'label': 'భాగం'}), LINES)))
 
     def test_a_numbers_reel_needs_no_stakes_and_asks_only_for_a_follow(self):
-        num = {'kind': 'numbers', 'episode': {'label': 'సంఖ్యలు', 'title': 'బ్రహ్మకు ఒక్క రోజు'}}
+        num = {'kind': 'numbers', 'episode': {'label': 'సంఖ్యలు', 'title': 'బ్రహ్మకు ఒక్క రోజు', 'followFor': 'మరిన్ని లోహాల కథల'}}
         self.assertEqual(part_errors(num, LINES), [])
-        self.assertEqual(cta(num), 'మరిన్ని కథల కోసం Follow అవ్వండి')
+        self.assertEqual(cta(num), 'మరిన్ని లోహాల కథల కోసం Follow అవ్వండి')
+
+    def test_a_numbers_reel_must_say_why_to_follow(self):
+        num = {'kind': 'numbers', 'episode': {'label': 'సంఖ్యలు', 'title': 'బ్రహ్మకు ఒక్క రోజు'}}
+        self.assertTrue(any('followFor' in e for e in part_errors(num, LINES)))
 
 
 if __name__ == '__main__':

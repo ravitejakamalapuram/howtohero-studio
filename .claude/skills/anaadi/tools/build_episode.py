@@ -83,6 +83,8 @@ def part_errors(cfg, lines):
         if SPOKEN_ASK.search(l.get('te', '')):
             e.append(f"script line {l.get('id')}: asks for a follow, like, share or subscribe; the one ask is on the end card")
     if cfg.get('kind') == 'numbers':
+        if not str((cfg.get('episode') or {}).get('followFor', '')).strip():
+            e.append('build.json episode.followFor: missing (what to follow for, like "మరిన్ని లోహాల కథల"; the end card says "<followFor> కోసం Follow అవ్వండి")')
         return e
     part = cfg.get('part') if isinstance(cfg.get('part'), dict) else {}
     for k, what in (('stakes', 'the villain, danger or unanswered question'), ('cliffhanger', 'what the last line leaves open')):
@@ -94,9 +96,13 @@ def part_errors(cfg, lines):
 
 
 def cta(cfg):
-    """The end card's one ask: follow for the next Part, or just follow for a Numbers reel."""
-    nxt = next_label((cfg.get('episode') or {}).get('label'))
-    return 'మరిన్ని కథల కోసం Follow అవ్వండి' if cfg.get('kind') == 'numbers' or not nxt else f'{nxt} కోసం Follow అవ్వండి'
+    """The end card's one ask, saying why to follow: the next Part, or a Numbers reel's episode.followFor."""
+    epi = cfg.get('episode') or {}
+    nxt = next_label(epi.get('label'))
+    if cfg.get('kind') == 'numbers' or not nxt:
+        why = str(epi.get('followFor', '')).strip()
+        return f'{why} కోసం Follow అవ్వండి' if why else 'Follow అవ్వండి'
+    return f'{nxt} కోసం Follow అవ్వండి'
 
 
 def render_overlays(tmp, caps, tags, brand, epi):
