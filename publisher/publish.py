@@ -1183,7 +1183,8 @@ def run_ig_series(name):
     now = dt.datetime.now(dt.timezone.utc)
     every = [i for i in inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
              if series_name(i) == name]
-    done = [dt.datetime.fromisoformat(i['data']['igPostedAt']) for i in every if (i.get('data') or {}).get('igPostedAt')]
+    done = [dt.datetime.fromisoformat(i['data']['igPostedAt']) for i in every if (i.get('data') or {}).get('igPostedAt')
+            and group_of(i, name) is not None]  # a one-off special's post never uses up a series slot
     try:  # pilot series post to YouTube only until the owner promotes them
         skip = pipelines.pilot_groups(pipelines.patch_plan(lanes.load()), name)
     except Exception as e:
@@ -1204,9 +1205,15 @@ def run_ig_series(name):
     except RuntimeError as e:  # not connected yet is a setup step, not a failed run
         print(f"{name} instagram: account {cfg['account']} not usable ({e}); {len(live)} episodes wait")
         return 0
+    print(f"{name} instagram: posting {item['id']} to account {cfg['account']}; {len(live) - 1} more waiting")
+    return ig_series_post(name, item, cfg, now, f"episode {episode_of(item)}", 'Later episodes wait until it goes out.')
+
+
+def ig_series_post(name, item, cfg, now, what, waits=''):
+    """Posts one item of a serialized channel to its Instagram account cfg['account'] and records it on the card
+    (posted.instagram, igPostedAt), or counts a failure (igFails, an alert after MAX_RUNS). 1 on a failed post."""
     data = dict(item['data'])
     key = f"{item['id']}-instagram-link-{cfg['account']}"
-    print(f"{name} instagram: posting {item['id']} to account {cfg['account']}; {len(live) - 1} more waiting")
     if DRY:
         print(ig_series_caption(item, data, cfg))
         return 0
@@ -1240,11 +1247,46 @@ def run_ig_series(name):
     inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {
         'data': dict(data, igFails=fails), 'note': f"Publisher: Instagram {job['status']}: {job.get('error') or 'still running'}"}})
     if fails >= MAX_RUNS:
-        alert(f"alert-{item['id']}-instagram-{fails}", f"{name}: episode {episode_of(item)} will not post on Instagram",
-              f"Instagram failed {fails} runs in a row: {job.get('error')}. Later episodes wait until it goes out.", item)
+        alert(f"alert-{item['id']}-instagram-{fails}", f"{name}: {what} will not post on Instagram",
+              f"Instagram failed {fails} runs in a row: {job.get('error')}. {waits}".strip(), item)
     if job['status'] == 'failed' and job.get('id'):
         social({'action': 'retry', 'id': job['id']})
     return 1 if job['status'] == 'failed' else 0
+
+
+def planned_instagram_pick(items, now):
+    """One-off specials (see planned_youtube_pick) that run_planned_youtube scheduled, live on YouTube now and not on
+    Instagram yet, earliest first: a one-off follows its channel's order, YouTube first, then Instagram. Only Shorts
+    (#shorts in the YouTube title): a long-form stays on YouTube, as the bhakti long videos do."""
+    def ok(i):
+        d, name = i.get('data') or {}, series_name(i)
+        yt = ((d.get('meta') or {}).get('youtube') or {}) if isinstance(d.get('meta'), dict) else {}
+        return (name in IG_SERIES and group_of(i, name) is None and stamp(d.get('youtubeAt'))
+                and re.search(r'#shorts\b', yt.get('title') or i.get('title') or '', re.I)
+                and (d.get('posted') or {}).get('youtube') and not (d.get('posted') or {}).get('instagram')
+                and ig_series_ready(i, now) and int(d.get('igFails') or 0) < MAX_RUNS)
+    return sorted(filter(ok, items), key=lambda i: stamp(i['data']['publishAt']))
+
+
+def run_planned_instagram(now=None):
+    """Posts one one-off special to its channel's Instagram account (Posts to in the Inbox, else platforms/instagram.json)
+    once it is live on YouTube. It does not wait for the series' Instagram times and holds no episode back. 1 on a failure."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    for item in planned_instagram_pick(inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items'], now):
+        name = series_name(item)
+        cfg = dict(IG_SERIES[name])
+        cfg['account'] = series_account(name, 'instagram', cfg['account'])
+        if cfg['account'] is None:
+            print(f"{item['id']}: Instagram is not in {name}'s Posts to in the Inbox, so it is not posted")
+            continue
+        try:
+            social({'action': 'channel', 'platform': 'instagram', 'account': cfg['account']})
+        except RuntimeError as e:  # not connected yet is a setup step, not a failed run
+            print(f"planned instagram: account {cfg['account']} not usable ({e}); {item['id']} waits")
+            return 0
+        print(f"planned instagram: posting {item['id']} to account {cfg['account']}")
+        return ig_series_post(name, item, cfg, now, f'"{item.get("title")}"')
+    return 0
 
 
 ENGINE_PLATFORMS = ('facebook', 'threads')  # lanes the series engine posts itself (the switch-over, stage 1)
@@ -1567,6 +1609,11 @@ def run():
             failed |= run_planned_youtube()
         except (RuntimeError, OSError, KeyError, ValueError, TypeError) as e:
             print(f'planned youtube: {e}')
+            failed = 1
+        try:  # and on Instagram once live on YouTube, the channel's order
+            failed |= run_planned_instagram()
+        except (RuntimeError, OSError, KeyError, ValueError, TypeError) as e:
+            print(f'planned instagram: {e}')
             failed = 1
     if not ITEM_ID:
         try:  # after the channels, so a carousel never delays a video
