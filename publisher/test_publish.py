@@ -393,6 +393,79 @@ class PlannedYouTube(unittest.TestCase):
         self.assertEqual(updates[0][1]['data']['publishFails'], 1)
         self.assertEqual(posts[-1], {'action': 'retry', 'id': 'j'})
 
+
+class PlannedInstagram(unittest.TestCase):
+    """A one-off special scheduled on YouTube goes to its channel's Instagram once it is live there."""
+    import datetime as dt
+    NOW = dt.datetime(2026, 12, 7, 3, 0, tzinfo=dt.timezone.utc)  # 08:30 IST
+
+    def card(self, id_, at='2026-12-07T07:00:00+05:30', **data):
+        return {'id': id_, 'version': 2, 'title': 'T', 'driveId': 'v-' + id_, 'status': 'posted',
+                'data': dict({'channel': 'anaadi', 'group': 'reel-x', 'youtubeAt': at, 'publishAt': at,
+                              'posted': {'youtube': 'https://yt/' + id_},
+                              'meta': {'youtube': {'title': 'Bhajan #shorts'}, 'instagram': {'text': 'cap #a'}}}, **data)}
+
+    def test_pick(self):
+        a, b = self.card('a'), self.card('b', '2026-12-07T06:00:00+05:30')
+        pick = lambda items: [i['id'] for i in publish.planned_instagram_pick(items, self.NOW)]
+        self.assertEqual(pick([a, b]), ['b', 'a'])
+        self.assertEqual(pick([self.card('a', '2026-12-07T09:00:00+05:30')]), [])  # not live on YouTube yet
+        self.assertEqual(pick([self.card('a', posted={})]), [])  # not on YouTube at all
+        self.assertEqual(pick([self.card('a', posted={'youtube': 'u', 'instagram': 'i'})]), [])  # done
+        self.assertEqual(pick([self.card('a', group='saga')]), [])  # series episodes go through run_ig_series
+        self.assertEqual(pick([self.card('a', youtubeAt=None)]), [])
+        self.assertEqual(pick([self.card('a', igFails=3)]), [])  # gave up
+        self.assertEqual(pick([self.card('a', meta={'youtube': {'title': 'Long chant'}})]), [])  # long-form stays on YouTube
+
+    def run_with(self, items, post_to=None, status='done'):
+        posts, updates = [], []
+        names = ('inbox', 'social', 'DRY', 'IG_SERIES_WAIT', 'instagram_video', 'instagram_cover',
+                 'drop_stale_job', 'remove_public_link')
+        saved = {k: getattr(publish, k) for k in names}
+        saved_pt = dict(publish._SERIES_POST_TO)
+        def fake(body):
+            if body['action'] == 'list':
+                return {'items': items}
+            if body['action'] == 'get':
+                return {'item': next(i for i in items if i['id'] == body['id'])}
+            if body['action'] == 'update':
+                updates.append((body['id'], body['set']))
+            return {}
+        def social(body):
+            posts.append(body)
+            return {'job': {'id': 'j', 'status': status, 'error': 'boom' if status == 'failed' else None,
+                            'result': {'url': 'https://ig/' + str(body.get('key'))}}}
+        try:
+            publish.DRY, publish.inbox, publish.social, publish.IG_SERIES_WAIT = False, fake, social, 0
+            publish.instagram_video = lambda item, data: {'url': 'https://copy/' + item['id']}
+            publish.instagram_cover = lambda item, data: None
+            publish.drop_stale_job = lambda key, data: False
+            publish.remove_public_link = lambda name: None
+            publish._SERIES_POST_TO['anaadi'] = post_to
+            code = publish.run_planned_instagram(self.NOW)
+        finally:
+            for k, v in saved.items():
+                setattr(publish, k, v)
+            publish._SERIES_POST_TO.clear(); publish._SERIES_POST_TO.update(saved_pt)
+        return code, [p for p in posts if p['action'] == 'publish'], updates
+
+    def test_posts_to_the_channel_account_and_records_it(self):
+        code, posts, updates = self.run_with([self.card('a')])
+        self.assertEqual((code, len(posts)), (0, 1))
+        p = posts[0]
+        self.assertEqual((p['platform'], p['account'], p['video']), ('instagram', 'anaadi', {'url': 'https://copy/a'}))
+        self.assertIn('cap #a', p['caption'])
+        self.assertEqual(updates[-1][1]['data']['posted']['instagram'], 'https://ig/a-instagram-link-anaadi')
+
+    def test_follows_posts_to(self):
+        self.assertEqual(self.run_with([self.card('a')], post_to={'instagram': 'other'})[1][0]['account'], 'other')
+        self.assertEqual(self.run_with([self.card('a')], post_to={'youtube': ''})[1], [])
+
+    def test_failure_counts_runs(self):
+        code, posts, updates = self.run_with([self.card('a')], status='failed')
+        self.assertEqual(code, 1)
+        self.assertEqual(updates[0][1]['data']['igFails'], 1)
+
 if __name__ == '__main__':
     unittest.main()
 
