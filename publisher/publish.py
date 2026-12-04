@@ -801,7 +801,8 @@ def fallback_text(item, data):
     """Public text for a card that has no caption of its own. Built from the title and the card's hook/aha lines,
     never from the card's summary or note, which are internal."""
     lines = [str(data.get(k) or '').strip() for k in ('hook', 'aha')]
-    follow = CHANNELS[APP].get('follow') or ''
+    # a card asking for a comment or a share keeps that as its one ask
+    follow = '' if data.get('commentAsk') or data.get('shareAsk') else CHANNELS[APP].get('follow') or ''
     return '\n'.join([(item.get('title') or '').strip()] + [l for l in lines if l] + ([follow] if follow else [])).strip()
 
 
