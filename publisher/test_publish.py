@@ -232,6 +232,8 @@ class InstagramSeries(unittest.TestCase):
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nFollow @anaadikatha')
         ask = {'meta': {'instagram': {'text': "Own caption\n\nభాగం 2 కావాలంటే comment లో 'నచికేత' అని రాయండి"}}, 'commentAsk': {'keyword': ['నచికేత']}}
         self.assertNotIn('Follow', publish.ig_series_caption({'id': 'v', 'title': 't'}, ask, self.CFG))
+        share = {'meta': {'instagram': {'text': 'Own caption\n\nమనసు బాగాలేని ఒకరికి ఇది పంపండి 🙏'}}, 'shareAsk': True}
+        self.assertNotIn('Follow', publish.ig_series_caption({'id': 'v', 'title': 't'}, share, self.CFG))
         data = {'meta': {'instagram': {'text': 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి')
 
