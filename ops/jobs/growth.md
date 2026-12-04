@@ -24,7 +24,7 @@ Daily growth tasks run. Clone https://github.com/ravitejakamalapuram/howtohero-s
 
 ## What this job does not do
 
-The other jobs already cover these, so leave them alone: video ideas and news cards (the daily scout), which formats and hooks win and the weekly numbers (the Monday `learn` card, `publisher/learn.py`) and collecting stats (`stats.py`). The one exception is the breakout follow-ups of step 2b. A to-do may point at one of them ("approve the 19 Chinni Slokalu cards waiting"), never redo it. Never propose pausing or cutting back a channel: How To Hero gets the focus, the others keep their current routine.
+The other jobs already cover these, so leave them alone: video ideas and news cards (the daily scout), which formats and hooks win and the weekly numbers (the Monday `learn` card, `publisher/learn.py`) and collecting stats (`stats.py`). YouTube Studio's own ideas, niche outliers and title suggestions come from the weekly Chrome job `ops/jobs/studio.md` (cards with `source` `yt-studio`). The one exception is the breakout follow-ups of step 2b. A to-do may point at one of them ("approve the 19 Chinni Slokalu cards waiting"), never redo it. Never propose pausing or cutting back a channel: How To Hero gets the focus, the others keep their current routine.
 
 ## Numbers
 
