@@ -801,7 +801,8 @@ def fallback_text(item, data):
     """Public text for a card that has no caption of its own. Built from the title and the card's hook/aha lines,
     never from the card's summary or note, which are internal."""
     lines = [str(data.get(k) or '').strip() for k in ('hook', 'aha')]
-    follow = CHANNELS[APP].get('follow') or ''
+    # a card asking for a comment or a share keeps that as its one ask
+    follow = '' if data.get('commentAsk') or data.get('shareAsk') else CHANNELS[APP].get('follow') or ''
     return '\n'.join([(item.get('title') or '').strip()] + [l for l in lines if l] + ([follow] if follow else [])).strip()
 
 
@@ -1164,8 +1165,9 @@ def ig_series_caption(item, data, cfg):
         title = re.sub(r'\s*#shorts\b', '', yt.get('title') or item.get('title') or '', flags=re.I).strip()
         body = '\n'.join(l for l in (yt.get('text') or '').splitlines() if 'http' not in l)  # links don't open on Instagram
         text = '\n\n'.join(t for t in (title, body.strip()) if t)
-    # one ask per post: a caption with its own follow line, or a Part asking for a comment (data.commentAsk), keeps it
-    if cfg.get('follow') and 'follow' not in text.lower() and not data.get('commentAsk'):
+    # one ask per post: a caption with its own follow line, a Part asking for a comment (data.commentAsk) or a post asking
+    # to be shared (data.shareAsk, e.g. the "send this to someone" bhakti Reels) keeps its own ask
+    if cfg.get('follow') and 'follow' not in text.lower() and not data.get('commentAsk') and not data.get('shareAsk'):
         text += '\n\n' + cfg['follow']
     what = f"{item['id']} Instagram caption"
     return fit(cap_hashtags(text, limit('instagram', 'hashtagsMax'), what), limit('instagram', 'captionMax'), what)
