@@ -78,6 +78,17 @@ To change the thumbnail of a video already on YouTube, upload the new file and s
 
 Custom thumbnails need the channel's "intermediate features" (YouTube Studio, Settings, Channel, Feature eligibility, which asks for a phone number once). Without them YouTube answers 403 "doesn't have permissions to upload and set custom video thumbnails"; the video still posts, and the job only carries a warning, so read the job's `warnings` after the first upload of a new channel (found 2026-11-25 on Anaadi).
 
+## Fallback for images: Meta AI (stills only)
+
+When Gemini image errors or is out of quota, meta.ai makes the sheets and scene frames (owner OK, 5 Dec 2026). It cannot make video ("video generation isn't available to you"), so clips still need Gemini. Terms (checked 5 Dec 2026): they do not state who owns outputs and say nothing on commercial use; they bar infringing or deceptive content, so draw our own designs only.
+
+Use the owner's Chrome (Browser 1): meta.ai, one-tap "Log in as raviteja369.k using Facebook" (never the email-code option). Make the sheet in Meta, because the agent cannot attach a file from disk:
+
+1. Sheet, new chat: "Create a character sheet image, 16:9, plain light grey background, no text, no labels. Style: " + the house-style paragraph (ASSETS.md, "House style": adult proportions, semi-realistic face, thin dark outlines, two-tone cel shading, polished Indian mythology animated series) + "Subject: <look, weapons, ornaments>. Show three views: front, side and back, full body, same outfit in all three."
+2. Frame, same chat: hover the sheet, click "+" to attach it, then "Using the attached character sheet, draw this exact same <character> (same face, crown, clothes, ornaments, skin colour and weapon, same realistic adult proportions and same clean-outline two-tone cel style) in a new scene: vertical 9:16 full-body shot, <place, light, mood>, camera at eye level. No text, no watermark."
+
+One chat per character, one scene per message, weapons and ornaments in every prompt; look and redo on drift. A sheet takes about 25 s, a frame 20 s, 1152x2048. Faces are a notch softer than Gemini's, so approve the sheet in the Inbox like any other. Saving full resolution still needs the image's download icon (screen grabs are previews only). Test files and the full recipe: project files `anaadi/tests/metaai/`.
+
 ## Moving files out of Gemini
 
 Gemini runs in the browser and the build runs in the cloud. `tools/gemini_pull.py` moves an image or clip across without a download on the person's computer and without a public link: `link NAME` gives a one-time upload link, the Gemini tab posts the file to it, and `get NAME OUT` saves it. The link is a secret: never log, commit or post it. Needs `INBOX_URL` and `INBOX_TOKEN` in the environment.
