@@ -156,8 +156,36 @@ def apply_settings():
     return SETTINGS
 
 
+CARD_RULES_APP = 'Studio publisher'  # the declarer, the same name as its settings
+
+
+def card_rules():
+    """The rules the Inbox enforces on every card write: a serialized channel's video cards (data.channel, as
+    series_name reads it) use one of its groups, unless they are a one-off special (data.youtubeAt) or posted by
+    hand (data.handPost)."""
+    return [{'type': 'video', 'where': {'channel': name}, 'field': 'group', 'oneOf': series_groups(name),
+             'unless': ['youtubeAt', 'handPost']} for name in SERIES]
+
+
+def declare_card_rules():
+    """Sends card_rules() to the Inbox. Never stops a post: an older Inbox answers unknown_action."""
+    if DRY:
+        return
+    try:
+        inbox({'action': 'declareCardRules', 'app': CARD_RULES_APP, 'rules': card_rules()})
+    except Exception as e:
+        print(f'card rules: {e}')
+
+
 def social(body):
     return call(os.environ['SOCIAL_URL'], os.environ['SOCIAL_TOKEN'], body)
+
+
+def post_id(job):
+    """The platform's id of a posted video (Instagram mediaId, Facebook/YouTube videoId), or None. dms.py reads the
+    comments of a post by it."""
+    r = job.get('result') or {}
+    return r.get('mediaId') or r.get('videoId') or r.get('id')
 
 
 def when(item):
@@ -318,9 +346,14 @@ def item_app(i):
     data = i.get('data') if isinstance(i.get('data'), dict) else {}
     return str(data.get('app') or '').strip() or DEFAULT_APP
 
+def hand_post(i):
+    """True for a card the owner posts by hand (data.handPost), e.g. a Reel that needs Instagram's in-app audio."""
+    return isinstance(i.get('data'), dict) and i['data'].get('handPost') is True
+
+
 def mine(i):
     """True for a card of the channel being posted now; serialized channels go through run_series instead."""
-    return item_app(i) == APP and not series_name(i)
+    return item_app(i) == APP and not series_name(i) and not hand_post(i)
 
 def is_news(i):
     return i.get('source') == 'news' or str(i['id']).startswith('news-')
@@ -768,7 +801,8 @@ def fallback_text(item, data):
     """Public text for a card that has no caption of its own. Built from the title and the card's hook/aha lines,
     never from the card's summary or note, which are internal."""
     lines = [str(data.get(k) or '').strip() for k in ('hook', 'aha')]
-    follow = CHANNELS[APP].get('follow') or ''
+    # a card asking for a comment or a share keeps that as its one ask
+    follow = '' if data.get('commentAsk') or data.get('shareAsk') else CHANNELS[APP].get('follow') or ''
     return '\n'.join([(item.get('title') or '').strip()] + [l for l in lines if l] + ([follow] if follow else [])).strip()
 
 
@@ -935,10 +969,11 @@ def sync_links():
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': item['version'], 'set': {'data': dict(data, links=links)}})
 
 def series_name(item):
-    """The serialized channel an item belongs to (platforms/youtube.json "channels"), or None for How To Hero."""
+    """The serialized channel an item belongs to (platforms/youtube.json "channels"), or None for How To Hero and for
+    a card the owner posts by hand (data.handPost), which no series, special or lane may take."""
     data = item.get('data') if isinstance(item.get('data'), dict) else {}
     name = str(data.get('channel') or '').strip().lower()
-    return name if name in SERIES else None
+    return name if name in SERIES and not hand_post(item) else None
 
 
 def series_groups(name):
@@ -1130,7 +1165,9 @@ def ig_series_caption(item, data, cfg):
         title = re.sub(r'\s*#shorts\b', '', yt.get('title') or item.get('title') or '', flags=re.I).strip()
         body = '\n'.join(l for l in (yt.get('text') or '').splitlines() if 'http' not in l)  # links don't open on Instagram
         text = '\n\n'.join(t for t in (title, body.strip()) if t)
-    if cfg.get('follow') and 'follow' not in text.lower():  # one ask per post: a caption with its own follow line keeps it
+    # one ask per post: a caption with its own follow line, a Part asking for a comment (data.commentAsk) or a post asking
+    # to be shared (data.shareAsk, e.g. the "send this to someone" bhakti Reels) keeps its own ask
+    if cfg.get('follow') and 'follow' not in text.lower() and not data.get('commentAsk') and not data.get('shareAsk'):
         text += '\n\n' + cfg['follow']
     what = f"{item['id']} Instagram caption"
     return fit(cap_hashtags(text, limit('instagram', 'hashtagsMax'), what), limit('instagram', 'captionMax'), what)
@@ -1240,6 +1277,8 @@ def ig_series_post(name, item, cfg, now, what, waits=''):
         url = (job.get('result') or {}).get('url')
         inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {
             'data': dict(data, posted=dict(data.get('posted') or {}, instagram=url), igPostedAt=now.isoformat(),
+                                postedIds=dict(data.get('postedIds') or {}, instagram=post_id(job)),
+                                postedAccounts=dict(data.get('postedAccounts') or {}, instagram=cfg['account']),
                                 postedTimes=dict(data.get('postedTimes') or {}, instagram=now.isoformat()))}})
         print(f'{name} instagram: posted {url}')
         return 0
@@ -1384,7 +1423,9 @@ def run_engine(now=None):
         if job['status'] == 'done':
             url, stamp = (job.get('result') or {}).get('url'), dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
             inbox({'action': 'update', 'id': item['id'], 'ifVersion': fresh['version'], 'set': {'data': dict(
-                fdata, posted=dict(fdata.get('posted') or {}, **{p: url}), postedTimes=dict(fdata.get('postedTimes') or {}, **{p: stamp}))}})
+                fdata, posted=dict(fdata.get('posted') or {}, **{p: url}), postedTimes=dict(fdata.get('postedTimes') or {}, **{p: stamp}),
+                postedIds=dict(fdata.get('postedIds') or {}, **{p: post_id(job)}),
+                postedAccounts=dict(fdata.get('postedAccounts') or {}, **{p: account or ''}))}})
             print(f"{row['series']} {p}: posted {url}")
             continue
         print(f"{row['series']} {p}: {job['status']}: {job.get('error') or 'still running, the next run carries on'}")
@@ -1501,6 +1542,17 @@ def carousel_give_up(item, why):
 
 
 def run_carousel(now=None):
+    """run_carousel_ as the default channel: APP and ACCOUNTS still hold whichever channel run_channel posted last,
+    and the pilot is How To Hero's (its account, its follow line in a fallback caption)."""
+    global APP
+    app, APP = APP, DEFAULT_APP
+    try:
+        return run_carousel_(now)
+    finally:
+        APP = app
+
+
+def run_carousel_(now=None):
     """Posts one Instagram carousel: first an approved one-off carousel whose data.carouselAt has come (any channel,
     account data.igAccount, caption data.ig; an approved 'file' item), else How To Hero's on the days in
     channels.json "carousel" (the 4-week pilot of 29 Nov 2026), made from a posted video's own frames
@@ -1515,13 +1567,15 @@ def run_carousel(now=None):
     data, key = dict(item['data']), f"{item['id']}-carousel"
     started_at = stamp(data.get('carouselStartedAt'))
     if data.get('carouselAt') and started_at and now - started_at > dt.timedelta(hours=12):  # a planned one that keeps failing
-        return carousel_give_up(item, 'not posted 12 hours after it started') | run_carousel(now)
+        return carousel_give_up(item, 'not posted 12 hours after it started') | run_carousel_(now)
     print(f"--- carousel: {item['id']} ({len(data['carousel'])} slides)")
     if DRY:
         return 0
     post = {'action': 'publish', 'platform': 'instagram', 'key': key}
-    if data.get('igAccount') or ACCOUNTS.get('instagram'):  # a planned carousel names its channel's account
-        post['account'] = data.get('igAccount') or ACCOUNTS['instagram']
+    # a planned carousel names its account; the pilot takes the default channel's, never the stale ACCOUNTS
+    account = data.get('igAccount') or post_to().get('instagram')
+    if account:
+        post['account'] = account
     if not job_exists(key):  # a job from an earlier run carries on with the links it has
         urls = []
         with tempfile.TemporaryDirectory() as d:
@@ -1539,7 +1593,7 @@ def run_carousel(now=None):
                             continue
                         # a slide that is gone stays gone: give this carousel up so the runs after it stay green,
                         # and take the next video's carousel in this run instead
-                        return carousel_give_up(item, f'slide {n} is missing from Drive ({drive_id})') | run_carousel(now)
+                        return carousel_give_up(item, f'slide {n} is missing from Drive ({drive_id})') | run_carousel_(now)
                 urls.append(public_link(path, f"{item['id']}-carousel-{n}.jpg", 'image/jpeg'))
         meta = ((data.get('meta') or {}).get('instagram') or {}) if isinstance(data.get('meta'), dict) else {}
         caption = (meta.get('text') or data.get('ig') or fallback_text(item, data)).strip()
@@ -1576,6 +1630,7 @@ def run():
         apply_settings()
     except Exception as e:  # a settings problem never stops a post: the defaults stay
         print(f'settings not applied: {e}')
+    declare_card_rules()
     try:
         sync_links()
     except (RuntimeError, OSError, KeyError) as e:  # never let this stop a post
@@ -1686,6 +1741,8 @@ def run_channel(app):
         remove_public_link(f"{item['id']}-instagram.mp4")
     posted = dict(data.get('posted') or {})
     posted.update({p: j['result'].get('url') for p, j in jobs.items() if j['status'] == 'done'})
+    posted_ids = dict(data.get('postedIds') or {}, **{p: post_id(j) for p, j in jobs.items() if j['status'] == 'done'})
+    posted_accounts = dict(data.get('postedAccounts') or {}, **{p: ACCOUNTS.get(p, '') for p, j in jobs.items() if j['status'] == 'done'})
     failed = {p: j['error'] for p, j in jobs.items() if j['status'] == 'failed'}
     waiting = [p for p, j in jobs.items() if j['status'] in ('queued', 'running')]
     for p, u in posted.items():
@@ -1701,7 +1758,7 @@ def run_channel(app):
     still_failed = {p: e for p, e in dict(data.get('failed') or {}, **failed).items() if p not in posted}
     # Platforms this run did not post to: the Inbox card shows them as yellow "not posted yet" chips.
     later = {p: why for p, why in dict(NOT_YET if APP == DEFAULT_APP else {}, **no_version).items() if p not in posted and p not in still_failed}
-    new_data = dict(data, posted=posted, failed=still_failed, pending=later, publishFails=fails)
+    new_data = dict(data, posted=posted, postedIds=posted_ids, postedAccounts=posted_accounts, failed=still_failed, pending=later, publishFails=fails)
     new_data.pop('publishRetries', None)
     stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     # When each platform got it (the series engine paces every platform by its own last post)

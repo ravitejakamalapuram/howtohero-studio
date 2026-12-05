@@ -28,6 +28,7 @@ import re
 import sys
 
 from publish import inbox, social, DEFAULT_APP, DRY, SERIES
+import dms
 
 MAX_AGE_DAYS = 14
 COMMENT_PLATFORMS = ['youtube', 'instagram', 'facebook']
@@ -128,6 +129,11 @@ def pull_new():
     except RuntimeError as e:  # an older Inbox: How To Hero's comments still come in
         print(f'channelConfig unavailable, reading the main accounts only: {e}')
         channels = {}
+    try:  # keyword comments on a "comment X for Part 2" post are answered by dms.py, not by an Inbox reply card
+        cards = inbox({'action': 'list', 'status': 'posted', 'type': 'video', 'limit': 1000})['items']
+    except RuntimeError as e:
+        print(f'video cards unavailable, keyword comments not filtered: {e}')
+        cards = []
     for app, icon, platform, account in accounts(channels):
         try:
             comments = social(dict({'action': 'comments', 'platform': platform, 'limit': 50}, **({'account': account} if account else {})))['comments']
@@ -136,6 +142,8 @@ def pull_new():
             continue
         for c in comments:
             if c['replied'] or when(c['at']) < since or not c.get('text'):  # a sticker or photo comment has no text
+                continue
+            if dms.is_ask_comment(cards, platform, c.get('videoId'), c['text']):
                 continue
             item = {'action': 'add', 'id': item_id(platform, c['id']), 'type': 'reply', 'status': 'building',
                     'title': f"Reply to {c['author']} on \"{c['videoTitle']}\" ({platform})"[:200], 'summary': c['text'][:3000], 'link': c['url'],

@@ -230,6 +230,11 @@ class InstagramSeries(unittest.TestCase):
     def test_card_caption_wins(self):
         data = {'meta': {'instagram': {'text': 'Own caption'}, 'youtube': {'title': 'x', 'text': 'y'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nFollow @anaadikatha')
+        ask = {'meta': {'instagram': {'text': "Own caption\n\nభాగం 2 కావాలంటే comment లో 'నచికేత' అని రాయండి"}}, 'commentAsk': {'keyword': ['నచికేత']}}
+        self.assertNotIn('Follow', publish.ig_series_caption({'id': 'v', 'title': 't'}, ask, self.CFG))
+        share = {'meta': {'instagram': {'text': 'Own caption\n\nమనసు బాగాలేని ఒకరికి ఇది పంపండి 🙏'}}, 'shareAsk': True}
+        self.assertNotIn('Follow', publish.ig_series_caption({'id': 'v', 'title': 't'}, share, self.CFG))
+        self.assertEqual(publish.fallback_text({'title': 't'}, {'shareAsk': True}), 't')
         data = {'meta': {'instagram': {'text': 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి'}}}
         self.assertEqual(publish.ig_series_caption({'id': 'v', 'title': 't'}, data, self.CFG), 'Own caption\n\nభాగం 7 కోసం Follow అవ్వండి')
 
@@ -257,9 +262,9 @@ class InstagramSeries(unittest.TestCase):
         self.assertEqual(publish.ig_series_next(items, now, 'anaadi')[0]['id'], 'garuda1')
         self.assertEqual(publish.ig_series_next(items, now, 'anaadi', {'garuda'})[0]['id'], 'saga1')
         plan = publish.pipelines.patch_plan(publish.lanes.load())
-        self.assertEqual(publish.pipelines.pilot_groups(plan), {'bhakti', 'divya', 'garuda', 'vidhi'})
+        self.assertEqual(publish.pipelines.pilot_groups(plan), {'bhakti', 'divya', 'garuda'})
         promoted = publish.pipelines.patch_plan(publish.lanes.load(), {('Anaadi · Garuda Purana', 'plan'): {'role': 'proven'}})
-        self.assertEqual(publish.pipelines.pilot_groups(promoted), {'bhakti', 'divya', 'vidhi'})
+        self.assertEqual(publish.pipelines.pilot_groups(promoted), {'bhakti', 'divya'})
 
     def test_build_priority_card_is_declared(self):
         cards = publish.pipelines.declare(publish.pipeline_ctx())
@@ -1008,6 +1013,36 @@ class CarouselMissingSlide(unittest.TestCase):
         self.assertEqual(self.updates[-1]['carouselUrl'], 'https://ig/p')
         self.assertNotIn('carouselFailed', self.updates[-1])
 
+    def test_pilot_posts_on_the_default_account_not_the_last_channel_s(self):
+        posts = []
+        publish.inbox, publish.inbox_file = self.fake, lambda i, path, d=None: open(path, 'wb').close()
+        publish.social = lambda body: posts.append(body) or {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'u'}}}
+        saved_accounts, saved_app = dict(publish.ACCOUNTS), publish.APP
+        publish.ACCOUNTS.clear()
+        publish.ACCOUNTS['instagram'], publish.APP = 'anaadi', 'anaadi'  # as left by the last run_channel
+        try:
+            self.assertEqual(publish.run_carousel(self.WED), 0)
+        finally:
+            publish.social, publish.APP = self.saved_social, saved_app
+            publish.ACCOUNTS.clear()
+            publish.ACCOUNTS.update(saved_accounts)
+        self.assertNotIn('account', posts[0])
+        self.assertEqual(publish.APP, saved_app)
+
+    def test_pilot_uses_the_default_channel_s_named_account(self):
+        posts, fake = [], self.fake
+        def inbox(body):
+            if body['action'] == 'channelConfig':
+                return {'channels': {publish.DEFAULT_APP: {'postTo': {'instagram': 'hth2'}}}}
+            return fake(body)
+        publish.inbox, publish.inbox_file = inbox, lambda i, path, d=None: open(path, 'wb').close()
+        publish.social = lambda body: posts.append(body) or {'job': {'id': 'j', 'status': 'done', 'result': {'url': 'u'}}}
+        try:
+            self.assertEqual(publish.run_carousel(self.WED), 0)
+        finally:
+            publish.social = self.saved_social
+        self.assertEqual(posts[0]['account'], 'hth2')
+
     def test_other_download_errors_retry_next_run(self):
         def down(*a, **k):
             raise RuntimeError('download: timed out')
@@ -1015,6 +1050,25 @@ class CarouselMissingSlide(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             publish.run_carousel(self.WED)
         self.assertEqual(self.updates, [])
+
+
+class CardRules(unittest.TestCase):
+    """The Inbox refuses a serialized channel's card with an unknown group; hand-posted cards are left alone."""
+
+    def test_rules_name_every_series_group_and_the_two_ways_out(self):
+        rules = {r['where']['channel']: r for r in publish.card_rules()}
+        self.assertEqual(set(rules), set(publish.SERIES))
+        self.assertEqual(rules['anaadi']['oneOf'], publish.series_groups('anaadi'))
+        self.assertEqual(rules['anaadi']['unless'], ['youtubeAt', 'handPost'])
+
+    def test_a_hand_posted_card_is_never_the_publisher_s(self):
+        self.assertFalse(publish.mine({'id': 'r', 'data': {'app': publish.DEFAULT_APP, 'handPost': True}}))
+        self.assertTrue(publish.mine({'id': 'v', 'data': {'app': publish.DEFAULT_APP}}))
+        reel = {'id': 'r', 'driveId': 'f', 'status': 'approved',
+                'data': {'channel': 'anaadi', 'group': 'saga', 'episode': 9, 'youtubeAt': '2026-12-09T18:00:00+05:30', 'handPost': True}}
+        self.assertIsNone(publish.series_name(reel))
+        self.assertEqual(publish.planned_youtube_pick([reel]), [])
+        self.assertEqual(publish.series_name(dict(reel, data=dict(reel['data'], handPost='false'))), 'anaadi')
 
 
 class Occasions(unittest.TestCase):
