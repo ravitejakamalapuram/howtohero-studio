@@ -44,6 +44,7 @@ import urllib.request
 import lanes
 import occasions
 import pipelines
+import switches
 
 WAIT_SECONDS = 15 * 60
 MAX_RETRIES = 2  # retries per platform within one run
@@ -130,6 +131,12 @@ def apply_settings():
         decl.update(pipelines.declare(pipeline_ctx()))
     except Exception as e:
         print(f'pipeline settings not declared: {e}')
+    try:  # the channel x platform switches grid, from the Inbox's own Posts to
+        decl[switches.APP] = switches.declare(inbox({'action': 'channelConfig'}).get('channels', {}))
+        if not decl[switches.APP]:
+            del decl[switches.APP]
+    except Exception as e:
+        print(f'platform switches not declared: {e}')
     for app, items in decl.items():
         defaults = {x['key']: x['default'] for x in items if x.get('type') != 'info'}
         values = defaults
@@ -146,6 +153,7 @@ def apply_settings():
             const = SETTINGS_MAP.get((app, key))
             if const and isinstance(v, (int, float)) and not isinstance(v, bool):
                 globals()[const[0]] = int(v * const[1])
+    switches.use(SETTINGS.get(switches.APP))
     try:
         pipelines.apply(pipeline_ctx(), SETTINGS)
     except Exception as e:  # the files' own values stay
@@ -513,6 +521,9 @@ _SERIES_POST_TO = {}  # {serialized channel: its Posts to, or None}, read once p
 
 def series_account(channel, platform, account):
     """The account a serialized channel posts to on platform, or None when its Inbox Posts to leaves the platform out."""
+    if not switches.on(channel, platform, 'posting'):
+        print(f'{channel} {platform}: posting is switched off in the Inbox (Platform switches); skipped')
+        return None
     want = series_post_to(channel)
     if want is None:
         return account
@@ -528,6 +539,14 @@ NOT_YET = {
 
 
 def post_to():
+    """post_to_() without the platforms the owner switched off for this channel (Inbox, Platform switches)."""
+    got = post_to_()
+    off = [p for p in got if not switches.on(APP, p, 'posting')]
+    if off:
+        print(f"{APP}: posting is switched off for {', '.join(off)} in the Inbox (Platform switches); skipped")
+    return {p: a for p, a in got.items() if p not in off}
+
+def post_to_():
     """{platform: account} from the Inbox Channel config (post_to), else from PLATFORMS with the main accounts.
 
     PLATFORMS is used only when post_to is empty or the Inbox is too old to have channelConfig. Any other error,
@@ -718,6 +737,28 @@ def drop_stale_job(key, data):
         print(f'{key}: kept the earlier job ({e})')
         return True
     print(f"{key}: cancelled the earlier job ({job.get('error') or 'waiting'}); starting again with a smaller copy")
+    return False
+
+
+def drop_failed_youtube_upload(key):
+    """A YouTube job that failed at the upload step holds the file it was made with (and its saved upload state), so
+    retrying it repeats the same error after the card got a new video (Manojavam, 5 Dec: 'image/jpeg is not supported').
+    Nothing is public yet: cancel it, so this run starts a new job under the same key from the card's current file.
+    Returns True when a job is still there to carry on."""
+    try:
+        job = social({'action': 'get', 'key': key})['job']
+    except RuntimeError:
+        return False
+    if job['status'] not in ('queued', 'failed') or not re.match(r'upload step:', job.get('error') or ''):
+        return True
+    try:
+        if job['status'] == 'failed':
+            social({'action': 'retry', 'id': job['id']})
+        social({'action': 'cancel', 'id': job['id']})
+    except RuntimeError as e:  # it carried on meanwhile
+        print(f'{key}: kept the earlier job ({e})')
+        return True
+    print(f"{key}: cancelled the earlier YouTube job ({job.get('error')}); starting again from the card's file")
     return False
 
 
@@ -1050,6 +1091,7 @@ def run_series(name, group=''):
     print(f"{name}: uploading episode {episode_of(item)} ({item['id']}), goes live {at.isoformat()}")
     if DRY:
         return 0
+    drop_failed_youtube_upload(post['key'])
     job = social(post)['job']
     deadline = time.time() + WAIT_SECONDS
     while job['status'] in ('queued', 'running') and time.time() < deadline:
@@ -1099,7 +1141,7 @@ def run_planned_youtube(now=None):
             print(f"{item['id']}: YouTube is not in {channel}'s Posts to in the Inbox, so it is not posted")
             continue
         at = stamp(data['youtubeAt'])
-        started = job_exists(key)  # a job from an earlier run keeps its own time: only follow it up
+        started = job_exists(key) and (DRY or drop_failed_youtube_upload(key))  # a job from an earlier run keeps its own time: only follow it up
         if not started and at < now + dt.timedelta(hours=1):  # YouTube needs a future time, also after a long upload
             print(f"{item['id']}: youtubeAt {data['youtubeAt']} has passed; not posted")
             if not DRY and 'youtubeAt' not in (item.get('note') or ''):

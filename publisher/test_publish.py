@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import publish
 import replies
+import switches
 
 
 class Extras(unittest.TestCase):
@@ -179,6 +180,47 @@ class ReplyPosted(unittest.TestCase):
         self.assertEqual([(s['action'], s.get('replyId') or s.get('text')) for s in social], [('deleteReply', 'old1'), ('reply', '🙏 Thank you')])
 
 
+class PlatformSwitches(unittest.TestCase):
+    CH = {'How To Hero': {'postTo': {'youtube': '', 'threads': ''}}, 'Anaadi': {'postTo': {'youtube': 'anaadi'}}, 'Empty': {}}
+
+    def tearDown(self):
+        switches.use({})
+
+    def test_declares_a_comments_and_a_posting_tick_per_platform_and_a_whole_channel_tick(self):
+        keys = [(x['section'], x['col'], x['label']) for x in switches.declare(self.CH)]
+        self.assertIn(('How To Hero', 'Threads', 'Comments'), keys)
+        self.assertIn(('How To Hero', 'Whole channel', 'Posting'), keys)
+        self.assertIn(('Anaadi', 'YouTube', 'Posting'), keys)
+        self.assertFalse([k for k in keys if k[0] == 'Empty'])
+        self.assertTrue(all(x['default'] is True and x['type'] == 'bool' and len(x['key']) <= 40 for x in switches.declare(self.CH)))
+
+    def test_everything_is_on_until_the_owner_turns_it_off(self):
+        switches.use({})
+        self.assertTrue(switches.on('How To Hero', 'threads', 'comments'))
+        switches.use({'howtohero.threads.comments': False, 'anaadi.all.posting': False})
+        self.assertFalse(switches.on('How To Hero', 'threads', 'comments'))
+        self.assertTrue(switches.on('How To Hero', 'threads', 'posting'))
+        self.assertFalse(switches.on('Anaadi', 'youtube', 'posting'))  # the whole channel is paused
+        self.assertTrue(switches.on('Anaadi', 'youtube', 'comments'))  # pausing posts leaves comments alone
+
+    def test_an_unreadable_inbox_leaves_every_switch_on(self):
+        def broken(_):
+            raise RuntimeError('down')
+        switches.use({'howtohero.threads.comments': False})
+        switches.load(broken)
+        self.assertFalse(switches.on('How To Hero', 'threads', 'comments'))  # a failed read keeps what was loaded before
+        switches.use({})
+        switches.load(broken)
+        self.assertTrue(switches.on('How To Hero', 'threads', 'comments'))
+
+    def test_comment_reading_and_posting_follow_the_switches(self):
+        switches.use({'anaadi.threads.comments': False})
+        got = replies.accounts({'Anaadi': {'postTo': {'youtube': 'anaadi', 'threads': ''}}})
+        self.assertEqual([a[2] for a in got if a[0] == 'Anaadi'], ['youtube'])
+        switches.use({'anaadi.instagram.posting': False})
+        self.assertIsNone(publish.series_account('anaadi', 'instagram', 'x'))
+
+
 class ReplyAccounts(unittest.TestCase):
     def test_every_channel_with_its_own_account_and_main_accounts_only_for_the_default(self):
         got = replies.accounts({
@@ -192,6 +234,11 @@ class ReplyAccounts(unittest.TestCase):
         self.assertIn(('Anaadi', '💬', 'youtube', 'anaadi'), got)
         self.assertFalse([a for a in got if a[0] in ('Broken', 'Empty')])
         self.assertFalse([a for a in got if a[0] != 'How To Hero' and not a[3]])
+
+    def test_threads_replies_are_read_where_post_to_names_threads(self):
+        got = replies.accounts({'How To Hero': {'postTo': {'threads': ''}}})
+        self.assertIn(('How To Hero', '🦸', 'threads', ''), got)
+        self.assertTrue(replies.item_id('threads', 'ABC_1').startswith('reply-th-'))
 
     def test_the_default_channel_keeps_its_main_accounts_when_its_post_to_is_empty(self):
         for channels in ({}, {'How To Hero': {'postToError': 'bad cell'}, 'Chinni Slokalu': {'postTo': {'youtube': 'chitti'}}}):
@@ -357,7 +404,8 @@ class PlannedYouTube(unittest.TestCase):
                 updates.append((body['id'], body['set']))
             return {}
         def social(body):
-            posts.append(body)
+            if body['action'] != 'get':
+                posts.append(body)
             return {'job': {'id': 'j', 'status': status, 'error': 'boom' if status == 'failed' else None,
                             'result': {'url': 'https://yt/' + str(body.get('key'))}}}
         try:
@@ -542,6 +590,20 @@ class Lengths(unittest.TestCase):
         # Failed while publishing: Meta may have posted it, so the job retries instead of starting a second post.
         publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
         self.assertTrue(publish.drop_stale_job('k', {}))
+
+    def test_a_youtube_job_that_failed_uploading_is_cancelled_so_a_new_video_is_used(self):
+        calls = []
+        def social(body):
+            calls.append(body['action'])
+            return {'job': {'id': 'j1', 'status': 'failed', 'error': "upload step: Media type 'image/jpeg' is not supported"}}
+        publish.social = social
+        self.assertFalse(publish.drop_failed_youtube_upload('k'))
+        self.assertEqual(calls, ['get', 'retry', 'cancel'])
+        # Failed later (thumbnail, playlist, publish): the video may be public, so the job carries on.
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
+        self.assertTrue(publish.drop_failed_youtube_upload('k'))
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'running'}}
+        self.assertTrue(publish.drop_failed_youtube_upload('k'))
 
     def test_facebook_drops_its_big_job_even_after_instagram_made_a_compact_copy(self):
         calls, saved = [], {k: getattr(publish, k) for k in ('social', 'platform_file', 'video_seconds', 'too_big', 'facebook_video')}
@@ -755,12 +817,15 @@ class Settings(unittest.TestCase):
     def test_owner_values_set_constants_and_minutes_become_seconds(self):
         sent = []
         def fake(body):
+            if body['action'] == 'channelConfig':
+                return {'channels': {'Anaadi': {'postTo': {'youtube': 'anaadi'}}}}
             sent.append(body)
             return {'values': {'How To Hero · News': {'newsEveryDays': 3}, 'Studio publisher': {'waitMinutes': 10, 'nope': 5}}.get(body['app'], {})}
         publish.inbox = fake
         got = publish.apply_settings()
         self.assertEqual({b['action'] for b in sent}, {'declareSettings'})
         self.assertIn('Anaadi · Lokas', [b['app'] for b in sent])
+        self.assertIn(switches.APP, [b['app'] for b in sent])  # the switches grid is declared too
         self.assertEqual((publish.NEWS_EVERY_DAYS, publish.NEWS_PER_DAY, publish.WAIT_SECONDS, publish.MAX_RUNS), (3, 1, 600, 3))
         self.assertNotIn('nope', got['Studio publisher'])
         self.assertEqual(got['Studio publisher']['statsTime'], ['06:53'])

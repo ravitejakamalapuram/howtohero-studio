@@ -17,7 +17,7 @@ Runs at the start of every publish run (see .github/workflows/publish.yml), in t
 
 The channels and their accounts come from the Inbox Channel config (post_to: platform, or platform:account for a
 Social Media Publisher account other than the main one), as in stats.py; without it, How To Hero's main accounts.
-Needs INBOX_URL, INBOX_TOKEN, SOCIAL_URL and SOCIAL_TOKEN. Covers the platforms in COMMENT_PLATFORMS; an account
+Needs INBOX_URL, INBOX_TOKEN, SOCIAL_URL and SOCIAL_TOKEN. Covers the platforms in COMMENT_PLATFORMS (YouTube, Instagram, Facebook, Threads); an account
 that fails (say, Meta before the comment permissions are granted, or a channel not connected yet) is skipped with
 a note, and the others still run.
 """
@@ -29,10 +29,11 @@ import sys
 
 from publish import inbox, social, DEFAULT_APP, DRY, SERIES
 import dms
+import switches
 
 MAX_AGE_DAYS = 14
-COMMENT_PLATFORMS = ['youtube', 'instagram', 'facebook']
-SHORT = {'youtube': 'yt', 'instagram': 'ig', 'facebook': 'fb'}
+COMMENT_PLATFORMS = ['youtube', 'instagram', 'facebook', 'threads']
+SHORT = {'youtube': 'yt', 'instagram': 'ig', 'facebook': 'fb', 'threads': 'th'}
 
 
 def when(s):
@@ -118,10 +119,12 @@ def accounts(channels):
         if wanted:
             plan[app] = wanted
     icon = lambda app: (channels or {}).get(app, {}).get('icon') or ('🦸' if app == DEFAULT_APP else '💬')
-    return [(app, icon(app), p, a) for app, wanted in plan.items() for p, a in wanted.items() if p in COMMENT_PLATFORMS]
+    return [(app, icon(app), p, a) for app, wanted in plan.items() for p, a in wanted.items()
+            if p in COMMENT_PLATFORMS and switches.on(app, p, 'comments')]  # the owner's tick, Inbox Platform switches
 
 
 def pull_new():
+    switches.load(inbox)
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=MAX_AGE_DAYS)
     added = 0
     try:
