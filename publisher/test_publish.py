@@ -404,7 +404,8 @@ class PlannedYouTube(unittest.TestCase):
                 updates.append((body['id'], body['set']))
             return {}
         def social(body):
-            posts.append(body)
+            if body['action'] != 'get':
+                posts.append(body)
             return {'job': {'id': 'j', 'status': status, 'error': 'boom' if status == 'failed' else None,
                             'result': {'url': 'https://yt/' + str(body.get('key'))}}}
         try:
@@ -589,6 +590,20 @@ class Lengths(unittest.TestCase):
         # Failed while publishing: Meta may have posted it, so the job retries instead of starting a second post.
         publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
         self.assertTrue(publish.drop_stale_job('k', {}))
+
+    def test_a_youtube_job_that_failed_uploading_is_cancelled_so_a_new_video_is_used(self):
+        calls = []
+        def social(body):
+            calls.append(body['action'])
+            return {'job': {'id': 'j1', 'status': 'failed', 'error': "upload step: Media type 'image/jpeg' is not supported"}}
+        publish.social = social
+        self.assertFalse(publish.drop_failed_youtube_upload('k'))
+        self.assertEqual(calls, ['get', 'retry', 'cancel'])
+        # Failed later (thumbnail, playlist, publish): the video may be public, so the job carries on.
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'failed', 'error': 'publish step: timeout'}}
+        self.assertTrue(publish.drop_failed_youtube_upload('k'))
+        publish.social = lambda body: {'job': {'id': 'j1', 'status': 'running'}}
+        self.assertTrue(publish.drop_failed_youtube_upload('k'))
 
     def test_facebook_drops_its_big_job_even_after_instagram_made_a_compact_copy(self):
         calls, saved = [], {k: getattr(publish, k) for k in ('social', 'platform_file', 'video_seconds', 'too_big', 'facebook_video')}

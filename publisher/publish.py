@@ -740,6 +740,28 @@ def drop_stale_job(key, data):
     return False
 
 
+def drop_failed_youtube_upload(key):
+    """A YouTube job that failed at the upload step holds the file it was made with (and its saved upload state), so
+    retrying it repeats the same error after the card got a new video (Manojavam, 5 Dec: 'image/jpeg is not supported').
+    Nothing is public yet: cancel it, so this run starts a new job under the same key from the card's current file.
+    Returns True when a job is still there to carry on."""
+    try:
+        job = social({'action': 'get', 'key': key})['job']
+    except RuntimeError:
+        return False
+    if job['status'] not in ('queued', 'failed') or not re.match(r'upload step:', job.get('error') or ''):
+        return True
+    try:
+        if job['status'] == 'failed':
+            social({'action': 'retry', 'id': job['id']})
+        social({'action': 'cancel', 'id': job['id']})
+    except RuntimeError as e:  # it carried on meanwhile
+        print(f'{key}: kept the earlier job ({e})')
+        return True
+    print(f"{key}: cancelled the earlier YouTube job ({job.get('error')}); starting again from the card's file")
+    return False
+
+
 def instagram_video(item, data):
     """What Instagram gets: a public link to a copy of the video, which Instagram fetches itself, and the same copy
     in Drive as the fallback (data.igDriveId, made once). Sending the file to Meta's upload host instead was refused
@@ -1069,6 +1091,7 @@ def run_series(name, group=''):
     print(f"{name}: uploading episode {episode_of(item)} ({item['id']}), goes live {at.isoformat()}")
     if DRY:
         return 0
+    drop_failed_youtube_upload(post['key'])
     job = social(post)['job']
     deadline = time.time() + WAIT_SECONDS
     while job['status'] in ('queued', 'running') and time.time() < deadline:
@@ -1118,7 +1141,7 @@ def run_planned_youtube(now=None):
             print(f"{item['id']}: YouTube is not in {channel}'s Posts to in the Inbox, so it is not posted")
             continue
         at = stamp(data['youtubeAt'])
-        started = job_exists(key)  # a job from an earlier run keeps its own time: only follow it up
+        started = job_exists(key) and (DRY or drop_failed_youtube_upload(key))  # a job from an earlier run keeps its own time: only follow it up
         if not started and at < now + dt.timedelta(hours=1):  # YouTube needs a future time, also after a long upload
             print(f"{item['id']}: youtubeAt {data['youtubeAt']} has passed; not posted")
             if not DRY and 'youtubeAt' not in (item.get('note') or ''):
