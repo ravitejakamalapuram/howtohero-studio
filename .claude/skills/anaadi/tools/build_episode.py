@@ -82,6 +82,11 @@ def part_errors(cfg, lines):
     for l in lines:
         if SPOKEN_ASK.search(l.get('te', '')):
             e.append(f"script line {l.get('id')}: asks for a follow, like, share or subscribe; the one ask is on the end card")
+    epi = cfg.get('episode') or {}
+    if epi and not epi.get('noCard') and not ('label' in epi and 'title' in epi):
+        e.append('build.json episode: the title card needs both label and title keys (or "noCard": true), else it prints "undefined" on the first frame')
+    if 'Follow' in str(epi.get('followFor', '')):
+        e.append('build.json episode.followFor: leave out "Follow అవ్వండి"; the end card adds "కోసం Follow అవ్వండి" itself')
     if cfg.get('kind') == 'numbers':
         if not str((cfg.get('episode') or {}).get('followFor', '')).strip():
             e.append('build.json episode.followFor: missing (what to follow for, like "మరిన్ని లోహాల కథల"; the end card says "<followFor> కోసం Follow అవ్వండి")')
@@ -129,7 +134,7 @@ html,body{margin:0;width:1080px;height:1920px;background:transparent}
 const shot=async(h,f)=>{await p.setContent(`<style>${css}</style>${h}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(120);await p.screenshot({path:process.argv[2]+'/'+f,omitBackground:true});};
 for(let i=0;i<o.caps.length;i++)await shot(`<div class=cap>${o.caps[i]}</div>`,`cap${i}.png`);
 for(let i=0;i<o.tags.length;i++)await shot(`<div class=tag><span>${o.tags[i]}</span></div>`,`tag${i}.png`);
-await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi&&!o.epi.noCard)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
+await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label||''}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi&&!o.epi.noCard)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
 """
     open(tmp + '/ov.cjs', 'w').write(js)
     subprocess.run(['node', tmp + '/ov.cjs', tmp], check=True)
@@ -218,9 +223,26 @@ def main(ep):
                     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], check=True)
     json.dump({'caps': caps, 'cuts': cut, 'total': total}, open(ep + '/timeline.json', 'w'), ensure_ascii=False, indent=1)
     print(out, total)
+    check_frames(out, cut)
     lo, hi = (25, 40) if cfg.get('kind') == 'numbers' else (55, 65)  # the person's rule: a Part runs 60 s, give or take 5
     if not lo <= total <= hi:
         sys.exit(f'{out}: {total} s is outside {lo} to {hi} s; add or cut lines (SKILL.md, Story)')
+
+def check_frames(out, cut):
+    """Checkpoint after every build: a sheet of the first frame, 0.5 s, each seam and the last frame, next to the video.
+    Look at it before sending the video for approval (the first and last frames are what slipped through on 5 Dec 2026)."""
+    n = float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration',
+                              '-of', 'csv=p=0', out], capture_output=True, text=True).stdout or 0)
+    times = [0.0, 0.5] + [round(c + 0.5, 2) for c in cut[1:-1]] + [max(n - 0.15, 0)]
+    sheet = os.path.splitext(out)[0] + '-frames-check.png'
+    cmd = ['ffmpeg', '-v', 'error', '-y']
+    for t in times:
+        cmd += ['-ss', str(t), '-i', out]
+    fc = ''.join(f'[{i}:v]scale=240:-1[v{i}];' for i in range(len(times)))
+    cmd += ['-filter_complex', fc + ''.join(f'[v{i}]' for i in range(len(times))) + f'hstack={len(times)}',
+            '-frames:v', '1', sheet]
+    if subprocess.run(cmd).returncode == 0:
+        print('LOOK at', sheet, '(first frame, 0.5 s, every cut, last frame) before sending for approval')
 
 if __name__ == '__main__':
     main(sys.argv[1])
