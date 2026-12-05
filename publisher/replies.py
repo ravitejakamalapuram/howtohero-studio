@@ -29,6 +29,7 @@ import sys
 
 from publish import inbox, social, DEFAULT_APP, DRY, SERIES
 import dms
+import switches
 
 MAX_AGE_DAYS = 14
 COMMENT_PLATFORMS = ['youtube', 'instagram', 'facebook', 'threads']
@@ -118,10 +119,12 @@ def accounts(channels):
         if wanted:
             plan[app] = wanted
     icon = lambda app: (channels or {}).get(app, {}).get('icon') or ('🦸' if app == DEFAULT_APP else '💬')
-    return [(app, icon(app), p, a) for app, wanted in plan.items() for p, a in wanted.items() if p in COMMENT_PLATFORMS]
+    return [(app, icon(app), p, a) for app, wanted in plan.items() for p, a in wanted.items()
+            if p in COMMENT_PLATFORMS and switches.on(app, p, 'comments')]  # the owner's tick, Inbox Platform switches
 
 
 def pull_new():
+    switches.load(inbox)
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=MAX_AGE_DAYS)
     added = 0
     try:
