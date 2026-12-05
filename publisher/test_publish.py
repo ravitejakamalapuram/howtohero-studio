@@ -193,6 +193,11 @@ class ReplyAccounts(unittest.TestCase):
         self.assertFalse([a for a in got if a[0] in ('Broken', 'Empty')])
         self.assertFalse([a for a in got if a[0] != 'How To Hero' and not a[3]])
 
+    def test_threads_replies_are_read_where_post_to_names_threads(self):
+        got = replies.accounts({'How To Hero': {'postTo': {'threads': ''}}})
+        self.assertIn(('How To Hero', '🦸', 'threads', ''), got)
+        self.assertTrue(replies.item_id('threads', 'ABC_1').startswith('reply-th-'))
+
     def test_the_default_channel_keeps_its_main_accounts_when_its_post_to_is_empty(self):
         for channels in ({}, {'How To Hero': {'postToError': 'bad cell'}, 'Chinni Slokalu': {'postTo': {'youtube': 'chitti'}}}):
             got = replies.accounts(channels)
