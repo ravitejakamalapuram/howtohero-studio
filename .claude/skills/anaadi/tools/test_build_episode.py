@@ -13,6 +13,7 @@ class CardRules(unittest.TestCase):
         errs = part_errors({'kind': 'numbers', 'episode': {'followFor': 'x'}}, LINES)
         self.assertTrue(any('undefined' in e for e in errs))
         self.assertEqual(part_errors({'kind': 'numbers', 'episode': {'followFor': 'x', 'noCard': True}}, LINES), [])
+        self.assertEqual(part_errors({'kind': 'numbers', 'episode': {'label': '', 'title': '', 'followFor': 'x'}}, LINES), [])
 
     def test_follow_for_must_not_repeat_the_follow_words(self):
         errs = part_errors({'kind': 'numbers', 'episode': {'noCard': True, 'followFor': 'మరిన్ని కోసం Follow అవ్వండి'}}, LINES)

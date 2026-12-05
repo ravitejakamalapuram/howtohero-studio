@@ -83,8 +83,8 @@ def part_errors(cfg, lines):
         if SPOKEN_ASK.search(l.get('te', '')):
             e.append(f"script line {l.get('id')}: asks for a follow, like, share or subscribe; the one ask is on the end card")
     epi = cfg.get('episode') or {}
-    if epi and not epi.get('noCard') and not (str(epi.get('label', '')).strip() and str(epi.get('title', '')).strip()):
-        e.append('build.json episode: the title card needs both label and title (or "noCard": true), else it prints "undefined" on the first frame')
+    if epi and not epi.get('noCard') and not ('label' in epi and 'title' in epi):
+        e.append('build.json episode: the title card needs both label and title keys (or "noCard": true), else it prints "undefined" on the first frame')
     if 'Follow' in str(epi.get('followFor', '')):
         e.append('build.json episode.followFor: leave out "Follow అవ్వండి"; the end card adds "కోసం Follow అవ్వండి" itself')
     if cfg.get('kind') == 'numbers':
@@ -134,7 +134,7 @@ html,body{margin:0;width:1080px;height:1920px;background:transparent}
 const shot=async(h,f)=>{await p.setContent(`<style>${css}</style>${h}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(120);await p.screenshot({path:process.argv[2]+'/'+f,omitBackground:true});};
 for(let i=0;i<o.caps.length;i++)await shot(`<div class=cap>${o.caps[i]}</div>`,`cap${i}.png`);
 for(let i=0;i<o.tags.length;i++)await shot(`<div class=tag><span>${o.tags[i]}</span></div>`,`tag${i}.png`);
-await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi&&!o.epi.noCard)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
+await shot(`<div class=brand>${o.brand}${o.epi?`<small>${o.epi.label||''}</small>`:''}${o.epi&&o.epi.cta?`<small class=cta>${o.epi.cta}</small>`:''}</div>`,'brand.png');if(o.epi&&!o.epi.noCard)await shot(`<div class=epi style="top:${o.epi.top||300}px"><b>${o.epi.label}</b><i>${o.epi.title}</i></div>`,'epi.png');await b.close();})();
 """
     open(tmp + '/ov.cjs', 'w').write(js)
     subprocess.run(['node', tmp + '/ov.cjs', tmp], check=True)
