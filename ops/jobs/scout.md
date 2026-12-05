@@ -23,3 +23,4 @@ Daily How To Hero scout run. Clone https://github.com/ravitejakamalapuram/howtoh
 3. If the first Inbox call is refused, stop and say exactly what failed.
 4. Reply with SCOUT.md's "Final reply".
 5. Cards with `source` `yt-studio` (from the weekly `ops/jobs/studio.md`) are ideas like any other: count them in the backlog and dupcheck against them.
+6. Anaadi trend radar: after the How To Hero cards, follow `ops/jobs/anaadi-trends.md` (newsjacking cards for Anaadi). It adds at most 2 `idea` cards with `source` `trend`, builds nothing, and its output goes in the final reply under "Builds for a thread".
