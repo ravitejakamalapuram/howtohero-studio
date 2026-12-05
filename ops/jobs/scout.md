@@ -22,3 +22,4 @@ Daily How To Hero scout run. Clone https://github.com/ravitejakamalapuram/howtoh
 2. The Advisor step in SCOUT.md uses `advisor.py`. If it exits 3 or times out, use the Fable subagent fallback the skill describes. Do not skip the review.
 3. If the first Inbox call is refused, stop and say exactly what failed.
 4. Reply with SCOUT.md's "Final reply".
+5. Cards with `source` `yt-studio` (from the weekly `ops/jobs/studio.md`) are ideas like any other: count them in the backlog and dupcheck against them.
