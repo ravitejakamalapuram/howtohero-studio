@@ -8,6 +8,17 @@ PART = {'episode': {'label': 'భాగం 6', 'title': 'కోపం నుం�
 LINES = [{'id': 0, 'te': 'బ్రహ్మకు కోపం వచ్చింది.'}, {'id': 1, 'te': 'ఎలా? ఎందుకు?'}]
 
 
+class CardRules(unittest.TestCase):
+    def test_a_title_card_without_label_and_title_is_refused(self):
+        errs = part_errors({'kind': 'numbers', 'episode': {'followFor': 'x'}}, LINES)
+        self.assertTrue(any('undefined' in e for e in errs))
+        self.assertEqual(part_errors({'kind': 'numbers', 'episode': {'followFor': 'x', 'noCard': True}}, LINES), [])
+
+    def test_follow_for_must_not_repeat_the_follow_words(self):
+        errs = part_errors({'kind': 'numbers', 'episode': {'noCard': True, 'followFor': 'మరిన్ని కోసం Follow అవ్వండి'}}, LINES)
+        self.assertTrue(any('followFor' in e for e in errs))
+
+
 class PartRules(unittest.TestCase):
     def test_a_part_with_stakes_and_cliffhanger_passes_and_asks_for_the_next_part(self):
         self.assertEqual(part_errors(PART, LINES), [])
