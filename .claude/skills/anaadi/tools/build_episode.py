@@ -31,6 +31,7 @@ import json, os, re, shutil, subprocess, sys, tempfile, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAP, LEAD, TAIL, XF = 0.35, 0.3, 0.8, 0.4
+PALE_CAPTION = 130  # mean brightness (0-255) of the caption band, measured on the finished video; the readable Ashtalakshmi captions sat at 100-120
 
 def wav_len(p):
     w = wave.open(p); return w.getnframes() / w.getframerate()
@@ -124,7 +125,7 @@ const {chromium}=require('playwright');const fs=require('fs');const o=JSON.parse
 const b64=f=>fs.readFileSync(o.fonts+'/'+f).toString('base64');
 const css=`@font-face{font-family:R;src:url(data:font/ttf;base64,${b64('Ramabhadra.ttf')})}@font-face{font-family:M;src:url(data:font/ttf;base64,${b64('Mandali.ttf')})}
 html,body{margin:0;width:1080px;height:1920px;background:transparent}
-.cap{position:absolute;left:70px;right:70px;bottom:330px;text-align:center;font-family:R;font-size:76px;line-height:1.35;color:#fff7dc;text-shadow:0 0 18px #000,0 4px 0 #1a1030,0 0 40px rgba(0,0,0,.9);-webkit-text-stroke:2px rgba(20,10,40,.55);paint-order:stroke fill}
+.cap{position:absolute;left:70px;right:70px;bottom:290px;padding:40px 0;background:radial-gradient(ellipse at center,rgba(0,0,0,.75) 0,rgba(0,0,0,.6) 45%,rgba(0,0,0,0) 78%);text-align:center;font-family:R;font-size:76px;line-height:1.35;color:#fff7dc;text-shadow:0 0 18px #000,0 4px 0 #1a1030,0 0 40px rgba(0,0,0,.9);-webkit-text-stroke:2px rgba(20,10,40,.55);paint-order:stroke fill}
 .tag{position:absolute;left:60px;right:60px;top:150px;text-align:center;font-family:M;font-size:34px;color:#f3d98a;text-shadow:0 0 10px #000,0 2px 6px #000}
 .tag span{display:inline-block;line-height:1.5;background:rgba(10,8,30,.55);padding:10px 22px;border-radius:26px;border:1px solid rgba(243,217,138,.5)}
 .epi{position:absolute;left:0;right:0;top:300px;text-align:center;font-family:R;color:#f6d77a;text-shadow:0 0 24px #000,0 0 50px rgba(0,0,0,.8)}.epi b{display:block;font-size:150px;font-weight:400;line-height:1.1}.epi i{display:inline-block;font-style:normal;font-family:M;font-size:52px;color:#fff7dc;margin-top:18px;padding:8px 34px;border-top:2px solid rgba(246,215,122,.7);border-bottom:2px solid rgba(246,215,122,.7)}
@@ -223,12 +224,12 @@ def main(ep):
                     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out], check=True)
     json.dump({'caps': caps, 'cuts': cut, 'total': total}, open(ep + '/timeline.json', 'w'), ensure_ascii=False, indent=1)
     print(out, total)
-    check_frames(out, cut)
+    check_frames(out, cut, caps)
     lo, hi = (25, 40) if cfg.get('kind') == 'numbers' else (55, 65)  # the person's rule: a Part runs 60 s, give or take 5
     if not lo <= total <= hi:
         sys.exit(f'{out}: {total} s is outside {lo} to {hi} s; add or cut lines (SKILL.md, Story)')
 
-def check_frames(out, cut):
+def check_frames(out, cut, caps=()):
     """Checkpoint after every build: a sheet of the first frame, 0.5 s, each seam and the last frame, next to the video.
     Look at it before sending the video for approval (the first and last frames are what slipped through on 5 Dec 2026)."""
     n = float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration',
@@ -243,6 +244,14 @@ def check_frames(out, cut):
             '-frames:v', '1', sheet]
     if subprocess.run(cmd).returncode == 0:
         print('LOOK at', sheet, '(first frame, 0.5 s, every cut, last frame) before sending for approval')
+    for c in caps:  # a pale picture under the caption band makes the white text hard to read (Ashtalakshmi, 6 Dec 2026)
+        m = (c['s'] + c['e']) / 2
+        r = subprocess.run(['ffmpeg', '-v', 'info', '-ss', str(m), '-i', out, '-frames:v', '1', '-vf',
+                            'crop=940:240:70:1360,signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'],
+                           capture_output=True, text=True).stderr
+        y = re.search(r'YAVG=([\d.]+)', r)
+        if y and float(y.group(1)) > PALE_CAPTION:
+            print(f"WARNING: caption at {m:.1f} s sits on a pale picture (brightness {float(y.group(1)):.0f}); darken that art or move the caption: {c['text'][:30]}")
 
 if __name__ == '__main__':
     main(sys.argv[1])
