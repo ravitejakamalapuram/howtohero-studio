@@ -18,7 +18,7 @@ The How To Hero video studio. Claude routines find ideas, build vertical explain
 ```
 
 - [**inbox**](https://github.com/ravitejakamalapuram/inbox) holds every card (idea, story, video, reply, and the weekly `flow-tune` report), the per-channel config and the Telegram approve/reject buttons. Jobs reach it only through `.claude/skills/how-to-hero-video/inbox.sh` (Claude jobs) and `publisher/publish.py` (Actions).
-- [**social-media-publisher**](https://github.com/ravitejakamalapuram/social-media-publisher) is the posting service. This repo never talks to a platform directly; it calls Social Media Publisher's `publish`, `stats`, `comments`, `reply` and `connections` actions.
+- [**social-media-publisher**](https://github.com/ravitejakamalapuram/social-media-publisher) is the posting service: it holds the sign-ins and talks to the platforms. This repo never talks to a platform directly; it calls its `publish`, `stats`, `comments`, `reply` and `connections` actions. The scheduler that decides what goes out and when is `publisher/` in this repo.
 - **This repo** owns the content rules, the renderer and the publisher.
 
 ## What runs, and when
@@ -43,7 +43,7 @@ GitHub's own cron never fired for the publish workflow here, which is why the In
   - `pipeline/`: the default v1 renderer (HyperFrames + Kokoro TTS + ffmpeg), `verify.py` and worked examples in `videos/`.
   - `pipeline2/`: the multi-style renderer (whiteboard, blueprint, chalkboard...), used only when a card asks for it.
 - `.claude/skills/anaadi/`: the Anaadi channel (Telugu mythology, character art made before any episode).
-- `publisher/`: `publish.py`, `plan.py` and `lanes.py` (the series engine, posting Facebook and Threads lanes so far; plan in `series.json`), `replies.py`, `stats.py`, `learn.py`.
+- `publisher/`: `publish.py`, `lanes.py` (the series engine, posting Facebook and Threads lanes so far; plan in `series.json`) and `plan.py` (a dry run you start by hand; it no longer runs in `publish.yml`), `replies.py`, `stats.py`, `learn.py`.
 - `platforms/*.json`: one file per platform, the single source of truth for its limits, post times and notes; `youtube.json` also lists the serialized channels.
 - `ops/`: machine setup (`bootstrap.sh`, `env.sh`, `doctor.sh`), the look check (`golden-check.sh`), the routine files (`jobs/`: scout, build, growth to-dos) and what lives outside git (`ASSETS.md`).
 - `SETUP.md`: every key, where it lives, and how to run a job on another AI platform. `.env.example` lists the names.
