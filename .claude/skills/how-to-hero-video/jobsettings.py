@@ -2,8 +2,8 @@
 """The How To Hero job limits, with the owner's values from Inbox Settings.
 
 The numbers the build, fix and scout runs work by live on the Inbox card "How To Hero · Jobs" (Settings, Publishing
-rules). flow.json next to this file holds only their defaults: the publisher declares the card from it, and an
-unreachable Inbox falls back to it.
+rules). flow.json next to this file holds only their defaults: this script declares the card from it every time a job
+starts, and an unreachable Inbox falls back to it.
 
     python3 jobsettings.py   -> flow.json as JSON, with the card's values in place (needs INBOX_URL and INBOX_TOKEN)
 
@@ -99,8 +99,19 @@ def merged(values, flow=None):
     return flow
 
 
+def declare_card():
+    """Tells the Inbox this card's settings (defaults from flow.json), so the card exists and stays current without the
+    publisher. Best effort: a failure here never stops a job; the values are read right after."""
+    try:
+        body = json.dumps({'action': 'declareSettings', 'app': APP, 'settings': declare()})
+        subprocess.run([os.path.join(HERE, 'inbox.sh'), 'call', body], capture_output=True, text=True, timeout=120, check=True)
+    except Exception as e:  # never print the reply: it may hold links
+        print(f'jobsettings: card not declared ({type(e).__name__})', file=sys.stderr)
+
+
 def main():
     values, err = None, None
+    declare_card()
     for _ in range(2):
         try:
             out = subprocess.run([os.path.join(HERE, 'inbox.sh'), 'call', '{"action":"settings"}'],

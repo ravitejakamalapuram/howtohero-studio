@@ -15,14 +15,6 @@ import os
 
 import occasions
 
-import sys as _sys
-_sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.claude', 'skills', 'how-to-hero-video'))
-try:
-    import jobsettings  # noqa: E402  the How To Hero job limits card (one list, shared with the jobs)
-except Exception as e:  # a moved skill folder must never stop a post
-    print(f'jobsettings not loaded: {e}')
-    jobsettings = None
-
 HTH, CHINNI = 'How To Hero', 'Chinni Slokalu'
 DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 PLAN_NOTE = 'Leave empty to keep the plan\'s own times (publisher/series.json).'
@@ -37,6 +29,10 @@ ANAADI = [('Anaadi · Mahagatha', 'Anaadi: Mahagatha', ''), ('Anaadi · Lokas', 
 ENGINE_LANES = ('facebook', 'threads')  # the lanes the series engine posts itself
 ROLES = ['main', 'proven', 'pilot', 'paused']
 PRIORITY = 'Anaadi · Build priority'
+# Defaults of the Build card (the live values are the owner's, on the card). They mirror .claude/skills/anaadi/flow.json in
+# the studio repo, which is only the build job's offline fallback; this scheduler no longer reads that file.
+ANAADI_BUILD = {'paused': True, 'maxPerRun': 1, 'budgetMinutes': 120}
+ANAADI_FIX = {'maxFixes': 3, 'maxPerRun': 1}
 NEWS = f'{HTH} · News'
 WAKES = {'wakes': HTH}  # a times setting the Inbox also starts publish runs at (How To Hero holds the publish link)
 OCCASION_DAYS = 7  # Chinni Slokalu: days ahead a sloka's festival may pull it (occasions.py)
@@ -76,15 +72,6 @@ def lane_default(plan, series, p, field):
     return '; '.join(out) or 'none'
 
 
-def anaadi_flow():
-    """The Anaadi build switches in .claude/skills/anaadi/flow.json: the defaults of the Build card."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.claude', 'skills', 'anaadi', 'flow.json')
-    try:
-        with open(path) as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return {}
-
 
 def declare(ctx):
     """{pipeline app name: [settings]} from the config files as they are now."""
@@ -103,11 +90,6 @@ def declare(ctx):
              'Inbox, System › Automation: "Build-on-approve: least time between calls". Approving an idea or story starts a build. '
              'The build, fix and scout limits are on the "How To Hero · Jobs" card.'),
     ]
-    try:  # a broken flow.json drops only this card, never the posting cards
-        if jobsettings:
-            out[jobsettings.APP] = jobsettings.declare()
-    except Exception as e:
-        print(f'How To Hero job settings not declared: {e}')
     out[NEWS] = [
         S('newsTimes', 'Schedule', 'News: post at', 'times', list(ctx.get('news') or []), **WAKES,
           help='Approving a news video posts it right away; one held back by the rules below goes out at the next of these times.'),
@@ -168,8 +150,7 @@ def declare(ctx):
                           min=1, max=30, unit='days'))
         card.append(info('instagram', 'Platforms', 'Instagram', 'See "Anaadi · Instagram"', 'Its times are shared by every Anaadi series.' + pilot))
         out[app] = card
-    flow = anaadi_flow()
-    fb, ff = flow.get('build') or {}, flow.get('fix') or {}
+    fb, ff = ANAADI_BUILD, ANAADI_FIX
     out[PRIORITY] = [
         S('buildPaused', 'Build run', 'Pause all Anaadi builds', 'bool', bool(fb.get('paused', True)),
           help='On: the Anaadi build run makes no episode and fixes nothing. Turn it off to let it build, after the art is ready.'),
