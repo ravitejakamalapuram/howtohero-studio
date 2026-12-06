@@ -55,6 +55,10 @@ Every build follows this file from step 0, whoever runs it and however many epis
 10. The thumbnail was made with `tools/thumb.py` from a clear frame of the episode, its words follow the rules in "Thumbnails", and it was looked at 160 px wide: the words read, the main face is not covered and not cut off.
 11. Files for the person are given as Drive links in the message, and the episode's state is saved to project memory.
 
+## Motion effects for code-drawn scenes (optional)
+
+FYI: the skill `reel-animation-effects` has tested recipes for camera push-in and pull-back, whip-pan entrances, light pools, beat punch-ins and thumps, karaoke caption pills and onion-skin arcs. Load it when a Short or long-form is code-drawn (Numbers reels, diagrams) and a scene feels flat. Use the camera, light and cut effects only: Anaadi's house style stays navy and gold with no chibi or cute characters. Look at a frame sheet of the result before the checklist. Pilot: `/mnt/project-files/anaadi/kalamanam/ep01-fx/` (a canvas post pass over the scenes, no change to timings).
+
 ## Bhakti chants (long-form)
 
 The `bhakti` group (pilot, from 1 Dec 2026) holds long-form 16:9 chants for watch hours, each followed by a Short cut from it. The rules above for Parts (60 s, stakes, cliffhanger, story order) do not apply; the art rules do: characters are designed and approved first, and frames use the approved sheets.
