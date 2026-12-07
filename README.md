@@ -44,7 +44,7 @@ GitHub's own cron never fired for the publish workflow here, which is why the In
   - `pipeline2/`: the multi-style renderer (whiteboard, blueprint, chalkboard...), used only when a card asks for it.
 - `.claude/skills/anaadi/`: the Anaadi channel (Telugu mythology, character art made before any episode).
 - `publisher/`: `publish.py`, `lanes.py` (the series engine, posting Facebook and Threads lanes so far; plan in `series.json`) and `plan.py` (a dry run you start by hand; it no longer runs in `publish.yml`), `replies.py`, `stats.py`, `learn.py`.
-- `platforms/*.json`: one file per platform, the single source of truth for its limits, post times and notes; `youtube.json` also lists the serialized channels.
+- `platforms/*.json`: one file per platform, the read copy of the scheduler's truth (see the note at the end) for its limits, post times and notes; `youtube.json` also lists the serialized channels.
 - `ops/`: machine setup (`bootstrap.sh`, `env.sh`, `doctor.sh`), the look check (`golden-check.sh`), the routine files (`jobs/`: scout, build, growth to-dos) and what lives outside git (`ASSETS.md`).
 - `SETUP.md`: every key, where it lives, and how to run a job on another AI platform. `.env.example` lists the names.
 
@@ -82,10 +82,12 @@ To build one video by hand, follow `SKILL.md` "Build one video" (v1 pipeline: wr
 
 ## Platforms
 
-Each platform has one file, `platforms/<platform>.json` (instagram, facebook, youtube, threads). It is the single source of truth for that platform: limits (`maxSeconds`, and `versionSeconds` for the separate version the build makes when a video is longer) and `notes` every skill reads when making videos for it. Add new findings about a platform there and nowhere else.
+Each platform has one file, `platforms/<platform>.json` (instagram, facebook, youtube, threads). It is the read copy of the scheduler's source of truth for that platform (see the note at the end): limits (`maxSeconds`, and `versionSeconds` for the separate version the build makes when a video is longer) and `notes` every skill reads when making videos for it. Add new findings about a platform in social-media-publisher's `scheduler/platforms/` first, then copy the file here.
 
 ## Add a channel
 
 A channel is one skill folder under `.claude/skills/<channel>/` with its own `SKILL.md` (the steps, in order) and `flow.json` (its settings, with `"channel": "<id>"`). It reuses the shared tools: `how-to-hero-video/pipeline2/` (render, verify, style picker), `publisher/` (posting, stats, weekly report) and `platforms/*.json` (platform rules). Every card it makes carries `data.channel`, so stats and the weekly report stay per channel. A step that needs a person (for example a character sheet made in the browser) is an Inbox card the run waits on while it builds other work. The second channel is Anaadi (Telugu mythology): `.claude/skills/anaadi/`, where the art set is made and checked before any episode is built.
 
 A serialized channel (episodes that must go out in order, like Anaadi) is listed under `channels` in `platforms/youtube.json`. Its cards are ordinary `video` cards with `data.channel` and `data.episode`, approved on Telegram as usual. Each publish run uploads the next episode only (episode N+1 after N), scheduled on YouTube for the next free day at `timeIST`, so approving many at once is safe and a missing or failed episode holds the ones after it. These cards never go to How To Hero's platforms.
+
+**`platforms/` has one owner.** The posting scheduler in social-media-publisher (`scheduler/platforms/`) posts with these limits and times, so it owns them. This repo keeps a read copy for the build and `card_check.py`, and the `flow-check` workflow (`test_platforms_sync.py`) fails when the two differ. Change a file there first, then copy it here.
