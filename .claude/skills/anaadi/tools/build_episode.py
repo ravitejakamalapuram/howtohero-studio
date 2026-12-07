@@ -95,7 +95,7 @@ def part_errors(cfg, lines):
     for k, what in (('stakes', 'the villain, danger or unanswered question'), ('cliffhanger', 'what the last line leaves open')):
         if not str(part.get(k, '')).strip():
             e.append(f'build.json part.{k}: missing ({what}). A beat with no stakes is a Numbers reel ("kind": "numbers"), not a Part')
-    if not next_label((cfg.get('episode') or {}).get('label')):
+    if not (cfg.get('episode') or {}).get('standalone') and not next_label((cfg.get('episode') or {}).get('label')):
         e.append('build.json episode.label: needs the Part number (like "భాగం 6") so the end card can say "Follow for Part 7"')
     return e
 
@@ -110,7 +110,7 @@ def cta(cfg):
     kw = str(part.get('commentKeyword', '')).strip()
     if kw and nxt and cfg.get('kind') != 'numbers':
         return f"{nxt} కావాలంటే comment లో '{kw}' అని రాయండి"
-    if cfg.get('kind') == 'numbers' or not nxt:
+    if cfg.get('kind') == 'numbers' or not nxt or epi.get('standalone'):
         why = str(epi.get('followFor', '')).strip()
         return f'{why} కోసం Follow అవ్వండి' if why else 'Follow అవ్వండి'
     return f'{nxt} కోసం Follow అవ్వండి'
