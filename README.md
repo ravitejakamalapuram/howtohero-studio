@@ -82,7 +82,7 @@ To build one video by hand, follow `SKILL.md` "Build one video" (v1 pipeline: wr
 
 ## Platforms
 
-Each platform has one file, `platforms/<platform>.json` (instagram, facebook, youtube, threads). It is the read copy of the scheduler's source (see the note at the end) of truth for that platform: limits (`maxSeconds`, and `versionSeconds` for the separate version the build makes when a video is longer) and `notes` every skill reads when making videos for it. Add new findings about a platform there and nowhere else.
+Each platform has one file, `platforms/<platform>.json` (instagram, facebook, youtube, threads). It is the read copy of the scheduler's source of truth for that platform (see the note at the end): limits (`maxSeconds`, and `versionSeconds` for the separate version the build makes when a video is longer) and `notes` every skill reads when making videos for it. Add new findings about a platform in social-media-publisher's `scheduler/platforms/` first, then copy the file here.
 
 ## Add a channel
 

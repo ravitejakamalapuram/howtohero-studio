@@ -1,6 +1,7 @@
 # Checks the video settings (flow.json), the pipeline2 tests and the Anaadi Part rules whenever they change.
 name: flow-check
 on:
+  workflow_dispatch:
   push:
     paths: ['.claude/skills/how-to-hero-video/flow.json', '.claude/skills/how-to-hero-video/pipeline2/**', '.claude/skills/anaadi/tools/**', '.claude/skills/how-to-hero-video/jobsettings.py', '.claude/skills/how-to-hero-video/test_jobsettings.py', 'platforms/**', '.claude/skills/how-to-hero-video/test_platforms_sync.py']
   pull_request:
