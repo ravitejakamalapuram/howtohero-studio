@@ -93,10 +93,15 @@ def part_errors(cfg, lines):
             e.append('build.json episode.followFor: missing (what to follow for, like "మరిన్ని లోహాల కథల"; the end card says "<followFor> కోసం Follow అవ్వండి")')
         return e
     part = cfg.get('part') if isinstance(cfg.get('part'), dict) else {}
+    if epi.get('standalone'):
+        if not str(epi.get('followFor', '')).strip():
+            e.append('build.json episode.followFor: missing (a standalone Part has no next Part, so the end card needs a reason to follow)')
+        if str(part.get('commentKeyword', '')).strip():
+            e.append('build.json part.commentKeyword: not allowed on a standalone Part (there is no next Part to DM)')
     for k, what in (('stakes', 'the villain, danger or unanswered question'), ('cliffhanger', 'what the last line leaves open')):
         if not str(part.get(k, '')).strip():
             e.append(f'build.json part.{k}: missing ({what}). A beat with no stakes is a Numbers reel ("kind": "numbers"), not a Part')
-    if not next_label((cfg.get('episode') or {}).get('label')):
+    if not (cfg.get('episode') or {}).get('standalone') and not next_label((cfg.get('episode') or {}).get('label')):
         e.append('build.json episode.label: needs the Part number (like "భాగం 6") so the end card can say "Follow for Part 7"')
     return e
 
@@ -106,12 +111,12 @@ def cta(cfg):
     A Part with part.commentKeyword asks for that comment instead, and social-media-publisher/scheduler/publisher/dms.py DMs each commenter the next
     Part's link once it is live (owner pilot, 3 Dec 2026)."""
     epi = cfg.get('episode') or {}
-    nxt = next_label(epi.get('label'))
+    nxt = None if epi.get('standalone') else next_label(epi.get('label'))
     part = cfg.get('part') if isinstance(cfg.get('part'), dict) else {}
     kw = str(part.get('commentKeyword', '')).strip()
     if kw and nxt and cfg.get('kind') != 'numbers':
         return f"{nxt} కావాలంటే comment లో '{kw}' అని రాయండి"
-    if cfg.get('kind') == 'numbers' or not nxt:
+    if cfg.get('kind') == 'numbers' or not nxt or epi.get('standalone'):
         why = str(epi.get('followFor', '')).strip()
         return f'{why} కోసం Follow అవ్వండి' if why else 'Follow అవ్వండి'
     return f'{nxt} కోసం Follow అవ్వండి'
