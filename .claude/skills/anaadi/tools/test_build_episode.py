@@ -57,6 +57,13 @@ class PartRules(unittest.TestCase):
         nolabel = dict(sa, episode={'label': 'నాగ కథ', 'title': 'x', 'followFor': 'మరిన్ని', 'standalone': True})
         self.assertEqual(part_errors(nolabel, LINES), [])
 
+    def test_a_standalone_needs_follow_for_and_refuses_a_comment_keyword(self):
+        sa = dict(PART, episode={'label': 'భాగం 1', 'title': 'x', 'standalone': True})
+        self.assertTrue(any('followFor' in e for e in part_errors(sa, LINES)))
+        kw = dict(PART, episode={'label': 'భాగం 1', 'title': 'x', 'followFor': 'మరిన్ని', 'standalone': True}, part=dict(PART['part'], commentKeyword='నాగ'))
+        self.assertTrue(any('commentKeyword' in e for e in part_errors(kw, LINES)))
+        self.assertEqual(cta(kw), 'మరిన్ని కోసం Follow అవ్వండి')
+
     def test_a_numbers_reel_must_say_why_to_follow(self):
         num = {'kind': 'numbers', 'episode': {'label': 'సంఖ్యలు', 'title': 'బ్రహ్మకు ఒక్క రోజు'}}
         self.assertTrue(any('followFor' in e for e in part_errors(num, LINES)))
