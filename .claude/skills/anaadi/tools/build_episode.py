@@ -103,7 +103,7 @@ def part_errors(cfg, lines):
 
 def cta(cfg):
     """The end card's one ask, saying why to follow: the next Part, or a Numbers reel's episode.followFor.
-    A Part with part.commentKeyword asks for that comment instead, and publisher/dms.py DMs each commenter the next
+    A Part with part.commentKeyword asks for that comment instead, and social-media-publisher/scheduler/publisher/dms.py DMs each commenter the next
     Part's link once it is live (owner pilot, 3 Dec 2026)."""
     epi = cfg.get('episode') or {}
     nxt = next_label(epi.get('label'))

@@ -23,7 +23,7 @@ import re
 import statistics
 import sys
 
-from publish import inbox, social
+from clients import inbox, social
 
 FLOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.claude', 'skills', 'how-to-hero-video', 'flow.json')
 MIN_N = 8        # videos a value needs before it counts (length needs 15)
