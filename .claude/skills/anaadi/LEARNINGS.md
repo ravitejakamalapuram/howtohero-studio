@@ -39,6 +39,14 @@ Channel, last 28 days: 55.2% stayed to watch, 44.8% swiped away. 94.7% of views 
 - Search brings 1.3% of views, so do not spend effort on keywords at the cost of the hook.
 - Multi-Part runs (Naciketa) did not show a clear gain from Part 2 to 3 yet; revisit when 5 days of data exist.
 
+## Extra findings from the lokas thread (18 Dec, YouTube Studio)
+
+- Lokas ep1 (the 14 worlds, question hook) reached 465K views by day 7. Lokas eps 2-5 then got only 2.8K, 2.3K, 3.4K (Bali, the one named person, did best) and 2.0K.
+- Saga: ep13 33.9K at day 2, ep12 8.3K, ep10 4.3K, ep14 4.1K, ep16 4.5K. Weak: ep3 84, ep4 413, ep5 696, ep15 537, ep17 1.7K.
+- Engaged share is about 45-50% on nearly every episode, so the gap between hook and browse decides views, not the story after the first seconds.
+- Instagram swipe-away was best (about 31-40%) on Varaha, Dhruva and the twins, and worst (55-63%) on lokas 2-4 and saga 15 and 17.
+- Pattern: one named hero in danger with the payoff question in line 0 wins; overview or list episodes without a person lose. Apply this to every script.
+
 ## Rules for the next scripts (apply, then log below)
 
 - Line 0 states the surprising claim or the impossible question, and the first frame already shows it.
