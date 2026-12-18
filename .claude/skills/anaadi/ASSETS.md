@@ -18,6 +18,8 @@ Richly detailed flat vector illustration: defined facial anatomy, detailed eyes 
 
 ## House style (every character, no exceptions)
 
+Since 18 Dec 2026 the look and sheet layout also live in the Gemini Style "Anaadi Character Sheets" (see [CHARACTER_SHEET_STYLE.md](CHARACTER_SHEET_STYLE.md)): use it instead of attaching two turnarounds and pasting the paragraph below, then still name the character's own details in the prompt. The paragraph below stays as the fallback (other accounts without the style, Meta AI).
+
 All characters must sit at one level of realism: the level of the Brahma, Vishnu and Madhu-Kaitabha sheets. A new character that looks more cartoon-like than those is wrong, even if it looks good by itself. The person rejected two Rudra designs and one Kumaras design for this.
 
 Every character prompt starts with two things:
