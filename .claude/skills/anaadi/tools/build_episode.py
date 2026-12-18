@@ -207,6 +207,11 @@ def main(ep):
            'deep': "sine=f=55:r=48000:d={d},tremolo=f=0.4:d=0.5,volume=0.35",
            'shimmer': "sine=f=1318.5:r=48000:d={d}[h1];sine=f=1975.5:r=48000:d={d}[h2];sine=f=2637:r=48000:d={d}[h3];"
                       "[h1][h2][h3]amix=inputs=3:normalize=0,tremolo=f=6:d=0.7,aecho=0.8:0.8:180|340:0.5|0.35,volume=0.035"}
+    need_es = [sg['sfx'] for sg in segs if sg.get('sfx') and sg['sfx'] not in SFX]
+    if need_es and not shutil.which('earshot'):  # a cloud session starts without it; episodes from 7 on must have scene sounds
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'earshot @ git+https://github.com/Leonxlnx/earshot'])
+        if not shutil.which('earshot') and not os.environ.get('ANAADI_ALLOW_NO_EARSHOT'):
+            sys.exit('earshot is not installed and pip install failed; scene sounds are required (set ANAADI_ALLOW_NO_EARSHOT=1 to build voice-only)')
     for i, sg in enumerate(segs):
         if sg.get('sfx') in SFX:
             d = cut[i + 1] - cut[i] + 0.6; a = max(cut[i] - 0.3, 0)
