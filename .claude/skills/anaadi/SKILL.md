@@ -39,6 +39,7 @@ The person gives a reason for every rejection, in the Inbox note. At the start o
 
 Every build follows this file from step 0, whoever runs it and however many episodes they have made. Before adding the review card, tick each line; a line that fails sends the episode back to its step. When a mistake teaches a new rule, add it here in the same change, so the next build cannot miss it.
 
+0. The episode's script was written after reading `LEARNINGS.md` and fresh numbers (`tools/stats.py`, plus Studio's Engagement tab for the newest and best videos). `LEARNINGS.md` was updated with the new numbers and its "Applied log" says which learnings this episode used. This runs every time, without being asked (owner rule, 18 Dec 2026).
 1. Every character on screen has an approved `character` item in the Inbox, and its frames were made from that sheet or from an approved earlier frame. For Brahma use an approved frame as the reference: the sheet alone has given the wrong number of faces.
 2. Every frame was looked at and counted: the number of figures, faces and arms matches the story (seven sages means seven). The image tool miscounts; ask it for an edit until the count is right.
 3. Three frames of every clip were looked at: no new characters, no text, no change of style.
