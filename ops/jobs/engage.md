@@ -1,0 +1,35 @@
+# Job: engage with our own audience (heart comments, follow back)
+
+Runs in the owner's Chrome (Claude in Chrome), never in a cloud container: Instagram and YouTube have no API for hearting a comment or following someone. The job is a thread's task, started by the owner or by a scheduled local task. It does nothing until the Inbox card "Engagement" (Settings, Publishing rules) is switched on.
+
+Why it is small: a heart or follow back is a courtesy that makes real people feel seen, and it can lift repeat comments. It does not change who the algorithm shows Reels to, and bulk following gets accounts action-blocked. So following everyone who liked is out by default (cap 0), and every number lives on the card, never in this text (owner rule, 2 Dec 2026).
+
+## Before anything
+
+1. `python3 ops/engage_settings.py left '<today counts as JSON>'` (needs INBOX_URL, INBOX_TOKEN). Exit 2 or `paused: true`: stop and say so. The counts come from today's `engagelog` item for the account (below); a new day starts from `{}`.
+2. Work one account at a time, only while that account is signed in in this Chrome. Never switch accounts mid-run, and never touch an account that is not ours.
+
+## What it does, in this order
+
+1. **Heart real comments on our own posts** (Instagram: the heart under a comment on our Reel; YouTube: the heart in Studio, Comments). Newest first, up to `left.heartsPerDay`. Skip a comment that is spam, a link, an ad, abuse, or in a language the post is not about. Leave already-hearted ones alone.
+2. **Follow back real followers** (Instagram, Followers list, newest first), up to `left.followBackPerDay`. Skip an account that is private with no posts, has no profile photo, a name ending in 6 or more digits, a bio with a link and "dm for", or looks like a shop or giveaway bot. When unsure, skip.
+3. **Follow real commenters**, up to `left.followCommentersPerDay`: only a relevant comment from a profile with its own posts.
+4. **Likers**: only up to `left.followLikersPerDay`, which is 0 unless the owner raised it.
+
+Pace: wait a random time between `minGapSeconds` and `maxGapSeconds` after every action, scroll like a person, no more than one tab, and never run two accounts at once.
+
+## Stop at once
+
+On any "Try again later", "Action blocked", "We limit how often", a login or checkpoint screen, a CAPTCHA, or a follow that silently does not stick, stop that account for the day, whatever is left. With `stopOnWarning` on (default), also add one Inbox `todo` "On your phone: Instagram warned @<account>; do not use it for engagement for 24 hours" (see `ops/jobs/growth.md` step 4b for the to-do shape). Do not retry and do not try another way round it.
+
+## Log
+
+One Inbox item per account per day: `{"action":"add","type":"engagelog","status":"done","title":"Engage @<account> <date>","data":{"app":"Engagement","account":"<handle>","date":"<YYYY-MM-DD>","heartsPerDay":n,"followBackPerDay":n,"followCommentersPerDay":n,"followLikersPerDay":n,"stopped":"<reason or empty>","skipped":{"spam":n,"bot":n}}}` (`update` it on later runs the same day, sending the whole `data` back). Never put comment text, names or links in it; handles of people stay out.
+
+## Final reply
+
+One line per account: hearts, follow backs, follows, skipped as spam or bot, and whether it stopped early and why.
+
+## Not built yet
+
+Facebook can heart comments through the Graph API (a Page may like a comment, `pages_manage_engagement`). That needs a change to the Social Media Publisher (deploys to production on merge), so it waits for the owner's go-ahead. Threads has no API for it.
