@@ -26,7 +26,7 @@ A segment lasts as long as its lines. A clip that is too short is slowed (up to 
 or, with "pingpong", played backwards then forwards (only for shots with no characters).
 Captions change at the real pauses in the voice.
 Lines play in script.json order, so a segment's lines must follow the previous segment's lines.
-The result must run 55 to 65 seconds; outside that the build exits with an error after writing the file.
+The result must run 55 to 65 seconds (or the build.json "lengthRange": [min, max] the owner asked for); outside that the build exits with an error after writing the file.
 """
 import json, os, re, shutil, subprocess, sys, tempfile, wave
 
@@ -237,6 +237,8 @@ def main(ep):
     print(out, total)
     check_frames(out, cut, caps)
     lo, hi = (25, 40) if cfg.get('kind') == 'numbers' else (55, 65)  # the person's rule: a Part runs 60 s, give or take 5
+    if isinstance(cfg.get('lengthRange'), list) and len(cfg['lengthRange']) == 2:
+        lo, hi = cfg['lengthRange']  # the owner asked for a longer Short (Bhrigu, 18 Dec 2026): set it per episode, up to 180 s
     if not lo <= total <= hi:
         sys.exit(f'{out}: {total} s is outside {lo} to {hi} s; add or cut lines (SKILL.md, Story)')
 
