@@ -1,0 +1,1187 @@
+{
+ "beats": [
+  {
+   "beat": 1,
+   "intent": "title",
+   "shot": {
+    "subject": "Wu beside her experiment",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.3,
+     "y": 0.5,
+     "s": 0.3,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "rect",
+     "x": 0.58,
+     "y": 0.39,
+     "w": 0.2,
+     "h": 0.22,
+     "at": 0.5,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "COBALT-60",
+     "x": 0.68,
+     "y": 0.7,
+     "s": 0.045,
+     "at": 0.7,
+     "d": 0.5,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "intent": "compare",
+   "shot": {
+    "subject": "two theorists, two medals",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.3,
+     "y": 0.42,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.7,
+     "y": 0.42,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "ell",
+     "x": 0.3,
+     "y": 0.66,
+     "rx": 0.06,
+     "ry": 0.035,
+     "at": "word:fifty-seven",
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "ell",
+     "x": 0.7,
+     "y": 0.66,
+     "rx": 0.06,
+     "ry": 0.035,
+     "at": "word:fifty-seven",
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "LEE",
+     "x": 0.3,
+     "y": 0.8,
+     "s": 0.05,
+     "at": 0.4,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "YANG",
+     "x": 0.7,
+     "y": 0.8,
+     "s": 0.05,
+     "at": 0.4,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "1957 NOBEL",
+     "x": 0.5,
+     "y": 0.14,
+     "s": 0.08,
+     "at": "word:Nobel",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "intent": "compare",
+   "shot": {
+    "subject": "a mirror world",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.5,
+       0.12
+      ],
+      [
+       0.5,
+       0.9
+      ]
+     ],
+     "role": "muted",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.27,
+     "y": 0.5,
+     "s": 0.22,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.73,
+     "y": 0.5,
+     "s": 0.22,
+     "at": 0.7,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "MIRROR WORLD",
+     "x": 0.5,
+     "y": 0.1,
+     "s": 0.065,
+     "at": "word:mirror",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "intent": "compare",
+   "shot": {
+    "subject": "same laws both sides",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.5,
+       0.12
+      ],
+      [
+       0.5,
+       0.9
+      ]
+     ],
+     "role": "muted",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "check",
+     "x": 0.27,
+     "y": 0.45,
+     "s": 0.16,
+     "at": "word:same",
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "check",
+     "x": 0.73,
+     "y": 0.45,
+     "s": 0.16,
+     "at": "word:same",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "SAME LAWS?",
+     "x": 0.5,
+     "y": 0.1,
+     "s": 0.07,
+     "at": 0.3,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "REAL",
+     "x": 0.27,
+     "y": 0.72,
+     "s": 0.04,
+     "at": 0.2,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "MIRROR",
+     "x": 0.73,
+     "y": 0.72,
+     "s": 0.04,
+     "at": 0.2,
+     "d": 0.5,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "intent": "timeline",
+   "shot": {
+    "subject": "Lee and Yang challenge it",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "text",
+     "txt": "1956",
+     "x": 0.5,
+     "y": 0.14,
+     "s": 0.1,
+     "at": "word:fifty-six",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.32,
+     "y": 0.5,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.68,
+     "y": 0.5,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "LEE",
+     "x": 0.32,
+     "y": 0.74,
+     "s": 0.05,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "YANG",
+     "x": 0.68,
+     "y": 0.74,
+     "s": 0.05,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "?",
+     "x": 0.5,
+     "y": 0.46,
+     "s": 0.2,
+     "at": "word:challenged",
+     "d": 0.5,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 6,
+   "intent": "count",
+   "shot": {
+    "subject": "Wu and four scientists",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.5,
+     "y": 0.34,
+     "s": 0.26,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.15,
+     "y": 0.62,
+     "s": 0.14,
+     "at": 0.7,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.38,
+     "y": 0.62,
+     "s": 0.14,
+     "at": 0.8,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.62,
+     "y": 0.62,
+     "s": 0.14,
+     "at": 0.9,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.85,
+     "y": 0.62,
+     "s": 0.14,
+     "at": 1.0,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "WU + 4",
+     "x": 0.5,
+     "y": 0.12,
+     "s": 0.08,
+     "at": 0.3,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "TEST IT",
+     "x": 0.5,
+     "y": 0.84,
+     "s": 0.06,
+     "at": "word:test",
+     "d": 0.5,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 7,
+   "intent": "object",
+   "shot": {
+    "subject": "cooling cobalt",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "rect",
+     "x": 0.38,
+     "y": 0.29,
+     "w": 0.24,
+     "h": 0.26,
+     "at": 0.3,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "COBALT-60",
+     "x": 0.5,
+     "y": 0.42,
+     "s": 0.05,
+     "at": 0.8,
+     "d": 0.5
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.5,
+       0.22
+      ],
+      [
+       0.5,
+       0.28
+      ]
+     ],
+     "at": "word:cooled",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "NEAR ABSOLUTE ZERO",
+     "x": 0.5,
+     "y": 0.74,
+     "s": 0.055,
+     "at": "word:absolute",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.2,
+     "y": 0.3,
+     "s": 0.1,
+     "at": "word:cooled",
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.8,
+     "y": 0.3,
+     "s": 0.1,
+     "at": "word:cooled",
+     "d": 0.5
+    }
+   ]
+  },
+  {
+   "beat": 8,
+   "intent": "process",
+   "shot": {
+    "subject": "aligning spins",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "rect",
+     "x": 0.1,
+     "y": 0.22,
+     "w": 0.8,
+     "h": 0.44,
+     "at": 0.1,
+     "d": 0.5
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.2,
+       0.56
+      ],
+      [
+       0.2,
+       0.32
+      ]
+     ],
+     "at": "word:magnetic",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.35,
+       0.56
+      ],
+      [
+       0.35,
+       0.32
+      ]
+     ],
+     "at": "word:magnetic",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.5,
+       0.56
+      ],
+      [
+       0.5,
+       0.32
+      ]
+     ],
+     "at": "word:lined",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.65,
+       0.56
+      ],
+      [
+       0.65,
+       0.32
+      ]
+     ],
+     "at": "word:lined",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.8,
+       0.56
+      ],
+      [
+       0.8,
+       0.32
+      ]
+     ],
+     "at": "word:spins",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "SPINS LINED UP",
+     "x": 0.5,
+     "y": 0.78,
+     "s": 0.06,
+     "at": "word:spins",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 9,
+   "intent": "process",
+   "shot": {
+    "subject": "electrons fly out",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.44,
+     "rx": 0.05,
+     "ry": 0.03,
+     "at": 0.2,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.46,
+       0.44
+      ],
+      [
+       0.12,
+       0.44
+      ]
+     ],
+     "at": "word:emitted",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.54,
+       0.44
+      ],
+      [
+       0.88,
+       0.44
+      ]
+     ],
+     "at": "word:emitted",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.5,
+       0.4
+      ],
+      [
+       0.5,
+       0.2
+      ]
+     ],
+     "at": 0.3,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "SPIN",
+     "x": 0.5,
+     "y": 0.16,
+     "s": 0.04,
+     "at": 0.4,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "ELECTRONS",
+     "x": 0.5,
+     "y": 0.7,
+     "s": 0.06,
+     "at": "word:electrons",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 10,
+   "intent": "compare",
+   "shot": {
+    "subject": "the mirror prediction",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.5,
+       0.12
+      ],
+      [
+       0.5,
+       0.9
+      ]
+     ],
+     "role": "muted",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "rect",
+     "x": 0.16,
+     "y": 0.43,
+     "w": 0.2,
+     "h": 0.14,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "rect",
+     "x": 0.64,
+     "y": 0.43,
+     "w": 0.2,
+     "h": 0.14,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "=",
+     "x": 0.5,
+     "y": 0.3,
+     "s": 0.14,
+     "at": "word:identically",
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "EXPECTED: SAME",
+     "x": 0.5,
+     "y": 0.8,
+     "s": 0.06,
+     "at": 0.5,
+     "d": 0.6,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 11,
+   "intent": "chart",
+   "shot": {
+    "subject": "more electrons opposite the spin",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.3,
+       0.3
+      ]
+     ],
+     "at": 0.2,
+     "d": 0.6,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "SPIN",
+     "x": 0.3,
+     "y": 0.2,
+     "s": 0.045,
+     "at": 0.3,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.62,
+       0.36
+      ],
+      [
+       0.62,
+       0.74
+      ]
+     ],
+     "at": "word:opposite",
+     "d": 0.9,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "MORE THIS WAY",
+     "x": 0.65,
+     "y": 0.84,
+     "s": 0.055,
+     "at": "word:opposite",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "icon",
+     "name": "gear",
+     "x": 0.3,
+     "y": 0.72,
+     "s": 0.14,
+     "at": 0.4,
+     "d": 0.5
+    }
+   ]
+  },
+  {
+   "beat": 12,
+   "intent": "compare",
+   "shot": {
+    "subject": "real vs mirror twin",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.5,
+       0.12
+      ],
+      [
+       0.5,
+       0.9
+      ]
+     ],
+     "role": "muted",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.25,
+       0.6
+      ],
+      [
+       0.25,
+       0.34
+      ]
+     ],
+     "at": 0.2,
+     "d": 0.6,
+     "role": "muted"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.75,
+       0.6
+      ],
+      [
+       0.75,
+       0.34
+      ]
+     ],
+     "at": 0.2,
+     "d": 0.6,
+     "role": "muted"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.38,
+       0.4
+      ],
+      [
+       0.38,
+       0.74
+      ]
+     ],
+     "at": 0.6,
+     "d": 0.7,
+     "role": "warn"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.62,
+       0.74
+      ],
+      [
+       0.62,
+       0.4
+      ]
+     ],
+     "at": "word:flip",
+     "d": 0.7,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "REAL",
+     "x": 0.3,
+     "y": 0.16,
+     "s": 0.045,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "MIRROR TWIN",
+     "x": 0.72,
+     "y": 0.16,
+     "s": 0.045,
+     "at": 0.2,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "SPIN STAYS",
+     "x": 0.5,
+     "y": 0.86,
+     "s": 0.05,
+     "at": 0.9,
+     "d": 0.5,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 13,
+   "intent": "payoff",
+   "shot": {
+    "subject": "parity violated",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.5,
+       0.12
+      ],
+      [
+       0.5,
+       0.9
+      ]
+     ],
+     "role": "warn",
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "PARITY VIOLATED",
+     "x": 0.5,
+     "y": 0.46,
+     "s": 0.07,
+     "at": "word:Nature",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "icon",
+     "name": "cross",
+     "x": 0.5,
+     "y": 0.66,
+     "s": 0.14,
+     "at": "word:obey",
+     "d": 0.5,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 14,
+   "intent": "compare",
+   "shot": {
+    "subject": "Lee and Yang medals",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.3,
+     "y": 0.42,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.7,
+     "y": 0.42,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "ell",
+     "x": 0.3,
+     "y": 0.66,
+     "rx": 0.06,
+     "ry": 0.035,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "ell",
+     "x": 0.7,
+     "y": 0.66,
+     "rx": 0.06,
+     "ry": 0.035,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "1957",
+     "x": 0.5,
+     "y": 0.14,
+     "s": 0.1,
+     "at": "word:year",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "LEE + YANG",
+     "x": 0.5,
+     "y": 0.82,
+     "s": 0.055,
+     "at": 0.6,
+     "d": 0.5
+    }
+   ]
+  },
+  {
+   "beat": 15,
+   "intent": "payoff",
+   "shot": {
+    "subject": "Wu without a prize",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.5,
+     "y": 0.42,
+     "s": 0.3,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "NO NOBEL",
+     "x": 0.5,
+     "y": 0.78,
+     "s": 0.08,
+     "at": "word:never",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 16,
+   "intent": "payoff",
+   "shot": {
+    "subject": "left is not right",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "text",
+     "txt": "LEFT",
+     "x": 0.27,
+     "y": 0.42,
+     "s": 0.09,
+     "at": "word:left",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "RIGHT",
+     "x": 0.73,
+     "y": 0.42,
+     "s": 0.09,
+     "at": "word:right",
+     "d": 0.5
+    },
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.5,
+       0.12
+      ],
+      [
+       0.5,
+       0.9
+      ]
+     ],
+     "role": "warn",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "NOT THE SAME",
+     "x": 0.5,
+     "y": 0.86,
+     "s": 0.06,
+     "at": "word:tell",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.27,
+     "y": 0.62,
+     "s": 0.14,
+     "at": 0.5,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.73,
+     "y": 0.62,
+     "s": 0.14,
+     "at": 0.6,
+     "d": 0.6
+    }
+   ]
+  }
+ ]
+}

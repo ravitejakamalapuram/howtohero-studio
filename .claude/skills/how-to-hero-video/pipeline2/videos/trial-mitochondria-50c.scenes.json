@@ -1,0 +1,938 @@
+{
+ "beats": [
+  {
+   "beat": 1,
+   "intent": "title",
+   "shot": {
+    "subject": "a cell near 50 degrees",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.4,
+     "rx": 0.3,
+     "ry": 0.17,
+     "at": 0.2,
+     "d": 0.9
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.4,
+     "rx": 0.08,
+     "ry": 0.045,
+     "at": 0.8,
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "ell",
+     "x": 0.3,
+     "y": 0.4,
+     "rx": 0.04,
+     "ry": 0.025,
+     "at": 1.0,
+     "d": 0.4,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "DISPUTED ESTIMATE",
+     "x": 0.5,
+     "y": 0.78,
+     "s": 0.05,
+     "at": "word:experiment",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "intent": "object",
+   "shot": {
+    "subject": "a mitochondrion",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.42,
+     "rx": 0.16,
+     "ry": 0.09,
+     "at": 0.2,
+     "d": 0.7
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.42,
+     "rx": 0.096,
+     "ry": 0.0495,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "icon",
+     "name": "gear",
+     "x": 0.2,
+     "y": 0.2,
+     "s": 0.12,
+     "at": "word:power",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "MITOCHONDRIA",
+     "x": 0.5,
+     "y": 0.74,
+     "s": 0.07,
+     "at": "word:mitochondria",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "intent": "process",
+   "shot": {
+    "subject": "dye dims when heated",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.45,
+     "rx": 0.14,
+     "ry": 0.08,
+     "at": 0.2,
+     "d": 0.7
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.45,
+     "rx": 0.084,
+     "ry": 0.044000000000000004,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.45,
+     "rx": 0.025,
+     "ry": 0.016,
+     "at": "word:dye",
+     "d": 0.4,
+     "role": "accent"
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.2,
+     "y": 0.3,
+     "s": 0.12,
+     "at": "word:fluorescent",
+     "d": 0.5
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.42,
+       0.5
+      ]
+     ],
+     "at": "word:dims",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "HOTTER, DIMMER",
+     "x": 0.5,
+     "y": 0.78,
+     "s": 0.065,
+     "at": "word:dims",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "intent": "chart",
+   "shot": {
+    "subject": "about ten degrees above",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "rect",
+     "x": 0.22,
+     "y": 0.5,
+     "w": 0.2,
+     "h": 0.2,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "rect",
+     "x": 0.58,
+     "y": 0.38,
+     "w": 0.2,
+     "h": 0.32,
+     "at": "word:above",
+     "d": 0.6
+    },
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.12,
+       0.7
+      ],
+      [
+       0.88,
+       0.7
+      ]
+     ],
+     "role": "muted",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.46,
+       0.5
+      ],
+      [
+       0.54,
+       0.42
+      ]
+     ],
+     "at": "word:above",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "38\u00b0C",
+     "x": 0.32,
+     "y": 0.78,
+     "s": 0.06,
+     "at": 0.5,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "ABOUT 48\u00b0C",
+     "x": 0.68,
+     "y": 0.78,
+     "s": 0.055,
+     "at": "word:ten",
+     "d": 0.6,
+     "role": "accent"
+    },
+    {
+     "k": "text",
+     "txt": "ABOUT 10\u00b0C GAP",
+     "x": 0.5,
+     "y": 0.16,
+     "s": 0.07,
+     "at": "word:ten",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "intent": "process",
+   "shot": {
+    "subject": "heat escapes",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.45,
+     "rx": 0.09,
+     "ry": 0.05,
+     "at": 0.2,
+     "d": 0.7
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.45,
+     "rx": 0.054,
+     "ry": 0.027500000000000004,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.4,
+       0.45
+      ],
+      [
+       0.12,
+       0.45
+      ]
+     ],
+     "at": "word:escape",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.6,
+       0.45
+      ],
+      [
+       0.88,
+       0.45
+      ]
+     ],
+     "at": "word:escape",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.5,
+       0.38
+      ],
+      [
+       0.5,
+       0.18
+      ]
+     ],
+     "at": "word:escape",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "TINY",
+     "x": 0.5,
+     "y": 0.7,
+     "s": 0.06,
+     "at": "word:tiny",
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "HEAT ESCAPES",
+     "x": 0.5,
+     "y": 0.82,
+     "s": 0.065,
+     "at": "word:quickly",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 6,
+   "intent": "compare",
+   "shot": {
+    "subject": "estimate vs physics",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "rect",
+     "x": 0.22,
+     "y": 0.3,
+     "w": 0.2,
+     "h": 0.4,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "rect",
+     "x": 0.58,
+     "y": 0.58,
+     "w": 0.2,
+     "h": 0.12,
+     "at": "word:smaller",
+     "d": 0.6
+    },
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.12,
+       0.7
+      ],
+      [
+       0.88,
+       0.7
+      ]
+     ],
+     "role": "muted",
+     "at": 0.1,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "gear",
+     "x": 0.68,
+     "y": 0.4,
+     "s": 0.12,
+     "at": "word:physics",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "ESTIMATE",
+     "x": 0.32,
+     "y": 0.78,
+     "s": 0.05,
+     "at": 0.5,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "PHYSICS",
+     "x": 0.68,
+     "y": 0.78,
+     "s": 0.05,
+     "at": "word:physics",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "MUCH SMALLER?",
+     "x": 0.5,
+     "y": 0.14,
+     "s": 0.06,
+     "at": "word:smaller",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 7,
+   "intent": "process",
+   "shot": {
+    "subject": "oxygen cut off",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.5,
+     "rx": 0.14,
+     "ry": 0.08,
+     "at": 0.2,
+     "d": 0.7
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.5,
+     "rx": 0.084,
+     "ry": 0.044000000000000004,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "text",
+     "txt": "O2",
+     "x": 0.2,
+     "y": 0.3,
+     "s": 0.09,
+     "at": 0.3,
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "cross",
+     "x": 0.2,
+     "y": 0.3,
+     "s": 0.16,
+     "at": "word:cutting",
+     "d": 0.5,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "OXYGEN CUT OFF",
+     "x": 0.5,
+     "y": 0.78,
+     "s": 0.065,
+     "at": "word:oxygen",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 8,
+   "intent": "count",
+   "shot": {
+    "subject": "cooling for thirty minutes",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "clock",
+     "x": 0.5,
+     "y": 0.32,
+     "s": 0.22,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "num",
+     "to": 30,
+     "x": 0.5,
+     "y": 0.68,
+     "s": 0.11,
+     "role": "accent",
+     "at": "word:thirty",
+     "d": 1.4
+    },
+    {
+     "k": "text",
+     "txt": "MINUTES",
+     "x": 0.5,
+     "y": 0.82,
+     "s": 0.05,
+     "at": "word:thirty",
+     "d": 0.5,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 9,
+   "intent": "payoff",
+   "shot": {
+    "subject": "too slow",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "clock",
+     "x": 0.5,
+     "y": 0.34,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "cross",
+     "x": 0.5,
+     "y": 0.34,
+     "s": 0.2,
+     "at": "word:slow",
+     "d": 0.5,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "2026 REANALYSIS",
+     "x": 0.5,
+     "y": 0.12,
+     "s": 0.065,
+     "at": "word:analysis",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "TOO SLOW",
+     "x": 0.5,
+     "y": 0.72,
+     "s": 0.08,
+     "at": "word:slow",
+     "d": 0.6,
+     "role": "warn"
+    }
+   ]
+  },
+  {
+   "beat": 10,
+   "intent": "compare",
+   "shot": {
+    "subject": "dye responds to something else",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.4,
+     "rx": 0.05,
+     "ry": 0.032,
+     "at": 0.2,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.46,
+       0.4
+      ],
+      [
+       0.22,
+       0.3
+      ]
+     ],
+     "at": "word:responding",
+     "d": 0.6
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.54,
+       0.4
+      ],
+      [
+       0.78,
+       0.3
+      ]
+     ],
+     "at": "word:besides",
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "HEAT",
+     "x": 0.2,
+     "y": 0.24,
+     "s": 0.06,
+     "at": "word:responding",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "???",
+     "x": 0.8,
+     "y": 0.24,
+     "s": 0.09,
+     "at": "word:besides",
+     "d": 0.5,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "NOT JUST HEAT?",
+     "x": 0.5,
+     "y": 0.74,
+     "s": 0.065,
+     "at": "word:itself",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 11,
+   "intent": "payoff",
+   "shot": {
+    "subject": "call for independent checks",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "person",
+     "x": 0.3,
+     "y": 0.42,
+     "s": 0.24,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "mag",
+     "x": 0.7,
+     "y": 0.42,
+     "s": 0.2,
+     "at": "word:independent",
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "check",
+     "x": 0.7,
+     "y": 0.66,
+     "s": 0.1,
+     "at": "word:methods",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "INDEPENDENT CHECK",
+     "x": 0.5,
+     "y": 0.86,
+     "s": 0.06,
+     "at": "word:independent",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 12,
+   "intent": "process",
+   "shot": {
+    "subject": "mitochondria still make heat",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.46,
+     "rx": 0.14,
+     "ry": 0.08,
+     "at": 0.2,
+     "d": 0.7
+    },
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.46,
+     "rx": 0.084,
+     "ry": 0.044000000000000004,
+     "at": 0.5,
+     "d": 0.5,
+     "role": "muted"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.38,
+       0.4
+      ],
+      [
+       0.2,
+       0.3
+      ]
+     ],
+     "at": 0.5,
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.62,
+       0.4
+      ],
+      [
+       0.8,
+       0.3
+      ]
+     ],
+     "at": 0.6,
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "icon",
+     "name": "check",
+     "x": 0.5,
+     "y": 0.24,
+     "s": 0.12,
+     "at": "word:heat",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "HEAT IS REAL",
+     "x": 0.5,
+     "y": 0.76,
+     "s": 0.07,
+     "at": "word:none",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  },
+  {
+   "beat": 13,
+   "intent": "payoff",
+   "shot": {
+    "subject": "still needs evidence",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "hourglass",
+     "x": 0.5,
+     "y": 0.32,
+     "s": 0.2,
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "NOT ESTABLISHED",
+     "x": 0.5,
+     "y": 0.66,
+     "s": 0.075,
+     "at": "word:needs",
+     "d": 0.6,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "NEEDS STRONGER EVIDENCE",
+     "x": 0.5,
+     "y": 0.8,
+     "s": 0.05,
+     "at": "word:stronger",
+     "d": 0.6,
+     "role": "muted"
+    }
+   ]
+  },
+  {
+   "beat": 14,
+   "intent": "payoff",
+   "shot": {
+    "subject": "a signal, not an explanation",
+    "action": "draw",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "ell",
+     "x": 0.5,
+     "y": 0.4,
+     "rx": 0.05,
+     "ry": 0.032,
+     "at": 0.2,
+     "d": 0.5,
+     "role": "accent"
+    },
+    {
+     "k": "icon",
+     "name": "mag",
+     "x": 0.5,
+     "y": 0.5,
+     "s": 0.2,
+     "at": "word:brightness",
+     "d": 0.7
+    },
+    {
+     "k": "text",
+     "txt": "?",
+     "x": 0.5,
+     "y": 0.18,
+     "s": 0.14,
+     "at": "word:why",
+     "d": 0.5,
+     "role": "warn"
+    },
+    {
+     "k": "text",
+     "txt": "SIGNAL, NOT EXPLANATION",
+     "x": 0.5,
+     "y": 0.7,
+     "s": 0.055,
+     "at": "word:brightness",
+     "d": 0.6,
+     "role": "accent"
+    }
+   ]
+  }
+ ]
+}
