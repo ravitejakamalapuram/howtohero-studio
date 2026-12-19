@@ -17,6 +17,7 @@ A lesson with no stakes is a Numbers reel instead: "kind": "numbers" (25 to 40 s
 No script line may ask for a follow, like, share or subscribe: the one ask is on the end card.
 "episode" shows a title card for the first 3 seconds and adds the label to the end card;
 "top" (pixels, default 300) moves the card when it would cover a face.
+"tagTop" (pixels, default 150) moves the source tags the same way.
 A segment may carry "sfx": "ocean" | "shimmer" | "deep" | "wind", a soft code-made sound under the voice.
 Any other "sfx" value is a request in words for earshot (github.com/Leonxlnx/earshot, MIT; what it renders
 is ours), such as "fire crackle" or "night crickets": a long sound is a bed under the whole segment, a short
@@ -122,8 +123,8 @@ def cta(cfg):
     return f'{nxt} కోసం Follow అవ్వండి'
 
 
-def render_overlays(tmp, caps, tags, brand, epi):
-    json.dump({'caps': [c['text'] for c in caps], 'tags': tags, 'brand': brand, 'epi': epi, 'fonts': HERE + '/fonts'},
+def render_overlays(tmp, caps, tags, brand, epi, tag_top=150):
+    json.dump({'caps': [c['text'] for c in caps], 'tags': tags, 'tagTop': tag_top, 'brand': brand, 'epi': epi, 'fonts': HERE + '/fonts'},
               open(tmp + '/ov.json', 'w'), ensure_ascii=False)
     js = r"""
 const {chromium}=require('playwright');const fs=require('fs');const o=JSON.parse(fs.readFileSync(process.argv[2]+'/ov.json'));
@@ -131,7 +132,7 @@ const b64=f=>fs.readFileSync(o.fonts+'/'+f).toString('base64');
 const css=`@font-face{font-family:R;src:url(data:font/ttf;base64,${b64('Ramabhadra.ttf')})}@font-face{font-family:M;src:url(data:font/ttf;base64,${b64('Mandali.ttf')})}
 html,body{margin:0;width:1080px;height:1920px;background:transparent}
 .cap{position:absolute;left:70px;right:70px;bottom:290px;padding:40px 0;background:radial-gradient(ellipse at center,rgba(0,0,0,.75) 0,rgba(0,0,0,.6) 45%,rgba(0,0,0,0) 78%);text-align:center;font-family:R;font-size:76px;line-height:1.35;color:#fff7dc;text-shadow:0 0 18px #000,0 4px 0 #1a1030,0 0 40px rgba(0,0,0,.9);-webkit-text-stroke:2px rgba(20,10,40,.55);paint-order:stroke fill}
-.tag{position:absolute;left:60px;right:60px;top:150px;text-align:center;font-family:M;font-size:34px;color:#f3d98a;text-shadow:0 0 10px #000,0 2px 6px #000}
+.tag{position:absolute;left:60px;right:60px;top:${o.tagTop}px;text-align:center;font-family:M;font-size:34px;color:#f3d98a;text-shadow:0 0 10px #000,0 2px 6px #000}
 .tag span{display:inline-block;line-height:1.5;background:rgba(10,8,30,.55);padding:10px 22px;border-radius:26px;border:1px solid rgba(243,217,138,.5)}
 .epi{position:absolute;left:0;right:0;top:300px;text-align:center;font-family:R;color:#f6d77a;text-shadow:0 0 24px #000,0 0 50px rgba(0,0,0,.8)}.epi b{display:block;font-size:150px;font-weight:400;line-height:1.1}.epi i{display:inline-block;font-style:normal;font-family:M;font-size:52px;color:#fff7dc;margin-top:18px;padding:8px 34px;border-top:2px solid rgba(246,215,122,.7);border-bottom:2px solid rgba(246,215,122,.7)}
 .brand small{display:block;font-family:M;font-size:44px;color:#fff7dc;margin-top:6px}.brand .cta{font-size:56px;color:#f6d77a;margin-top:40px}
@@ -159,7 +160,7 @@ def main(ep):
     epi = dict(cfg.get('episode') or {'label': '', 'title': ''}, cta=cta(cfg))
     if not cfg.get('episode'):
         epi['noCard'] = True  # a Numbers reel without a title card still gets the end card ask
-    render_overlays(tmp, caps, [t['text'] for t in tags], cfg.get('brand', 'అనాది'), epi)
+    render_overlays(tmp, caps, [t['text'] for t in tags], cfg.get('brand', 'అనాది'), epi, cfg.get('tagTop', 150))
     inp, fc, sc = [], [], "scale=1080:1920:flags=lanczos,fps=30,setsar=1,format=yuv420p"
     for i, s in enumerate(segs):
         inp += ['-i', f"{ep}/{s['clip']}"]
