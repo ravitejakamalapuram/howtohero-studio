@@ -9,12 +9,13 @@ Why it is small: a heart or follow back is a courtesy that makes real people fee
 1. `python3 ops/engage_settings.py left '<today counts as JSON>'` (needs INBOX_URL, INBOX_TOKEN). Exit 2 or `paused: true`: stop and say so. The counts come from today's `engagelog` item for the account (below); a new day starts from `{}`.
 2. Work one account at a time, only while that account is signed in in this Chrome. Never switch accounts mid-run, and never touch an account that is not ours.
 
-## What it does, in this order
+## What it does, in this order (owner priority, 19 Dec 2026: commenters first)
 
-1. **Heart real comments on our own posts** (Instagram: the heart under a comment on our Reel; YouTube: the heart in Studio, Comments). Newest first, up to `left.heartsPerDay`. Skip a comment that is spam, a link, an ad, abuse, or in a language the post is not about. Leave already-hearted ones alone.
+Each step spends its own daily cap, and what the caps leave undone is the backlog: tomorrow's run rebuilds it from the live lists (comments not yet hearted, followers not yet followed back), oldest comment or newest follower first within a step, so nothing needs storing and nothing is lost. A step never borrows from another's cap.
+
+1. **Commenters**: heart each real comment on our own posts (Instagram heart under the comment; YouTube heart in Studio, Comments), up to `left.heartsPerDay`, and follow the commenter, up to `left.followCommentersPerDay`, only when the comment is real and relevant and the profile has its own posts. Skip a comment that is spam, a link, an ad, abuse, or off topic. Leave already-hearted ones alone.
 2. **Follow back real followers** (Instagram, Followers list, newest first), up to `left.followBackPerDay`. Skip an account that is private with no posts, has no profile photo, a name ending in 6 or more digits, a bio with a link and "dm for", or looks like a shop or giveaway bot. When unsure, skip.
-3. **Follow real commenters**, up to `left.followCommentersPerDay`: only a relevant comment from a profile with its own posts.
-4. **Likers**: only up to `left.followLikersPerDay`, which is 0 unless the owner raised it.
+3. **Likers**: only up to `left.followLikersPerDay`, which is 0 unless the owner raised it.
 
 Pace: wait a random time between `minGapSeconds` and `maxGapSeconds` after every action, scroll like a person, no more than one tab, and never run two accounts at once.
 
