@@ -61,3 +61,4 @@ Channel, last 28 days: 55.2% stayed to watch, 44.8% swiped away. 94.7% of views 
 | Episode | Learnings applied | Result after 7 days |
 |---|---|---|
 | 20 | Hook claim in line 0, one share hook, twist before 0:30, claim-first title | (fill in) |
+| 21 | Hook claim in line 0, one share hook (Vishnu secret), no new characters, claim-first title, outro teases next part without a spoken follow ask | (fill in) |
