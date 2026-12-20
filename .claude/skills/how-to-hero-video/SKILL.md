@@ -32,6 +32,7 @@ Card types: `story` = a news card, `idea` = an explainer idea card (an idea the 
 
 This run never proposes new ideas or stories; that is the scout's job.
 
+5b. Thumbnail choice sweep (owner's rule, 20 Dec 2026; every channel's long-form videos): follow `ops/jobs/thumbnail-choice.md` steps 1 to 5, at most 2 `make` entries a run (a redo needs the video's frames, so download the MP4 from Drive first), and every `push` entry.
 6. Last, draft comment replies as in "Comment replies" below.
 
 Final reply: one line per video (item id, type, file, duration, verification result, slot for news), and "nothing approved" when step 1 found nothing.
@@ -126,4 +127,4 @@ v1 pipeline (the default, also documentaries): brand navy 1F2A6B, yellow FFC531,
 
 ## Documentaries (16:9, long form)
 
-Items with `series` = "DOC" are YouTube documentaries, not shorts. The build run must skip them (also skip any id that starts with `doc-`). To build one, set `"format": "doc"` in `videos/dN.json` (ids `d1`, `d2`, ...): `build.mjs` then makes a 1920x1080 frame, lifts the 62 s cap to `maxSeconds` (default 360), and `verify.py` checks 1920x1080, a < 500 MB file and the 16:9 safe zone (x 100-1820, y 50-1040, sampled once a second). Scenes draw in a 1680x780 box (frame offset 120,70); captions sit below it; beat 0 stays empty under the headline; the last beat is the "Subscribe for more" mascot card. About 2.6 words per second; an 8-minute doc is about 1,250 words in 55-75 beats, with chapter title cards. Rendering runs at about 2.6x real time on 4 cores, so an 8-minute doc takes about 20 minutes; run renders one at a time (`flock` a lock file when several agents share the machine).
+A documentary's review card also gets a second card where the owner picks between its thumbnail and a new one (`ops/jobs/thumbnail-choice.md`; Shorts never get one). Items with `series` = "DOC" are YouTube documentaries, not shorts. The build run must skip them (also skip any id that starts with `doc-`). To build one, set `"format": "doc"` in `videos/dN.json` (ids `d1`, `d2`, ...): `build.mjs` then makes a 1920x1080 frame, lifts the 62 s cap to `maxSeconds` (default 360), and `verify.py` checks 1920x1080, a < 500 MB file and the 16:9 safe zone (x 100-1820, y 50-1040, sampled once a second). Scenes draw in a 1680x780 box (frame offset 120,70); captions sit below it; beat 0 stays empty under the headline; the last beat is the "Subscribe for more" mascot card. About 2.6 words per second; an 8-minute doc is about 1,250 words in 55-75 beats, with chapter title cards. Rendering runs at about 2.6x real time on 4 cores, so an 8-minute doc takes about 20 minutes; run renders one at a time (`flock` a lock file when several agents share the machine).
