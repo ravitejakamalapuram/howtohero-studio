@@ -53,6 +53,12 @@ class ThumbnailChoice(unittest.TestCase):
         self.assertEqual(tc.plan([posted, thumb('t1', 'a', 'done', choice='new', pushed=True)])['push'], [])
         self.assertEqual(tc.plan([posted, thumb('t1', 'a', 'done', choice='current')])['push'], [])
 
+    def test_an_uploaded_but_unposted_video_also_gets_its_chosen_thumbnail_pushed(self):
+        scheduled = video('a', status='scheduled', posted={'youtube': 'https://youtu.be/abcdefghijk'})
+        out = tc.plan([scheduled, thumb('t1', 'a', 'done', choice='new')])
+        self.assertEqual(out['push'][0]['videoId'], 'abcdefghijk')
+        self.assertEqual(out['make'], [])
+
     def test_reads_several_inbox_replies_in_one_stream(self):
         text = '{"ok":true,"items":[{"id":"a","type":"video"}]}\n{"ok":true,"items":[{"id":"t","type":"thumbnail"}]}'
         self.assertEqual([i['id'] for i in tc.read_items(text)], ['a', 't'])

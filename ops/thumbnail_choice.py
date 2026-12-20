@@ -5,7 +5,7 @@ Owner rule (20 Dec 2026): for every long-form video on every channel, the owner 
 new one on a second Inbox card (type "thumbnail"). The video card goes out unchanged. Shorts and Reels never get one.
 Reads Inbox `list` replies (type video and type thumbnail) on stdin, one JSON object after another, and prints the plan:
   make: long videos still to be posted that have no thumbnail card yet, or whose last one was rejected (with the reasons)
-  push: videos already live on YouTube whose owner picked the new thumbnail, which the app must send to YouTube itself
+  push: videos already uploaded to YouTube (a posted link in data.posted.youtube) whose owner picked the new thumbnail, which the app must send to YouTube itself
 Usage: inbox.sh call '{"action":"list","type":"video","limit":1000}' > /tmp/v.json; inbox.sh call '{"action":"list","type":"thumbnail","limit":1000}' > /tmp/t.json; cat /tmp/v.json /tmp/t.json | thumbnail_choice.py
 """
 import json
@@ -61,11 +61,13 @@ def plan(items):
         if not is_long(v):
             continue
         cards = by_target.get(vid, [])
+        # Already uploaded to YouTube (posted, or uploaded ahead for its own publish time): the Inbox swap changed only
+        # the card, so the chosen thumbnail must be sent to YouTube.
+        for c in cards:
+            d = data(c)
+            if c.get('status') in ('done', 'approved') and d.get('choice') == 'new' and not d.get('pushed') and youtube_id(v):
+                push.append({'card': c['id'], 'target': vid, 'videoId': youtube_id(v), 'thumb': d.get('thumb')})
         if v.get('status') == 'posted':
-            for c in cards:
-                d = data(c)
-                if c.get('status') in ('done', 'approved') and d.get('choice') == 'new' and not d.get('pushed') and youtube_id(v):
-                    push.append({'card': c['id'], 'target': vid, 'videoId': youtube_id(v), 'thumb': d.get('thumb')})
             continue
         if v.get('status') not in OPEN_VIDEO:
             continue
