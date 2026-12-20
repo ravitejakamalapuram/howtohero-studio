@@ -22,6 +22,8 @@ A segment may carry "sfx": "ocean" | "shimmer" | "deep" | "wind", a soft code-ma
 Any other "sfx" value is a request in words for earshot (github.com/Leonxlnx/earshot, MIT; what it renders
 is ours), such as "fire crackle" or "night crickets": a long sound is a bed under the whole segment, a short
 one plays once at the cut. "sfxVol" (default 0.3) sets its level. Without earshot the segment has no sound.
+`build_episode.py <episode> --light-sfx` also adds a quiet whoosh on every cut and a soft boom on the hook (the owner's
+"Light SFX" setting on the Inbox card Anaadi · Build priority; off by default, so builds stay as they were).
 A segment lasts as long as its lines. A clip that is too short is slowed (up to 1.4x)
 or, with "pingpong", played backwards then forwards (only for shots with no characters).
 Captions change at the real pauses in the voice.
@@ -208,7 +210,8 @@ def main(ep):
            'deep': "sine=f=55:r=48000:d={d},tremolo=f=0.4:d=0.5,volume=0.35",
            'shimmer': "sine=f=1318.5:r=48000:d={d}[h1];sine=f=1975.5:r=48000:d={d}[h2];sine=f=2637:r=48000:d={d}[h3];"
                       "[h1][h2][h3]amix=inputs=3:normalize=0,tremolo=f=6:d=0.7,aecho=0.8:0.8:180|340:0.5|0.35,volume=0.035"}
-    need_es = [sg['sfx'] for sg in segs if sg.get('sfx') and sg['sfx'] not in SFX]
+    light = '--light-sfx' in sys.argv
+    need_es = [sg['sfx'] for sg in segs if sg.get('sfx') and sg['sfx'] not in SFX] + (['light'] if light else [])
     if need_es and not shutil.which('earshot'):  # a cloud session starts without it; episodes from 7 on must have scene sounds
         subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'earshot @ git+https://github.com/Leonxlnx/earshot'])
         if not shutil.which('earshot') and not os.environ.get('ANAADI_ALLOW_NO_EARSHOT'):
@@ -228,6 +231,13 @@ def main(ep):
             fc.append(f"[{k}:a]aresample=48000,{bed}volume={v},adelay={int(a * 1000)}:all=1[fx{i}]"); am.append(f'[fx{i}]')
         elif sg.get('sfx'):
             print('earshot not installed, no sound for', sg['sfx'])
+    if light:  # owner's Light SFX: quiet whoosh on every cut (soft, sweep, soft ...) and a soft boom on the hook
+        for j, (t, say, v) in enumerate([(0.3, 'a deep cinematic impact boom', 0.35)] + [(c - 0.2, 'a whoosh sweep' if j % 2 else 'a soft whoosh transition', 0.4) for j, c in enumerate(cut[1:-1])]):
+            f = f"{tmp}/light{j}.wav"
+            if subprocess.run(['earshot', 'make', say, '-o', f], capture_output=True).returncode or not os.path.exists(f):
+                print('no earshot sound for', say); continue
+            k = inp.count('-i'); inp += ['-i', f]
+            fc.append(f"[{k}:a]aresample=48000,volume={v},adelay={int(max(t, 0) * 1000)}:all=1[lt{j}]"); am.append(f'[lt{j}]')
     fc.append(''.join(am) + f"[mus]amix=inputs={len(am) + 1}:normalize=0,alimiter=limit=0.95,apad,atrim=0:{total}[aout]")
     out = f"{ep}/{cfg.get('out', 'episode.mp4')}"
     subprocess.run(['ffmpeg', '-v', 'error', '-y'] + inp + ['-filter_complex', ';'.join(fc), '-map', f'[{cur}]', '-map', '[aout]',
