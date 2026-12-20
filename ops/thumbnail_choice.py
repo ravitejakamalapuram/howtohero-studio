@@ -8,6 +8,7 @@ Reads Inbox `list` replies (type video and type thumbnail) on stdin, one JSON ob
   push: videos already uploaded to YouTube (a posted link in data.posted.youtube) whose owner picked the new thumbnail, which the app must send to YouTube itself
 Usage: inbox.sh call '{"action":"list","type":"video","limit":1000}' > /tmp/v.json; inbox.sh call '{"action":"list","type":"thumbnail","limit":1000}' > /tmp/t.json; cat /tmp/v.json /tmp/t.json | thumbnail_choice.py
 """
+import datetime as dt
 import json
 import re
 import sys
@@ -34,13 +35,27 @@ def youtube_title(card):
 
 
 def is_long(card):
-    """A documentary, or a YouTube title without #shorts (the publisher's own test for a Short). Unknown means not long."""
-    if card.get('type') != 'video' or data(card).get('test'):
+    """A documentary (series DOC or format doc), or an Anaadi card whose YouTube title lacks #shorts (Anaadi's own rule for a
+    Short). The tag is no signal for How To Hero: most of its Shorts carry none. Anything else is not long."""
+    d = data(card)
+    if card.get('type') != 'video' or d.get('test'):
         return False
-    if str(data(card).get('series') or '').upper() == 'DOC':
+    if str(d.get('series') or '').upper() == 'DOC' or d.get('format') == 'doc':
         return True
     title = youtube_title(card)
-    return bool(title) and '#shorts' not in title.lower()
+    return d.get('channel') == 'anaadi' and bool(title) and '#shorts' not in title.lower()
+
+
+def not_public_yet(card, now):
+    """Uploaded to YouTube ahead, to go public later (data.youtubeAt or publishAt in the future)."""
+    for key in ('youtubeAt', 'publishAt'):
+        try:
+            at = dt.datetime.fromisoformat(str(data(card).get(key)).replace('Z', '+00:00'))
+        except ValueError:
+            continue
+        if at.tzinfo and at > now:
+            return True
+    return False
 
 
 def youtube_id(card):
@@ -50,7 +65,8 @@ def youtube_id(card):
     return m.group(1) if m else ''
 
 
-def plan(items):
+def plan(items, now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
     videos = {c['id']: c for c in items if c.get('type') == 'video'}
     by_target = {}
     for c in items:
@@ -67,9 +83,9 @@ def plan(items):
             d = data(c)
             if c.get('status') in ('done', 'approved') and d.get('choice') == 'new' and not d.get('pushed') and youtube_id(v):
                 push.append({'card': c['id'], 'target': vid, 'videoId': youtube_id(v), 'thumb': d.get('thumb')})
-        if v.get('status') == 'posted':
-            continue
-        if v.get('status') not in OPEN_VIDEO:
+        if v.get('status') == 'posted' and not not_public_yet(v, now):
+            continue  # already public: the owner's pick no longer matters for its first impressions
+        if v.get('status') not in OPEN_VIDEO + ('posted',):
             continue
         if any(c.get('status') in ('pending', 'approved', 'done') for c in cards):
             continue  # one is waiting, or the owner has chosen

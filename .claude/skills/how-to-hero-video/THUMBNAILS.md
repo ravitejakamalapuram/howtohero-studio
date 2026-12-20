@@ -47,4 +47,4 @@ YouTube's 2 MB limit.
 
 ## Long-form videos: the owner picks (20 Dec 2026)
 
-Every long-form video (a documentary, or any YouTube title without `#shorts`) gets a second Inbox card, type `thumbnail`, with the current thumbnail and a new one. The video card is added as before, with the current thumbnail in `data.thumb`. The owner uses the new one, keeps the current one, or rejects the new one with a reason to get another. Steps, card JSON and the hourly sweep: `ops/jobs/thumbnail-choice.md` (`ops/thumbnail_choice.py` lists what is missing). Shorts and Reels are not part of this.
+Every long-form video (a documentary, or an Anaadi long video) gets a second Inbox card, type `thumbnail`, with the current thumbnail and a new one. The video card is added as before, with the current thumbnail in `data.thumb`. The owner uses the new one, keeps the current one, or rejects the new one with a reason to get another. Steps, card JSON and the hourly sweep: `ops/jobs/thumbnail-choice.md` (`ops/thumbnail_choice.py` lists what is missing). Shorts and Reels are not part of this.
