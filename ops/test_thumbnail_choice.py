@@ -1,3 +1,4 @@
+import datetime as dt
 import os
 import sys
 import unittest
@@ -17,6 +18,7 @@ def thumb(id, target, status, note='', **data):
 class ThumbnailChoice(unittest.TestCase):
     def test_long_form_is_a_title_without_shorts_or_a_doc(self):
         self.assertTrue(tc.is_long(video('a')))
+        self.assertFalse(tc.is_long(video('h', channel='how-to-hero')), 'a How To Hero title without the tag is still a Short')
         self.assertFalse(tc.is_long(video('a', 'Ep 1 #shorts')))
         self.assertFalse(tc.is_long(video('a', 'Ep 1 #Shorts')))
         self.assertTrue(tc.is_long({'id': 'd', 'type': 'video', 'data': {'series': 'DOC'}}))
@@ -45,7 +47,7 @@ class ThumbnailChoice(unittest.TestCase):
         self.assertEqual(out['stop'], [{'target': 'a', 'rounds': tc.MAX_ROUNDS}])
 
     def test_posted_videos_get_no_new_card_but_a_chosen_thumbnail_is_pushed_once(self):
-        posted = video('a', status='posted', posted={'youtube': 'https://www.youtube.com/watch?v=abcdefghijk'})
+        posted = video('a', status='posted', youtubeAt='2020-01-01T00:00:00+00:00', posted={'youtube': 'https://www.youtube.com/watch?v=abcdefghijk'})
         chosen = thumb('t1', 'a', 'approved', choice='new')
         out = tc.plan([posted, chosen])
         self.assertEqual(out['make'], [])
@@ -58,6 +60,13 @@ class ThumbnailChoice(unittest.TestCase):
         out = tc.plan([scheduled, thumb('t1', 'a', 'done', choice='new')])
         self.assertEqual(out['push'][0]['videoId'], 'abcdefghijk')
         self.assertEqual(out['make'], [])
+
+    def test_a_video_uploaded_ahead_for_a_later_public_time_still_gets_a_card(self):
+        now = dt.datetime(2026, 12, 20, 12, 0, tzinfo=dt.timezone.utc)
+        ahead = video('a', status='posted', youtubeAt='2026-12-22T06:00:00+05:30', posted={'youtube': 'https://youtu.be/abcdefghijk'})
+        self.assertEqual(tc.plan([ahead], now)['make'][0]['target'], 'a')
+        public = video('b', status='posted', youtubeAt='2026-12-13T18:00:00+05:30', posted={'youtube': 'https://youtu.be/abcdefghijk'})
+        self.assertEqual(tc.plan([public], now)['make'], [])
 
     def test_reads_several_inbox_replies_in_one_stream(self):
         text = '{"ok":true,"items":[{"id":"a","type":"video"}]}\n{"ok":true,"items":[{"id":"t","type":"thumbnail"}]}'
