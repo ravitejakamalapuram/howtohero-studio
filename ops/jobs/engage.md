@@ -1,12 +1,12 @@
 # Job: engage with our own audience (heart comments, follow back)
 
-Runs in the owner's Chrome (Claude in Chrome), never in a cloud container: Instagram and YouTube have no API for hearting a comment or following someone. The job is a thread's task, started by the owner or by a scheduled local task. It does nothing until the Inbox card "Engagement" (Settings, Publishing rules) is switched on.
+Runs in the owner's Chrome (Claude in Chrome), never in a cloud container: Instagram and YouTube have no API for hearting a comment or following someone. The job is a thread's task, started by the owner or by a scheduled local task. It does nothing while the "Engagement on" switch on the Inbox card "Engagement" (Settings, Publishing rules) is off, which is the default. The owner turns it on only after the channels are monetised (owner decision, 20 Dec 2026).
 
 Why it is small: a heart or follow back is a courtesy that makes real people feel seen, and it can lift repeat comments. It does not change who the algorithm shows Reels to, and bulk following gets accounts action-blocked. So following everyone who liked is out by default (cap 0), and every number lives on the card, never in this text (owner rule, 2 Dec 2026).
 
 ## Before anything
 
-1. `python3 ops/engage_settings.py left '<today counts as JSON>'` (needs INBOX_URL, INBOX_TOKEN). Exit 2 or `paused: true`: stop and say so. The counts come from today's `engagelog` item for the account (below); a new day starts from `{}`.
+1. `python3 ops/engage_settings.py left '<today counts as JSON>'` (needs INBOX_URL, INBOX_TOKEN). Exit 2 or `enabled: false`: stop and say so. The counts come from today's `engagelog` item for the account (below); a new day starts from `{}`.
 2. Work one account at a time, only while that account is signed in in this Chrome. Never switch accounts mid-run, and never touch an account that is not ours.
 
 ## What it does, in this order (owner priority, 19 Dec 2026: commenters first)
