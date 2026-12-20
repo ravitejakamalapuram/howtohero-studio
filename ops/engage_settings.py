@@ -7,7 +7,7 @@ defaults and declares the card; the run reads the values from here and never fro
     python3 ops/engage_settings.py            -> the caps as JSON (needs INBOX_URL and INBOX_TOKEN)
     python3 ops/engage_settings.py left LOG   -> what is left today, given the day's counts as JSON in LOG
 
-It fails closed: when the Inbox cannot be reached, it exits 2 and the run does nothing. A fresh card starts paused.
+It fails closed: when the Inbox cannot be reached, it exits 2 and the run does nothing. A fresh card starts switched off.
 """
 import json
 import os
@@ -20,8 +20,8 @@ APP = 'Engagement'
 
 # (key, section, label, type, default, min, max, unit, help)
 SETTINGS = [
-    ('paused', 'Master switch', 'Pause all engagement', 'bool', True, None, None, None,
-     'On: the run does nothing. It starts on, so nothing happens until you turn it off.'),
+    ('enabled', 'Master switch', 'Engagement on', 'bool', False, None, None, None,
+     'Off (the default): the run does nothing. Turn it on only when you want hearts and follow-backs to start.'),
     ('heartsPerDay', 'Daily caps', 'Comments hearted a day (per account)', 'int', 30, 0, 100, 'comments',
      'Real comments on our own posts only.'),
     ('followBackPerDay', 'Daily caps', 'Followers followed back a day (per account)', 'int', 10, 0, 30, 'accounts',
@@ -68,8 +68,8 @@ def merged(values):
 
 
 def left(caps, done):
-    """What may still be done today: each cap minus the day's count, and nothing at all while paused."""
-    if caps['paused']:
+    """What may still be done today: each cap minus the day's count, and nothing at all while switched off."""
+    if not caps['enabled']:
         return {k: 0 for k in CAPS}
     return {k: max(0, caps[k] - int(done.get(k, 0))) for k in CAPS}
 
