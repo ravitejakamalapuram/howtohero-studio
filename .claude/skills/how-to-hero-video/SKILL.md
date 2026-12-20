@@ -32,6 +32,7 @@ Card types: `story` = a news card, `idea` = an explainer idea card (an idea the 
 
 This run never proposes new ideas or stories; that is the scout's job.
 
+5b. Thumbnail choice sweep (owner's rule, 20 Dec 2026; every channel's long-form videos): follow `ops/jobs/thumbnail-choice.md` steps 1 to 5, at most 2 `make` entries a run (a redo needs the video's frames, so download the MP4 from Drive first), and every `push` entry.
 6. Last, draft comment replies as in "Comment replies" below.
 
 Final reply: one line per video (item id, type, file, duration, verification result, slot for news), and "nothing approved" when step 1 found nothing.

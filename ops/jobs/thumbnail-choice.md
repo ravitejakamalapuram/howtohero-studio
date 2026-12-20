@@ -4,7 +4,7 @@ Owner rule (20 Dec 2026): every **long-form** video, on every channel, gets a se
 
 | Setting | Value |
 | --- | --- |
-| Where it runs | The hourly Inbox approvals check of the project's coordinator thread, and right after any build of a long-form video |
+| Where it runs | Every build run (`SKILL.md` step 5b of the how-to-hero-video skill, the existing scheduled build), and right after any build of a long-form video |
 | Needs | `INBOX_URL`, `INBOX_TOKEN`, the video's frames (the build's MP4), and the Inbox with the `thumbnail` card type (inbox PR "thumbnail choice card") |
 
 ## Steps
