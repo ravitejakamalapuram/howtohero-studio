@@ -47,7 +47,7 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
 .t em{font-style:normal;color:#ffc93c}
 .wide body{width:1280px;height:720px}.wide .top{height:160px}.wide .bot{height:420px}
 .wide .chip{top:34px}.wide .chip span{font-size:30px;padding:6px 24px 3px}
-.wide .t{left:40px;right:40px;bottom:36px;font-size:104px;line-height:1.18;-webkit-text-stroke:7px #120a24;text-shadow:0 6px 0 #120a24,0 0 30px #000}`;
+.wide .t{left:40px;right:40px;bottom:58px;font-size:96px;line-height:1.14;-webkit-text-stroke:7px #120a24;text-shadow:0 6px 0 #120a24,0 0 30px #000}`;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:o.wide?{width:1280,height:720}:{width:1080,height:1920}});
 await p.setContent(`<style>${css}</style><html class=${o.wide?'wide':''}><div class=${o.top?'toptext':''}><div class=bg></div><div class=top></div><div class=bot></div>
 <div class=chip><span>${o.ep && /^[0-9]+$/.test(o.ep) ? "అనాది · భాగం "+o.ep : "అనాది"+(o.ep ? " · "+o.ep : "")}</span></div></div><div class=t style="${o.top?'top:300px;bottom:auto':''}">${o.lines.map(line).join('<br>')}</div>`);
