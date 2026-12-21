@@ -72,6 +72,15 @@ Short (25-48 s), hard limits that the script review must check:
 
 Long-form (7 min) is not the Short stretched: do not number 1 to N. Build it on one named hero in danger (for Hanuman: the leap and the mission to Lanka), let each item appear when the hero uses it, give the best story a full two-minute scene, open an unanswered question in the first 20 s and pay it off at the end. Name a source aloud only when it is itself the surprise ("this is in the Mahabharata, not the Ramayana"). Ship the list as the matching Short, and link it as Related video.
 
+## Story loops (narrative Shorts and long-form)
+
+Added 21 Dec 2026 from the owner's reference Reel (@creatorberry.ai, "Dopamine Addiction Loop"). It is a craft checklist, not a template to copy. Before writing a story script, mark these four beats in `story.md`:
+1. **Stakes:** a named character, something at risk, a reason it is urgent, all in the first 5 s.
+2. **Big question:** one open question the viewer wants answered (it can be the hook itself).
+3. **Head fake:** the viewer assumes A, the source says B. Only use a twist the source really supports; mark it in `story.md` with its verse or text. Never invent one.
+4. **Rehook:** the next question opens within about 5 s of the payoff, or the Part ends on a cliffhanger (Parts) or a looping last frame (one-offs).
+A short has one loop. A long-form chains several: each chapter closes one loop and opens the next, which is the open/closed-loop rule for compilations. List explainers above follow their own rules, and loops there are only the two story-tag beats.
+
 ## Bhakti chants (long-form)
 
 The `bhakti` group (pilot, from 1 Dec 2026) holds long-form 16:9 chants for watch hours, each followed by a Short cut from it. The rules above for Parts (60 s, stakes, cliffhanger, story order) do not apply; the art rules do: characters are designed and approved first, and frames use the approved sheets.
