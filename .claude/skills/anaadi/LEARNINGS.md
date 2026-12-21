@@ -56,6 +56,10 @@ Channel, last 28 days: 55.2% stayed to watch, 44.8% swiped away. 94.7% of views 
 - Title: lead with the concrete surprising claim, not the character name. Part number goes after.
 - Do not lower the 55-65 s window to chase retention: 63 s episodes retain 64-68% of their length.
 
+## List explainers: reference Reel teardown (21 Dec 2026)
+
+Reference: 8 siddhis Reel, 21K likes. Frame 1 already shows the payoff, the hook promises exactly 8, each item is one 4 s beat (n/8 card, 3-word chip, one picture), colloquial voice, no sources in audio, one save/comment ask in the caption. Our draft used 20-25 literary words per item with a story and a spoken source, and promised 17 items. Rules now in SKILL.md "List explainers"; first test is the Siddhi-Nidhi Short rewrite. Check saves and sends per 1K views against the old list Shorts after 7 days.
+
 ## Applied log (add one line per episode)
 
 | Episode | Learnings applied | Result after 7 days |
