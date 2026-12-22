@@ -56,8 +56,14 @@ Channel, last 28 days: 55.2% stayed to watch, 44.8% swiped away. 94.7% of views 
 - Title: lead with the concrete surprising claim, not the character name. Part number goes after.
 - Do not lower the 55-65 s window to chase retention: 63 s episodes retain 64-68% of their length.
 
+## Numbers, 22 Dec 2026 (publisher stats, channel 3.72K subs)
+
+- "నవగ్రహాలు ఎదురెదురుగా ఎందుకు ఉండవు?" (19 Dec, question plus list) reached 240K views with only 8% stayed. Practical devotion did well for a small channel: Aarti how-to 6.7K (42%), exam-tension shloka 1.4K (31%), Har Har Mahadev 1.3K (35%).
+- Story parts of side series stay at 100-650 views.
+
 ## Applied log (add one line per episode)
 
 | Episode | Learnings applied | Result after 7 days |
 |---|---|---|
 | 20 | Hook claim in line 0, one share hook, twist before 0:30, claim-first title | (fill in) |
+| Special: Kali Yuga, curse or luck (10 Jan) | Question hook in line 0, a practical act the viewer can do today, closing question | (fill in) |
