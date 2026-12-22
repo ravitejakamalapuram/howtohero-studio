@@ -11,6 +11,7 @@ Usage: card_check.py '<inbox.sh call json>'  -> exit 0, or exit 2 with the reaso
 import datetime as dt
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
@@ -30,8 +31,21 @@ def iso(value):
         return False
 
 
+def unreadable(body):
+    """The owner reads an idea's summary as it is, on Telegram: it has to be short and need no file."""
+    if body.get('action') != 'add' or body.get('type') != 'idea':
+        return ''
+    summary = str(body.get('summary') or '')
+    if len(summary) <= 900 and not re.search(r'\.(md|json)\b', summary):
+        return ''
+    return ('An idea summary is what the owner reads on Telegram: plain words, at most 900 characters, no file paths '
+            '(they cannot open them). Say what it is, the story in a few lines, when it posts and what Approve does.')
+
+
 def problem(body, chans):
-    """The reason this call would make an unpostable card, or '' when it is fine."""
+    """The reason this call would make an unpostable or unreadable card, or '' when it is fine."""
+    if unreadable(body):
+        return unreadable(body)
     if body.get('action') == 'add':
         data = body.get('data')
     elif body.get('action') in ('update', 'release'):
