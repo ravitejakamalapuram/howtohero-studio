@@ -35,7 +35,7 @@ import json, os, re, shutil, subprocess, sys, tempfile, wave
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAP, LEAD, TAIL, XF = 0.35, 0.3, 0.8, 0.4
 SAFE_TEXT_Y = (250, 1480)  # Instagram's buttons and caption cover the top and bottom edges; text must stay between these rows (1080x1920 frame)
-CAP_BOTTOM = 460  # px from the frame bottom, so a 3-line caption ends above y 1480
+CAP_BOTTOM = 460  # px from the frame bottom, so captions end above y 1480; 140 px side margins keep them left of the buttons (x 940)
 PALE_CAPTION = 130  # mean brightness (0-255) of the caption band, measured on the finished video; the readable Ashtalakshmi captions sat at 100-120
 
 def wav_len(p):
@@ -138,7 +138,7 @@ const {chromium}=require('playwright');const fs=require('fs');const o=JSON.parse
 const b64=f=>fs.readFileSync(o.fonts+'/'+f).toString('base64');
 const css=`@font-face{font-family:R;src:url(data:font/ttf;base64,${b64('Ramabhadra.ttf')})}@font-face{font-family:M;src:url(data:font/ttf;base64,${b64('Mandali.ttf')})}
 html,body{margin:0;width:1080px;height:1920px;background:transparent}
-.cap{position:absolute;left:70px;right:70px;bottom:${o.capBottom}px;padding:40px 0;background:radial-gradient(ellipse at center,rgba(0,0,0,.75) 0,rgba(0,0,0,.6) 45%,rgba(0,0,0,0) 78%);text-align:center;font-family:R;font-size:76px;line-height:1.35;color:#fff7dc;text-shadow:0 0 18px #000,0 4px 0 #1a1030,0 0 40px rgba(0,0,0,.9);-webkit-text-stroke:2px rgba(20,10,40,.55);paint-order:stroke fill}
+.cap{position:absolute;left:140px;right:140px;bottom:${o.capBottom}px;padding:40px 0;background:radial-gradient(ellipse at center,rgba(0,0,0,.75) 0,rgba(0,0,0,.6) 45%,rgba(0,0,0,0) 78%);text-align:center;font-family:R;font-size:76px;line-height:1.35;color:#fff7dc;text-shadow:0 0 18px #000,0 4px 0 #1a1030,0 0 40px rgba(0,0,0,.9);-webkit-text-stroke:2px rgba(20,10,40,.55);paint-order:stroke fill}
 .tag{position:absolute;left:60px;right:60px;top:${o.tagTop}px;text-align:center;font-family:M;font-size:34px;color:#f3d98a;text-shadow:0 0 10px #000,0 2px 6px #000}
 .tag span{display:inline-block;line-height:1.5;background:rgba(10,8,30,.55);padding:10px 22px;border-radius:26px;border:1px solid rgba(243,217,138,.5)}
 .epi{position:absolute;left:0;right:0;top:300px;text-align:center;font-family:R;color:#f6d77a;text-shadow:0 0 24px #000,0 0 50px rgba(0,0,0,.8)}.epi b{display:block;font-size:150px;font-weight:400;line-height:1.1}.epi i{display:inline-block;font-style:normal;font-family:M;font-size:52px;color:#fff7dc;margin-top:18px;padding:8px 34px;border-top:2px solid rgba(246,215,122,.7);border-bottom:2px solid rgba(246,215,122,.7)}
