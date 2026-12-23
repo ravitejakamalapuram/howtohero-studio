@@ -32,7 +32,7 @@ else:
     sfx = ['one clear ringing note'] + ['a small dry wooden tick'] * 4 + ['three quick rising notes']
     cfg = {'episode': {'label': 'Puranic IQ Test', 'title': '16 ప్రశ్నలు', 'followFor': 'మరిన్ని పురాణ కథల', 'noCard': True},
            'tags': [{'text': t, 'segment': i + 1} for i, t in enumerate([
-               'ఆధారం: వాల్మీకి రామాయణం, భాగవతం, మహాభారతం', 'ఆధారం: భాగవత పురాణం 7, 8; 3.13',
+               'ఆధారం: వాల్మీకి రామాయణం, భాగవతం 8.7, 10.1, మహాభారతం', 'ఆధారం: భాగవత పురాణం 7, 8; 3.13',
                'ఆధారం: భాగవత పురాణం 3.15, 4.8, 8.9, 8.19', 'ఆధారం: భాగవతం 4.18, 5.24, 6.18; విష్ణు పురాణం 1.9'])]}
 cfg.update(kind='numbers', out=f'anaadi-{name}.mp4', tagTop=1185 if name == 'vasuki-mandara' else 120,
            segments=[{'clip': f'clips/{i}.mp4', 'lines': [i], 'sfx': sfx[i]} for i in range(n)])
