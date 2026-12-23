@@ -67,5 +67,6 @@ Channel, last 28 days: 55.2% stayed to watch, 44.8% swiped away. 94.7% of views 
 |---|---|---|
 | 20 | Hook claim in line 0, one share hook, twist before 0:30, claim-first title | (fill in) |
 | Special: Kali Yuga, curse or luck (10 Jan) | Question hook in line 0, a practical act the viewer can do today, closing question | (fill in) |
+| Special: Kali Yuga, Parikshit and Kali (9 Jan) | Question hook in line 0, planted gold pays off, closing question the viewer answers | (fill in) |
 | Special: Mandara size chart (30 Dec) | Claim-first question in line 0, counts and comparisons as a shareable payoff, share ask, closing open question | (fill in) |
 | Special: Puranic IQ test (2 Jan) | List/quiz format with a question hook, "what level were you" closing question | (fill in) |
