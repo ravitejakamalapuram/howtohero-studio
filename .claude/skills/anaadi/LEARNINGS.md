@@ -61,6 +61,10 @@ Channel, last 28 days: 55.2% stayed to watch, 44.8% swiped away. 94.7% of views 
 - "నవగ్రహాలు ఎదురెదురుగా ఎందుకు ఉండవు?" (19 Dec, question plus list) reached 240K views with only 8% stayed. Practical devotion did well for a small channel: Aarti how-to 6.7K (42%), exam-tension shloka 1.4K (31%), Har Har Mahadev 1.3K (35%).
 - Story parts of side series stay at 100-650 views.
 
+## List explainers: reference Reel teardown (21 Dec 2026)
+
+Reference: 8 siddhis Reel, 21K likes. Frame 1 already shows the payoff, the hook promises exactly 8, each item is one 4 s beat (n/8 card, 3-word chip, one picture), colloquial voice, no sources in audio, one save/comment ask in the caption. Our draft used 20-25 literary words per item with a story and a spoken source, and promised 17 items. Rules now in SKILL.md "List explainers"; first test is the Siddhi-Nidhi Short rewrite. Check saves and sends per 1K views against the old list Shorts after 7 days.
+
 ## Applied log (add one line per episode)
 
 | Episode | Learnings applied | Result after 7 days |
