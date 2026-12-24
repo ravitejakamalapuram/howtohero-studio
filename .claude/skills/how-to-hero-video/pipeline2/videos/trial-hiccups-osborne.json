@@ -1,0 +1,70 @@
+{
+  "id": "trial-hiccups-osborne",
+  "file": "how-68-year-hiccups-works.mp4",
+  "topic": "68 YEARS OF HICCUPS",
+  "format": "short",
+  "kind": "explainer",
+  "topics": [
+    "health"
+  ],
+  "maxSeconds": 40,
+  "cast": {
+    "mascot": "small hero, red cape, round head"
+  },
+  "hook": {
+    "lines": [
+      "HICCUPS FOR",
+      "68 YEARS"
+    ],
+    "accent": "68"
+  },
+  "beats": [
+    {
+      "say": "One man had hiccups for sixty-eight years."
+    },
+    {
+      "say": "It started in nineteen twenty-two, when he fell while weighing a hog."
+    },
+    {
+      "say": "He kept working for decades, from farms to selling machinery."
+    },
+    {
+      "say": "Doctors couldn't find him a lasting cure."
+    },
+    {
+      "say": "But he learned a breathing trick that made them quieter."
+    },
+    {
+      "say": "A hiccup is a diaphragm spasm that makes your vocal cords snap shut."
+    },
+    {
+      "say": "He once reported his longest break was fifty hours."
+    },
+    {
+      "say": "Later, he even had to blend his meals."
+    },
+    {
+      "say": "Then, in nineteen ninety, the hiccups suddenly stopped."
+    },
+    {
+      "say": "He lived about another year without them."
+    },
+    {
+      "say": "Why they stopped remains a mystery, like hiccups themselves."
+    },
+    {
+      "hold": 1.6
+    }
+  ],
+  "card": {
+    "lines": [
+      "SEND THIS TO",
+      "A CURIOUS FRIEND"
+    ]
+  },
+  "style": {
+    "primary": "sketchnote"
+  },
+  "flowSha": "47ada63d83",
+  "voiceUsed": "kokoro"
+}
