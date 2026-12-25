@@ -32,6 +32,12 @@ class CardCheck(unittest.TestCase):
         self.assertIn('handPost', problem({'action': 'add', 'type': 'video', 'data': data}, CH))
         self.assertEqual(problem({'action': 'add', 'type': 'video', 'data': dict(data, handPost=True)}, CH), '')
 
+    def test_an_idea_summary_the_owner_cannot_read_is_refused(self):
+        add = {'action': 'add', 'type': 'idea'}
+        self.assertIn('Telegram', problem(dict(add, summary='Plan: anaadi/x/story.md'), CH))
+        self.assertIn('Telegram', problem(dict(add, summary='x' * 901), CH))
+        self.assertEqual(problem(dict(add, summary='Parikshit meets Kali. Posts Mon 28 Dec.'), CH), '')
+
     def test_it_reads_the_real_channels(self):
         self.assertIn('anaadi', channels())
 
