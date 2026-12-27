@@ -72,5 +72,6 @@ Reference: 8 siddhis Reel, 21K likes. Frame 1 already shows the payoff, the hook
 | 20 | Hook claim in line 0, one share hook, twist before 0:30, claim-first title | (fill in) |
 | Special: Kali Yuga, curse or luck (10 Jan) | Question hook in line 0, a practical act the viewer can do today, closing question | (fill in) |
 | Special: Kali Yuga, Parikshit and Kali (9 Jan) | Question hook in line 0, planted gold pays off, closing question the viewer answers | (fill in) |
+| Swargarohana Part 1 (8 Jan) | Claim-first title with a number, question in line 0, Parts capped at 3 with the strongest hook first, five-name rail, ends on an open question | (fill in) |
 | Special: Mandara size chart (30 Dec) | Claim-first question in line 0, counts and comparisons as a shareable payoff, share ask, closing open question | (fill in) |
 | Special: Puranic IQ test (2 Jan) | List/quiz format with a question hook, "what level were you" closing question | (fill in) |
