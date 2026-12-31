@@ -1,0 +1,84 @@
+{
+  "id": "trial-wu-parity",
+  "file": "how-wu-parity-works.mp4",
+  "topic": "WU PARITY EXPERIMENT",
+  "format": "short",
+  "kind": "explainer",
+  "topics": [
+    "science"
+  ],
+  "maxSeconds": 65,
+  "cast": {
+    "mascot": "small hero, red cape, round head"
+  },
+  "hook": {
+    "lines": [
+      "HER TEST CHANGED",
+      "PHYSICS"
+    ],
+    "accent": "PHYSICS"
+  },
+  "beats": [
+    {
+      "say": "Her experiment changed physics."
+    },
+    {
+      "say": "The theorists won the nineteen fifty-seven Nobel."
+    },
+    {
+      "say": "Imagine a world where everything is reflected in a mirror."
+    },
+    {
+      "say": "Physicists long assumed the same laws would govern both worlds."
+    },
+    {
+      "say": "But two theorists, Lee and Yang, challenged that assumption in nineteen fifty-six."
+    },
+    {
+      "say": "Chien-Shiung Wu and four fellow scientists set out to test it."
+    },
+    {
+      "say": "They cooled radioactive cobalt almost to absolute zero."
+    },
+    {
+      "say": "A magnetic field lined up the spins of its nuclei."
+    },
+    {
+      "say": "As the nuclei decayed, they emitted electrons in different directions."
+    },
+    {
+      "say": "If mirror symmetry held, the reflected experiment should behave identically."
+    },
+    {
+      "say": "Instead, more electrons traveled opposite to the direction of nuclear spin."
+    },
+    {
+      "say": "In the mirror twin, the spin stays put, but the electrons would flip sides."
+    },
+    {
+      "say": "Nature does not obey the mirror."
+    },
+    {
+      "say": "Less than a year later, Lee and Yang received the Nobel Prize."
+    },
+    {
+      "say": "Wu confirmed their prediction but never received one."
+    },
+    {
+      "say": "She proved the weak force can tell left from right."
+    },
+    {
+      "hold": 1.6
+    }
+  ],
+  "card": {
+    "lines": [
+      "FOLLOW FOR MORE",
+      "HERO SCIENCE"
+    ]
+  },
+  "style": {
+    "primary": "sketchnote"
+  },
+  "voiceUsed": "kokoro"
+}

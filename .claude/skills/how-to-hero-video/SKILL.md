@@ -33,7 +33,6 @@ Card types: `story` = a news card, `idea` = an explainer idea card (an idea the 
 This run never proposes new ideas or stories; that is the scout's job.
 
 5b. Thumbnail choice sweep (owner's rule, 20 Dec 2026; every channel's long-form videos): follow `ops/jobs/thumbnail-choice.md` steps 1 to 5, at most 2 `make` entries a run (a redo needs the video's frames, so download the MP4 from Drive first), and every `push` entry.
-6. Last, draft comment replies as in "Comment replies" below.
 
 Final reply: one line per video (item id, type, file, duration, verification result, slot for news), and "nothing approved" when step 1 found nothing.
 
@@ -106,21 +105,6 @@ At two decisions, the jobs ask a stronger model to check their work: the scout's
 `advisor.py <cards|script> <file>` sends the file to Claude Fable 5.2 through the API (paid from the user's API credits; key in the environment variable `HTH_ADVISOR_KEY`, never printed) and prints its advice plus the cost of the call. It stops spending by itself: after `HTH_ADVISOR_RUN_BUDGET` dollars in one run (default 2.00), or when the key is missing or refused, or the credits are used up.
 
 Exit code 3 means no advice; the first line says `FALLBACK: <reason>`. Then get the same second opinion in-session: start one subagent with the Agent tool, `model: "fable"`, and give it the text that `advisor.py <task> <file> --prompt` prints. If no subagent can be started, review the file yourself once more against that prompt, as a strict editor who did not write it. Never skip the review, and never stop the run because the advisor is unavailable. Put each call's cost line (or the fallback reason) in the final reply.
-
-## Comment replies (manager, scout and build runs, last step)
-
-The publish workflow (`social-media-publisher/scheduler/publisher/replies.py`) turns each new viewer comment on any channel's YouTube, Instagram or Facebook (`data.app` is the channel, `data.platform` the platform) into an Inbox item of type `reply` in status `building`, and posts the replies the user approves. These runs only write the drafts, for every channel: the daily manager run (`ops/jobs/growth.md`) too, so a comment waits at most a few hours. List them: `inbox.sh call '{"action":"list","type":"reply","status":"building","limit":50}'`. For each:
-- Spam, follow-for-follow, self-promotion or abuse with no question in it: `"set":{"status":"rejected","note":"no reply: <why>"}`.
-- Reply in the language and script the comment is written in (a Telugu comment gets a Telugu reply, Telugu typed in English letters gets the same). On Anaadi and Chinni Slokalu the voice is warm and respectful, never jokey; thank a blessing or a devotional comment simply, and never argue about belief or which version of a story is right: say which text the episode follows.
-- Links in Instagram replies aren't clickable, so there name the source instead of linking it.
-- Otherwise write the reply the way a friendly person on the team would: 1 to 3 short sentences, casual, never defensive or corporate, no hashtags. Agree with what's fair in the comment first ("Ha, fair, it sounds wrong at first!"), then answer with one concrete fact. When the comment questions a fact, check it and end with one reliable source link (a mission page, agency or paper, not a random blog), introduced in a few words. Thanks plus a hint at what's coming is enough for plain praise. An emoji at most. If the comment is right and the video is wrong, say so plainly and thank them.
-- Tag the comment as `question` (asks how or why), `correction` (says a fact in the video is wrong), `idea` (asks for a topic) or `other`, and save the tag as `data.tag`. For a `correction` you checked and found right, also add an alert to-do: `inbox.sh call '{"action":"add","id":"alert-fix-<reply item id>","type":"todo","status":"pending","title":"Viewer found a mistake in <video title>","summary":"<the comment>, <what is wrong and the source>. Pin a correction or pull the video.","data":{"app":"<the reply item's data.app>","icon":"🚨"}}'`. The scout reads `question` and `idea` tags for new cards.
-- For a `question` or an `idea`, the reply may point to one of the same channel's videos that answers it, by title. Never point to another channel unless the comment asks for that kind of video.
-- Save it with `"set":{"status":"pending","data":{...the existing data, "tag":"<tag>", "reply":"<the reply>"},"summary":"💬 <author>: <comment>\n\n↩️ Draft reply: <the reply>"}`. Pending sends it to Telegram. Approved posts the draft as is (any approval note is only a remark to you). A rejection whose reason dictates the reply in quotes (`just say "🙏 Thank you"`) is posted by the publish run itself.
-
-Then redraft the user's other rejections: list `{"action":"list","type":"reply","status":"rejected","limit":1000}` and take each one whose `note` doesn't start with `no reply:`, has no quoted reply, and has no `data.replied` or `data.redrafted`. Read the reason. If it says not to reply, set `data.redrafted` to `"skip"`. Otherwise write a new reply that does what the reason asks and set `"status":"approved"` with `data.reply` the new text and `data.redrafted` the time, so the publish run posts it without another approval (the user asked for this). To replace a wrong reply already posted on Instagram or Facebook, also set `data.replaceReplyId` to its id (`data.replied.replyId`) and clear `data.replied`: the publish run deletes it first.
-
-Never post a reply yourself; the publish run posts. Put the counts in the final reply: drafted, redrafted, skipped as spam.
 
 ## Rules
 

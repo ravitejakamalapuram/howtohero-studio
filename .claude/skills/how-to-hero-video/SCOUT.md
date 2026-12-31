@@ -25,8 +25,6 @@ Fast lane: news lost about 40 hours between the card and the post (26 videos mea
 
 Read `IDEAS.md` first: it defines the idea kinds (`explainer`, `fact`, `curiosity`, `doc`), the quality bar every card must pass, the daily mix and the card fields. Read `platforms/*.json` (repo root) for the length limits it refers to.
 
-Viewer questions: list viewer comments tagged `question` or `idea` from the last 30 days: `inbox.sh call '{"action":"list","type":"reply","limit":200}'` and keep those whose `data.tag` is `question` or `idea`. When the same question or topic appears twice or more and no card covers it (dupcheck), propose it as an idea card with `"why":"asked by <n> viewers"`.
-
 What is working: read the newest weekly report, `inbox.sh call '{"action":"list","type":"flow-tune","limit":5}'` (the card with the latest id; its `summary` ranks `kind`, `hookPattern` and `length` by day-7 views, and the hook and opening shapes of `HOOKS.md` by how many viewers stayed). Where it ranks a value ahead with enough videos, lean this run toward it: more cards of the winning `kind` within the `scout.mix` limits, and hooks written in the winning pattern. Never drop a kind to zero, and ignore values it marks "not enough data". With no report yet, skip this.
 
 Count the backlog: `inbox.sh call '{"action":"list","type":"idea","status":"pending,approved","limit":1000}'` and count pending and approved separately. Apply the backlog rule in `IDEAS.md` "The daily mix" to decide how many idea cards to propose this run, then fill each kind of `scout.mix` with the best cards that pass the bar. Draft the ideas, don't add them yet. For each, run `dupcheck.py "<topic>"` and drop the idea on a DUPLICATE, or when a CHECK item already covers the same subject (a plain `list` sees only 100 items, so don't rely on it). Each is added later as:
@@ -48,10 +46,6 @@ E2 needs no cards: the build run makes it from the queue (`SKILL.md` step 0d).
 
 Write every drafted card (news first, then ideas: title, summary and `data` as drafted) and its `dupcheck.py` output to `/tmp/cards.txt`, and run `python3 advisor.py cards /tmp/cards.txt` once (see `SKILL.md` "Advisor", including its fallback on exit code 3). Drop each card it marks DROP, apply each FIX, and use its BEST order for the `rank`. Then add the news cards, then the ideas, with the `add` calls above.
 
-## 4. Comment replies
-
-Draft the waiting comment replies as in `SKILL.md` "Comment replies".
-
 ## Final reply
 
-The stories proposed (id, lane, one line each), "no suitable news today" when none qualified, then the ideas proposed (kind, title, hook, one line each), the backlog counts (pending, approved) any kind that had no card good enough today, how many cards the advisor dropped or fixed, its cost line (or the fallback reason), and the comment replies drafted and skipped.
+The stories proposed (id, lane, one line each), "no suitable news today" when none qualified, then the ideas proposed (kind, title, hook, one line each), the backlog counts (pending, approved) any kind that had no card good enough today, how many cards the advisor dropped or fixed, its cost line (or the fallback reason).

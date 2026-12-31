@@ -1,0 +1,78 @@
+{
+  "id": "trial-mitochondria-50c",
+  "file": "how-hot-mitochondria-works.mp4",
+  "topic": "HOT MITOCHONDRIA",
+  "format": "short",
+  "kind": "explainer",
+  "topics": [
+    "science"
+  ],
+  "maxSeconds": 62,
+  "cast": {
+    "mascot": "small hero, red cape, round head"
+  },
+  "hook": {
+    "lines": [
+      "DISPUTED CLAIM:",
+      "CELLS NEAR 50°C"
+    ],
+    "accent": "50°C"
+  },
+  "beats": [
+    {
+      "say": "One experiment suggested temperatures near fifty degrees inside human cells."
+    },
+    {
+      "say": "Specifically, inside mitochondria, which help power cells."
+    },
+    {
+      "say": "Researchers used a fluorescent dye that dims when heated."
+    },
+    {
+      "say": "Its brightness suggested they ran about ten degrees above their surroundings."
+    },
+    {
+      "say": "But these structures are tiny, and heat should escape quickly."
+    },
+    {
+      "say": "Physics predicts a much smaller difference at this scale."
+    },
+    {
+      "say": "In one experiment, cutting off oxygen interrupted mitochondrial respiration."
+    },
+    {
+      "say": "The dye's signal suggested cooling that lasted about thirty minutes."
+    },
+    {
+      "say": "A later analysis argued that this was far too slow."
+    },
+    {
+      "say": "The dye might be responding to something besides temperature itself."
+    },
+    {
+      "say": "Even the original researchers called for confirmation using independent methods."
+    },
+    {
+      "say": "None of this means mitochondria produce no heat at all."
+    },
+    {
+      "say": "It means the temperature still needs stronger independent evidence."
+    },
+    {
+      "say": "A dye can change brightness without telling you exactly why."
+    },
+    {
+      "hold": 1.6
+    }
+  ],
+  "card": {
+    "lines": [
+      "FOLLOW FOR MORE",
+      "HERO SCIENCE"
+    ]
+  },
+  "style": {
+    "primary": "sketchnote"
+  },
+  "voiceUsed": "kokoro"
+}

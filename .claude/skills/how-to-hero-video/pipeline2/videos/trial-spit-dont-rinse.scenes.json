@@ -1,0 +1,896 @@
+{
+ "beats": [
+  {
+   "beat": 1,
+   "intent": "title",
+   "shot": {
+    "subject": "tooth with fluoride dots",
+    "action": "tooth draws on, green dots appear, water arrow aims at it",
+    "camera": "push-in",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.3,
+       0.42
+      ],
+      [
+       0.34,
+       0.36
+      ],
+      [
+       0.42,
+       0.34
+      ],
+      [
+       0.5,
+       0.37
+      ],
+      [
+       0.58,
+       0.34
+      ],
+      [
+       0.66,
+       0.36
+      ],
+      [
+       0.7,
+       0.42
+      ],
+      [
+       0.69,
+       0.55
+      ],
+      [
+       0.65,
+       0.72
+      ],
+      [
+       0.6,
+       0.74
+      ],
+      [
+       0.57,
+       0.62
+      ],
+      [
+       0.5,
+       0.6
+      ],
+      [
+       0.43,
+       0.62
+      ],
+      [
+       0.4,
+       0.74
+      ],
+      [
+       0.35,
+       0.72
+      ],
+      [
+       0.31,
+       0.55
+      ],
+      [
+       0.3,
+       0.42
+      ]
+     ],
+     "at": 0.1,
+     "d": 1.2,
+     "lw": 0.006
+    },
+    {
+     "k": "circle",
+     "x": 0.34,
+     "y": 0.45,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.9,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.42,
+     "y": 0.41,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.02,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.5,
+     "y": 0.44,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.1400000000000001,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.58,
+     "y": 0.41,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.26,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.66,
+     "y": 0.45,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.38,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.36,
+     "y": 0.54,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.5,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.5,
+     "y": 0.52,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.62,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.64,
+     "y": 0.54,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.74,
+     "d": 0.3
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.82,
+     "y": 0.47,
+     "s": 0.2,
+     "role": "warn",
+     "at": "word:rinsing",
+     "d": 0.8
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.74,
+       0.47
+      ],
+      [
+       0.72,
+       0.47
+      ]
+     ],
+     "role": "warn",
+     "at": "word:rinsing",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "FLUORIDE",
+     "x": 0.5,
+     "y": 0.86,
+     "s": 0.07,
+     "role": "good",
+     "at": "word:toothpaste's",
+     "d": 0.7
+    }
+   ]
+  },
+  {
+   "beat": 2,
+   "intent": "process",
+   "shot": {
+    "subject": "tooth losing dots to water",
+    "action": "water arrows carry most dots away",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.3,
+       0.42
+      ],
+      [
+       0.34,
+       0.36
+      ],
+      [
+       0.42,
+       0.34
+      ],
+      [
+       0.5,
+       0.37
+      ],
+      [
+       0.58,
+       0.34
+      ],
+      [
+       0.66,
+       0.36
+      ],
+      [
+       0.7,
+       0.42
+      ],
+      [
+       0.69,
+       0.55
+      ],
+      [
+       0.65,
+       0.72
+      ],
+      [
+       0.6,
+       0.74
+      ],
+      [
+       0.57,
+       0.62
+      ],
+      [
+       0.5,
+       0.6
+      ],
+      [
+       0.43,
+       0.62
+      ],
+      [
+       0.4,
+       0.74
+      ],
+      [
+       0.35,
+       0.72
+      ],
+      [
+       0.31,
+       0.55
+      ],
+      [
+       0.3,
+       0.42
+      ]
+     ],
+     "at": 0.0,
+     "d": 0.6,
+     "lw": 0.006
+    },
+    {
+     "k": "circle",
+     "x": 0.34,
+     "y": 0.45,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.4,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.58,
+     "y": 0.41,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.52,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.5,
+     "y": 0.52,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.64,
+     "d": 0.3
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.34,
+       0.45
+      ],
+      [
+       0.12,
+       0.32
+      ]
+     ],
+     "role": "warn",
+     "at": "word:dilutes",
+     "d": 0.8
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.58,
+       0.41
+      ],
+      [
+       0.88,
+       0.3
+      ]
+     ],
+     "role": "warn",
+     "at": "word:dilutes",
+     "d": 0.8
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.64,
+       0.54
+      ],
+      [
+       0.9,
+       0.58
+      ]
+     ],
+     "role": "warn",
+     "at": "word:dilutes",
+     "d": 0.8
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.14,
+     "y": 0.18,
+     "s": 0.14,
+     "role": "warn",
+     "at": "word:water",
+     "d": 0.6
+    },
+    {
+     "k": "text",
+     "txt": "WATER DILUTES IT",
+     "x": 0.5,
+     "y": 0.86,
+     "s": 0.06,
+     "role": "warn",
+     "at": "word:dilutes",
+     "d": 0.7
+    },
+    {
+     "k": "text",
+     "txt": "Source: NHS",
+     "x": 0.5,
+     "y": 0.95,
+     "s": 0.03,
+     "role": "muted",
+     "font": "body",
+     "at": "word:reducing",
+     "d": 0.5
+    }
+   ]
+  },
+  {
+   "beat": 3,
+   "intent": "compare",
+   "shot": {
+    "subject": "water cup crossed out, spit arrow",
+    "action": "cup crossed out then the spit arrow lands in the sink",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "rect",
+     "x": 0.14,
+     "y": 0.36,
+     "w": 0.26,
+     "h": 0.3,
+     "at": 0.1,
+     "d": 0.7
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.27,
+     "y": 0.47,
+     "s": 0.16,
+     "role": "warn",
+     "at": 0.5,
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "cross",
+     "x": 0.27,
+     "y": 0.47,
+     "s": 0.3,
+     "role": "warn",
+     "at": "word:skip",
+     "d": 0.5,
+     "lw": 0.006
+    },
+    {
+     "k": "text",
+     "txt": "NO WATER",
+     "x": 0.27,
+     "y": 0.74,
+     "s": 0.05,
+     "role": "warn",
+     "at": "word:skip",
+     "d": 0.5,
+     "fit": 0.4
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.58,
+       0.38
+      ],
+      [
+       0.7,
+       0.62
+      ]
+     ],
+     "role": "good",
+     "at": "word:spit",
+     "d": 0.8
+    },
+    {
+     "k": "icon",
+     "name": "check",
+     "x": 0.78,
+     "y": 0.5,
+     "s": 0.22,
+     "role": "good",
+     "at": "word:spit",
+     "d": 0.6,
+     "lw": 0.006
+    },
+    {
+     "k": "text",
+     "txt": "SPIT",
+     "x": 0.74,
+     "y": 0.74,
+     "s": 0.06,
+     "role": "good",
+     "at": "word:spit",
+     "d": 0.5,
+     "fit": 0.4
+    }
+   ]
+  },
+  {
+   "beat": 4,
+   "intent": "object",
+   "shot": {
+    "subject": "tooth keeping its dots, shield icon",
+    "action": "dots stay, shield draws over the tooth",
+    "camera": "pull-out",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "line",
+     "pts": [
+      [
+       0.3,
+       0.42
+      ],
+      [
+       0.34,
+       0.36
+      ],
+      [
+       0.42,
+       0.34
+      ],
+      [
+       0.5,
+       0.37
+      ],
+      [
+       0.58,
+       0.34
+      ],
+      [
+       0.66,
+       0.36
+      ],
+      [
+       0.7,
+       0.42
+      ],
+      [
+       0.69,
+       0.55
+      ],
+      [
+       0.65,
+       0.72
+      ],
+      [
+       0.6,
+       0.74
+      ],
+      [
+       0.57,
+       0.62
+      ],
+      [
+       0.5,
+       0.6
+      ],
+      [
+       0.43,
+       0.62
+      ],
+      [
+       0.4,
+       0.74
+      ],
+      [
+       0.35,
+       0.72
+      ],
+      [
+       0.31,
+       0.55
+      ],
+      [
+       0.3,
+       0.42
+      ]
+     ],
+     "at": 0.0,
+     "d": 0.7,
+     "lw": 0.006
+    },
+    {
+     "k": "circle",
+     "x": 0.34,
+     "y": 0.45,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.3,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.42,
+     "y": 0.41,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.42,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.5,
+     "y": 0.44,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.54,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.58,
+     "y": 0.41,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.6599999999999999,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.66,
+     "y": 0.45,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.78,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.36,
+     "y": 0.54,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.8999999999999999,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.5,
+     "y": 0.52,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.02,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.64,
+     "y": 0.54,
+     "r": 0.014,
+     "role": "good",
+     "at": 1.14,
+     "d": 0.3
+    },
+    {
+     "k": "icon",
+     "name": "shield",
+     "x": 0.5,
+     "y": 0.2,
+     "s": 0.2,
+     "role": "good",
+     "at": "word:protect",
+     "d": 0.7
+    },
+    {
+     "k": "text",
+     "txt": "MORE STAYS BEHIND",
+     "x": 0.5,
+     "y": 0.86,
+     "s": 0.06,
+     "role": "good",
+     "at": "word:stays",
+     "d": 0.7
+    }
+   ]
+  },
+  {
+   "beat": 5,
+   "intent": "cutaway",
+   "shot": {
+    "subject": "mouthwash bottle pulling dots off",
+    "action": "bottle appears, dots drift away, cross over it",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "rect",
+     "x": 0.1,
+     "y": 0.36,
+     "w": 0.2,
+     "h": 0.36,
+     "at": 0.1,
+     "d": 0.7
+    },
+    {
+     "k": "rect",
+     "x": 0.15,
+     "y": 0.28,
+     "w": 0.1,
+     "h": 0.08,
+     "at": 0.3,
+     "d": 0.4
+    },
+    {
+     "k": "text",
+     "txt": "MOUTHWASH",
+     "x": 0.2,
+     "y": 0.8,
+     "s": 0.05,
+     "at": "word:mouthwash",
+     "d": 0.5,
+     "fit": 0.34
+    },
+    {
+     "k": "circle",
+     "x": 0.55,
+     "y": 0.5,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.4,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.65,
+     "y": 0.44,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.5,
+     "d": 0.3
+    },
+    {
+     "k": "circle",
+     "x": 0.6,
+     "y": 0.58,
+     "r": 0.014,
+     "role": "good",
+     "at": 0.6,
+     "d": 0.3
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.5,
+       0.5
+      ],
+      [
+       0.92,
+       0.4
+      ]
+     ],
+     "role": "warn",
+     "at": "word:wash",
+     "d": 0.9
+    },
+    {
+     "k": "icon",
+     "name": "cross",
+     "x": 0.72,
+     "y": 0.62,
+     "s": 0.22,
+     "role": "warn",
+     "at": "word:away",
+     "d": 0.5,
+     "lw": 0.006
+    }
+   ]
+  },
+  {
+   "beat": 6,
+   "intent": "timeline",
+   "shot": {
+    "subject": "clock and lunch plate",
+    "action": "bottle slides to an after-lunch time",
+    "camera": "static",
+    "framing": "wide",
+    "motion": "draw-on",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "icon",
+     "name": "clock",
+     "x": 0.3,
+     "y": 0.42,
+     "s": 0.34,
+     "at": 0.1,
+     "d": 0.9
+    },
+    {
+     "k": "arrow",
+     "pts": [
+      [
+       0.5,
+       0.42
+      ],
+      [
+       0.7,
+       0.42
+      ]
+     ],
+     "role": "good",
+     "at": "word:later",
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "check",
+     "x": 0.8,
+     "y": 0.42,
+     "s": 0.2,
+     "role": "good",
+     "at": "word:lunch",
+     "d": 0.5,
+     "lw": 0.006
+    },
+    {
+     "k": "text",
+     "txt": "LATER, E.G. AFTER LUNCH",
+     "x": 0.5,
+     "y": 0.74,
+     "s": 0.05,
+     "role": "good",
+     "at": "word:lunch",
+     "d": 0.6,
+     "fit": 0.9
+    },
+    {
+     "k": "text",
+     "txt": "Source: NHS",
+     "x": 0.5,
+     "y": 0.95,
+     "s": 0.03,
+     "role": "muted",
+     "font": "body",
+     "at": 0.3,
+     "d": 0.5
+    }
+   ]
+  },
+  {
+   "beat": 7,
+   "intent": "payoff",
+   "shot": {
+    "subject": "slogan",
+    "action": "SPIT. then DON'T RINSE. slam in, drop crossed out",
+    "camera": "push-in",
+    "framing": "wide",
+    "motion": "pop",
+    "light": "flat"
+   },
+   "items": [
+    {
+     "k": "text",
+     "txt": "SPIT.",
+     "x": 0.5,
+     "y": 0.32,
+     "s": 0.16,
+     "role": "good",
+     "at": "word:spit",
+     "d": 0.5
+    },
+    {
+     "k": "text",
+     "txt": "DON'T RINSE.",
+     "x": 0.5,
+     "y": 0.5,
+     "s": 0.12,
+     "role": "warn",
+     "at": "word:don't",
+     "d": 0.6
+    },
+    {
+     "k": "icon",
+     "name": "drop",
+     "x": 0.5,
+     "y": 0.72,
+     "s": 0.2,
+     "role": "warn",
+     "at": "word:rinse",
+     "d": 0.5
+    },
+    {
+     "k": "icon",
+     "name": "cross",
+     "x": 0.5,
+     "y": 0.72,
+     "s": 0.3,
+     "role": "warn",
+     "at": "word:rinse",
+     "d": 0.5,
+     "lw": 0.006
+    }
+   ]
+  }
+ ]
+}

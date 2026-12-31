@@ -1,6 +1,6 @@
-# Job: daily manager run (growth to-dos, comment replies, promotion)
+# Job: daily manager run (growth to-dos, promotion)
 
-One run a day. This is the social media manager for every channel: it reads where each one stands, checks what the platforms currently reward, and hands the user a short, deduplicated list of to-dos in the Inbox, each one a step only the user can do (see 4b). It also drafts the replies to viewer comments on every channel, writes one promotion pack a week, and watches the festival calendar for the two Telugu channels. It adds at most a few new to-dos, closes the ones that are done or stale, and never builds a video or posts anything. Settings a browser can change are done in the user's Chrome when this run has it (4b), otherwise named in the final reply.
+One run a day. This is the social media manager for every channel: it reads where each one stands, checks what the platforms currently reward, and hands the user a short, deduplicated list of to-dos in the Inbox, each one a step only the user can do (see 4b). It also writes one promotion pack a week, and watches the festival calendar for the two Telugu channels. It adds at most a few new to-dos, closes the ones that are done or stale, and never builds a video or posts anything. Settings a browser can change are done in the user's Chrome when this run has it (4b), otherwise named in the final reply.
 
 The user's rule (26 Nov 2026): the manager gives the user tasks; the user does not chase the manager. So anything a job or Claude in the user's Chrome could do itself is not a to-do. This run cannot change git, so name code changes in the final reply instead, for a thread to pick up; the same goes for Chrome work it could not do (4b).
 
@@ -34,7 +34,7 @@ The other jobs already cover these, so leave them alone: video ideas and news ca
 | Open growth to-dos | at most 6 | Telegram shows only 20 unanswered messages, oldest first, so to-dos must not crowd out video approvals. At the cap, add only by replacing a lower priority one |
 | How To Hero share | at least 2 of every 3 new to-dos; a run that adds 1 or 2 adds at least 1 for How To Hero, unless it has no worthwhile candidate | The agreed plan focuses on it |
 | Stale after | 14 days pending (by `createdAt`) | An undone to-do that old was not wanted, and it holds a Telegram slot |
-| Web searches | at most 8 for steps 3 and 4, plus at most 2 for the festival watch. Reply fact-checks are not counted | Keeps the run cheap |
+| Web searches | at most 8 for steps 3 and 4, plus at most 2 for the festival watch. | Keeps the run cheap |
 
 ## Steps
 
@@ -121,10 +121,6 @@ One call each, best first:
 
 The `id` is the second guard against duplicates: lowercase letters, digits and dashes only, at most 100 characters. A `conflict` error means it already exists, so skip it. When re-adding a done to-do because its number went back down, add `-2` (then `-3`) to its id.
 
-### 6. Draft comment replies
+### 6. Final reply
 
-Follow `.claude/skills/how-to-hero-video/SKILL.md` "Comment replies" for every `reply` item in status `building`, whatever its channel, and to redraft rejected replies. New drafts go to the user for approval; never post one. They are not to-dos and do not count toward the caps.
-
-### 7. Final reply
-
-One short message: how many to-dos were added, closed and archived, the titles of the new ones, how many growth to-dos are open per channel, and how many replies were drafted or skipped as spam. Then the breakout follow-ups drafted (2b), any "Builds for a thread" (2b), any "Chrome work for a thread" (4b) and code changes a thread should pick up.
+One short message: how many to-dos were added, closed and archived, the titles of the new ones, how many growth to-dos are open per channel. Then the breakout follow-ups drafted (2b), any "Builds for a thread" (2b), any "Chrome work for a thread" (4b) and code changes a thread should pick up.

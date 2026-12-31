@@ -1,0 +1,58 @@
+{
+  "id": "trial-spit-dont-rinse",
+  "file": "how-spit-dont-rinse-works.mp4",
+  "topic": "SPIT, DON'T RINSE",
+  "format": "short",
+  "kind": "explainer",
+  "topics": [
+    "health"
+  ],
+  "maxSeconds": 30,
+  "cast": {
+    "mascot": "small hero, red cape, round head"
+  },
+  "hook": {
+    "lines": [
+      "RINSING WEAKENS",
+      "CAVITY PROTECTION"
+    ],
+    "accent": "WEAKENS"
+  },
+  "beats": [
+    {
+      "say": "Rinsing after brushing weakens your toothpaste's protection against cavities."
+    },
+    {
+      "say": "Water dilutes the remaining fluoride, reducing its protection."
+    },
+    {
+      "say": "Instead, spit out the excess and skip the water."
+    },
+    {
+      "say": "More fluoride stays behind to protect your teeth."
+    },
+    {
+      "say": "Even fluoride mouthwash can wash that away."
+    },
+    {
+      "say": "Use mouthwash later, such as after lunch."
+    },
+    {
+      "say": "Spit. Don't rinse."
+    },
+    {
+      "hold": 1.6
+    }
+  ],
+  "card": {
+    "lines": [
+      "SEND THIS TO",
+      "A CURIOUS FRIEND"
+    ]
+  },
+  "style": {
+    "primary": "sketchnote"
+  },
+  "flowSha": "47ada63d83",
+  "voiceUsed": "kokoro"
+}

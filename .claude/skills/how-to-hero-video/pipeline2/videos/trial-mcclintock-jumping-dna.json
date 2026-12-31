@@ -1,0 +1,81 @@
+{
+  "id": "trial-mcclintock-jumping-dna",
+  "file": "how-jumping-dna-works.mp4",
+  "topic": "JUMPING DNA",
+  "format": "short",
+  "kind": "explainer",
+  "topics": [
+    "science"
+  ],
+  "maxSeconds": 65,
+  "cast": {
+    "mascot": "small hero, red cape, round head"
+  },
+  "hook": {
+    "lines": [
+      "NEARLY HALF YOUR DNA",
+      "CAME FROM JUMPING DNA"
+    ],
+    "accent": "HALF"
+  },
+  "beats": [
+    {
+      "say": "Nearly half your DNA came from jumping DNA."
+    },
+    {
+      "say": "Most of those ancient DNA sequences cannot move anymore."
+    },
+    {
+      "say": "The discovery began with Barbara McClintock and some unusual corn."
+    },
+    {
+      "say": "Some kernels were pale, but had patches of purple pigment."
+    },
+    {
+      "say": "She bred the plants and tracked the patches under a microscope."
+    },
+    {
+      "say": "A piece of genetic material could change its position."
+    },
+    {
+      "say": "When the mover interrupted a pigment gene, color production stopped."
+    },
+    {
+      "say": "But another piece of DNA acted as the mover's helper."
+    },
+    {
+      "say": "With that help, the mover could jump out again."
+    },
+    {
+      "say": "The pigment gene could work again, turning a cell purple."
+    },
+    {
+      "say": "When that cell divided, its descendants formed a growing purple patch."
+    },
+    {
+      "say": "McClintock later recalled puzzlement and even hostility toward her discovery."
+    },
+    {
+      "say": "Yet she was already an elected National Academy member."
+    },
+    {
+      "say": "She won the nineteen eighty-three Nobel Prize."
+    },
+    {
+      "say": "Even today, some of your DNA can still copy itself into new locations."
+    },
+    {
+      "hold": 1.6
+    }
+  ],
+  "card": {
+    "lines": [
+      "SAVE THIS FOR",
+      "LATER"
+    ]
+  },
+  "style": {
+    "primary": "sketchnote"
+  },
+  "voiceUsed": "kokoro"
+}

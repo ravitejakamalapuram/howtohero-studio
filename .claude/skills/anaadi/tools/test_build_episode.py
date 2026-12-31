@@ -1,7 +1,7 @@
 # python3 -m unittest tools/test_build_episode.py  (from the anaadi skill folder)
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_episode import cta, next_label, part_errors
+from build_episode import cta, next_label, part_errors, safe_zone_warnings
 
 PART = {'episode': {'label': 'భాగం 6', 'title': 'కోపం నుంచి పుట్టినవాడు'},
         'part': {'stakes': 'Brahma\'s anger becomes a fierce being', 'cliffhanger': 'why Rudra later turns on Brahma'}}
@@ -71,3 +71,14 @@ class PartRules(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SafeZone(unittest.TestCase):
+    def test_a_caption_inside_the_safe_rows_passes(self):
+        self.assertEqual(safe_zone_warnings([[1200, 1420]], ['a']), [])
+
+    def test_a_caption_reaching_the_bottom_edge_or_top_edge_is_flagged(self):
+        w = safe_zone_warnings([[1300, 1630], [100, 400]], ['low', 'high'])
+        self.assertEqual(len(w), 2)
+        self.assertIn('low', w[0])
+
